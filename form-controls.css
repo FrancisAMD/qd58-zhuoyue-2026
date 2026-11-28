@@ -1,0 +1,23 @@
+/* A consistent, theme-aware chevron for every native select field. */
+body select{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  padding-right:42px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.5 4.5 4.5 4.5-4.5' stroke='%23416d58' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 13px center!important;
+  background-size:18px 18px!important;
+  cursor:pointer;
+}
+body select:focus-visible{
+  border-color:#80a58b!important;
+  outline:3px solid color-mix(in srgb,var(--green) 18%,transparent);
+  outline-offset:1px;
+}
+:root[data-theme="dark"] body select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5.5 7.5 4.5 4.5 4.5-4.5' stroke='%23b7d4c0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
+:root[data-theme="dark"] body select:focus-visible{
+  border-color:#81aa8e!important;
+  outline-color:rgba(129,170,142,.24);
+}

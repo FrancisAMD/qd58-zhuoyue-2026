@@ -1,5 +1,5 @@
 const API="https://api.58er.eon21.space/api",SITEKEY="0x4AAAAAAF8tZfD0j4LHU8uN",$=id=>document.getElementById(id);let widgets={},tokens={},consumedTokens={},view="members",directory=null,categoryLocked=false;
-const INITIAL_BOOT_MINIMUM_MS=5000;
+const INITIAL_BOOT_MINIMUM_MS=3000;
 let initialBootPending=true,initialBootAssetsReady=false,initialBootStarting=false;
 let bootWelcomeDelay=Promise.resolve(),bootMinimumDelay=Promise.resolve();
 function beginInitialBootPresentation(){
@@ -652,6 +652,46 @@ function setJourneyStep(step){
     else button.removeAttribute("aria-current");
   });
 }
+const journeyEntranceAnimations=new WeakMap();
+function replayJourneyEntrance(step){
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
+  const navButton=document.querySelector('[data-journey-step="'+step+'"]');
+  const intro=(step==="directory"?$("groups"):$("join")).querySelector(".journey-section-intro");
+  let stageNodes=[];
+  if(step==="university"){
+    stageNodes=[$("registrationUniversityPanel"),$("universityTypeActions"),$("universityDetailsActions")];
+  }else if(step==="profile"){
+    stageNodes=[$("registrationDetailsPanel"),$("profileStageActions")];
+  }else if(step==="directory"){
+    stageNodes=[
+      document.querySelector("#groups > .directory-school"),
+      $("teamSummary"),
+      $("groupChatPanel"),
+      $("directory"),
+      $("donationModule")
+    ];
+  }
+  const targets=[navButton,intro,...stageNodes].filter((node,index,array)=>
+    node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getClientRects().length>0
+  );
+  targets.forEach((target,index)=>{
+    const previous=journeyEntranceAnimations.get(target);
+    if(previous)previous.cancel();
+    const from=index===0
+      ?{opacity:.55,transform:"translateY(4px) scale(.96)"}
+      :{opacity:0,transform:"translateY(14px) scale(.992)"};
+    const animation=target.animate(
+      [from,{opacity:1,transform:"translateY(0) scale(1)"}],
+      {duration:index===0?420:520,delay:index===0?0:65*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+    );
+    journeyEntranceAnimations.set(target,animation);
+    animation.finished.then(()=>{
+      if(journeyEntranceAnimations.get(target)!==animation)return;
+      animation.cancel();
+      journeyEntranceAnimations.delete(target);
+    }).catch(()=>{});
+  });
+}
 function syncProfileStageActions(){
   const universityVisible=!$("registrationUniversityPanel").hidden;
   const profileVisible=!$("registrationDetailsPanel").hidden;
@@ -664,8 +704,8 @@ function hasUniversitySelection(){
   return !!$("profileUniversityId").value || (category==="overseas"&&!!$("overseasUniversityName").value.trim()) ||
     (!!$("universityName").value.trim()&&!!$("universityCategoryField").value);
 }
-function showRegistrationStep(step){
-  if(step==="directory")return showDirectoryStage();
+function showRegistrationStep(step,{replay=false}={}){
+  if(step==="directory")return showDirectoryStage({replay});
   if(step==="profile"&&!hasUniversitySelection()){
     msg("universityCategoryMsg","请先选择高校和校区，再填写个人资料。",true);
     step="university";
@@ -675,11 +715,12 @@ function showRegistrationStep(step){
   $("registrationDetailsPanel").hidden=step!=="profile";
   syncProfileStageActions();
   setJourneyStep(step);
+  if(replay)replayJourneyEntrance(step);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function showUniversityStage(){showRegistrationStep("university");}
 function showProfileStage(){showRegistrationStep("profile");}
-function showDirectoryStage(){
+function showDirectoryStage({replay=false}={}){
   if($("goDirectory").hidden){
     msg("profileMsg","请先完成资料并保存，再进入同校同学页面。",true);
     showRegistrationStep(hasUniversitySelection()?"profile":"university");
@@ -691,6 +732,7 @@ function showDirectoryStage(){
   syncProfileStageActions();
   setJourneyStep("directory");
   $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
+  if(replay)replayJourneyEntrance("directory");
   window.scrollTo({top:0,behavior:"smooth"});return loadDirectory();
 }
 function showAppStage(profile={}){
@@ -1027,7 +1069,8 @@ $("regGoLogin").onclick=()=>{$("loginPhone").value=$("regPhone").value.trim();au
 $("goDirectory").onclick=showDirectoryStage;$("backToProfile").onclick=showProfileStage;
 document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=()=>{
   const step=button.dataset.journeyStep;
-  if(step==="directory")return showDirectoryStage();return showRegistrationStep(step);
+  if(step==="directory")return showDirectoryStage({replay:true});
+  return showRegistrationStep(step,{replay:true});
 });
 $("continueToDetails").onclick=()=>showRegistrationStep("profile");
 $("backToUniversityStep").onclick=showRegistrationStep.bind(null,"university");

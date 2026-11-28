@@ -137,7 +137,7 @@ assert.match(html,/id="bootScreen" class="boot-screen" role="status" aria-live="
 assert.doesNotMatch(html,/正在确认登录状态/,"boot screen must not display the obsolete session-check message");
 assert.match(html,/id="bootWelcome" class="boot-welcome" hidden>[\s\S]*?欢迎回到青岛五十八中[\s\S]*?Welcome Back to QD58ZX/,"boot welcome must show the requested Chinese and English lines");
 assert.match(html,/id="bootError" class="boot-error" hidden/,"boot screen must keep errors separate from its welcome message");
-assert.match(js,/INITIAL_BOOT_MINIMUM_MS=5000/,"initial splash must stay visible for at least five seconds");
+assert.match(js,/INITIAL_BOOT_MINIMUM_MS=3000/,"initial splash should use the shorter three-second minimum");
 assert.ok(js.includes("async function preloadInitialBootAssets()"),"initial boot must preload required visual assets first");
 assert.ok(js.includes('document.fonts.load(\'400 28px "LXGW WenKai Lite"\''),"initial boot must explicitly load the title font before showing content");
 assert.ok(js.includes('document.fonts.load(\'400 15px "Source Han Sans CN"\''),"initial boot must explicitly load the body font before showing content");
@@ -148,7 +148,15 @@ const initialRestore=js.slice(js.indexOf("async function startInitialSessionRest
 assert.match(initialRestore,/await preloadInitialBootAssets\(\);[\s\S]*?beginInitialBootPresentation\(\);[\s\S]*?load\(\{initial:true\}\)/,"initial session check must begin only after fonts and logos have loaded");
 assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelcome"\)\.hidden=false;[\s\S]*?welcome\.animate\(/,"boot screen must reveal the welcome copy with a small upward entrance motion");
 assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
-assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must wait for the welcome transition and five-second minimum");
+assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must still wait for welcome transition and the three-second minimum");
+assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?journeyEntranceAnimations[\s\S]*?target\.animate\(/,"each journey page should have a replayable entrance animation");
+assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\(step\)/,"registration stage changes should replay the animation when requested");
+assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\("directory"\)/,"directory navigation should replay the third-page animation");
+assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
+const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
+assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
+assert.match(formControls,/background-image:url\("data:image\/svg\+xml/,"select inputs should use the shared custom SVG chevron");
+assert.match(formControls,/:root\[data-theme="dark"\] body select\{[\s\S]*?stroke='%23b7d4c0'/,"select chevron should adapt to dark mode");
 assert.ok(js.includes("startInitialSessionRestore();"),"initial page startup must use the resource-gated session restore flow");
 
 assert.match(js,/timeoutMs:12000/,"session verification must retain its bounded request timeout");
