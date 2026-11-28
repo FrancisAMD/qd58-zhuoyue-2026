@@ -214,6 +214,9 @@ async function finishInitialBoot(action,destination="none"){
       initialBootPending=false;
       if(destination==="landing"){
         await animateBootIntoLanding(action);
+        // The FAQ scroll reveal must wait until the hero copy's entrance animation is complete.
+        $("authStage").classList.remove("home-faq-waiting");
+        initFaqScrollReveal();
       }else if(destination==="member"){
         await animateBootIntoMember(action);
       }else{
@@ -621,6 +624,8 @@ function populateAdmissionCategories(refs){
 }
 function safe(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function showAuthStage(){
+  const initialLandingBoot=document.body.classList.contains("session-checking");
+  if(initialLandingBoot)$("authStage").classList.add("home-faq-waiting");
   document.body.classList.remove("session-checking");
   $("bootScreen").hidden=true;
   $("mainContent").hidden=false;
@@ -629,7 +634,9 @@ function showAuthStage(){
   $("pageFooter").hidden=true;
   $("changePassword").hidden=true;
   $("logout").hidden=true;
-  initFaqScrollReveal();
+  // During the initial unauthenticated boot, finishInitialBoot releases the FAQ only
+  // after the hero copy animation. Later visits (such as logging out) reveal normally.
+  if(!initialLandingBoot)initFaqScrollReveal();
 }
 function setJourneyStep(step){
   document.querySelectorAll("[data-journey-step]").forEach(button=>{

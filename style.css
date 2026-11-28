@@ -2444,3 +2444,12 @@ body.app-page-shell>#pageFooter{
 @media(prefers-reduced-motion:reduce){
   .modal.closing .shade,.modal.closing .dialog{animation:none!important}
 }
+
+
+/* Keep the homepage FAQ tucked away until the hero copy finishes its entrance. */
+.auth-stage.home-faq-waiting .home-faq-heading,
+.auth-stage.home-faq-waiting .home-faq-card{
+  opacity:0;
+  transform:translateY(20px);
+  filter:blur(2px);
+}
