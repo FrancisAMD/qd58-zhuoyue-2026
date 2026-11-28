@@ -103,11 +103,14 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
   const bootWelcome=$("bootWelcome");
   const targetLogo=document.querySelector(targetSelector);
   const heroCopy=revealHeroCopy?document.querySelector(".hero-copy"):null;
+  const memberContent=targetSelector===".journey-brand img"?[...document.querySelectorAll("#appStage > :not(#journeySteps)")]:[];
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if(heroCopy)heroCopy.style.visibility="hidden";
+  memberContent.forEach(node=>node.style.visibility="hidden");
   if(reducedMotion||!bootLogo||!targetLogo||typeof bootLogo.animate!=="function"){
     action();
     if(heroCopy)heroCopy.style.visibility="";
+    memberContent.forEach(node=>node.style.visibility="");
     return;
   }
 
@@ -174,6 +177,15 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
   flight.remove();
   logoReveal.cancel();
   targetLogo.style.opacity="";
+  if(memberContent.length){
+    memberContent.forEach(node=>node.style.visibility="");
+    const reveal=memberContent.map(node=>node.animate(
+      [{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:560,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+    ));
+    try{await Promise.all(reveal.map(animation=>animation.finished))}catch{}
+    reveal.forEach(animation=>animation.cancel());
+  }
   if(heroCopy){
     heroCopy.style.visibility="";
     const copyReveal=heroCopy.animate(
