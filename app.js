@@ -104,8 +104,10 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
   const targetLogo=document.querySelector(targetSelector);
   const heroCopy=revealHeroCopy?document.querySelector(".hero-copy"):null;
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if(heroCopy)heroCopy.style.visibility="hidden";
   if(reducedMotion||!bootLogo||!targetLogo||typeof bootLogo.animate!=="function"){
     action();
+    if(heroCopy)heroCopy.style.visibility="";
     return;
   }
 
@@ -165,25 +167,25 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
     [{opacity:0},{opacity:1}],
     {duration:300,delay:850,easing:"ease-out",fill:"forwards"}
   );
-  const copyReveal=heroCopy?.animate(
-    [
-      {opacity:0,transform:"translateY(16px)"},
-      {opacity:1,transform:"translateY(0)"}
-    ],
-    {duration:760,delay:260,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
-  );
-
   try{
-    await Promise.all([
-      flightAnimation.finished,
-      logoReveal.finished,
-      ...(copyReveal?[copyReveal.finished]:[])
-    ]);
+    // Let the logo flight finish before revealing any landing-page copy or cards.
+    await Promise.all([flightAnimation.finished,logoReveal.finished]);
   }catch{}
   flight.remove();
   logoReveal.cancel();
   targetLogo.style.opacity="";
-  if(copyReveal)copyReveal.cancel();
+  if(heroCopy){
+    heroCopy.style.visibility="";
+    const copyReveal=heroCopy.animate(
+      [
+        {opacity:0,transform:"translateY(16px)"},
+        {opacity:1,transform:"translateY(0)"}
+      ],
+      {duration:760,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+    );
+    try{await copyReveal.finished}catch{}
+    copyReveal.cancel();
+  }
 }
 async function animateBootIntoLanding(action){
   return animateBootLogoToTarget(action,".art-logo",{revealHeroCopy:true});
