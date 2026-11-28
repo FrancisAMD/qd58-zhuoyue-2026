@@ -343,7 +343,7 @@ function closeAuthModal(){
 function auth(v="login"){openAuthModal();["login","register","reset","changePassword","deleteAccount"].forEach(x=>$(x+"Form").hidden=x!==v);$("authTabs").hidden=v==="reset"||v==="changePassword"||v==="deleteAccount";document.querySelectorAll("[data-auth]").forEach(b=>b.classList.toggle("active",b.dataset.auth===v));if(v==="register"||v==="reset"||v==="deleteAccount")captcha(v)}
 function captcha(v){if(!window.turnstile||widgets[v]!==undefined)return;const target={register:"regCaptcha",reset:"resetCaptcha",deleteAccount:"deleteCaptcha"}[v];const action={register:"register",reset:"password_reset",deleteAccount:"account_delete"}[v];widgets[v]=turnstile.render("#"+target,{sitekey:SITEKEY,theme:"auto",action,callback:t=>{tokens[v]=t;consumedTokens[v]=false;},"expired-callback":()=>{tokens[v]="";consumedTokens[v]=false;},"error-callback":()=>{tokens[v]="";consumedTokens[v]=false;}})}function resetCaptcha(v){if(window.turnstile&&widgets[v]!==undefined)turnstile.reset(widgets[v]);tokens[v]="";consumedTokens[v]=false}
 function errorText(e){if(e.message==="consent_required")return "请先阅读隐私说明并勾选同意";if(e.message==="sms_not_configured")return "短信服务未配置完整：请检查 Worker 的 ALIBABA_ACCESS_KEY_ID、ALIBABA_ACCESS_KEY_SECRET、ALIBABA_SIGN_NAME 和 ALIBABA_TEMPLATE_CODE。";if(e.message==="rate_limit_secret_not_configured")return "短信安全限流配置缺失：Worker 需要 RATE_LIMIT_HMAC_SECRET（至少 32 位）。";if(e.message==="turnstile_failed")return "Cloudflare 验证未能被后端确认：请刷新页面重新验证；若持续出现，请检查 Worker 的 TURNSTILE_SECRET_KEY 是否对应当前站点。";if(e.message==="current_password_invalid")return "当前密码不正确，请重新输入";if(e.message==="same_password")return "新密码不能与当前密码相同";if(e.message==="password_change_conflict"||e.message==="password_reset_conflict")return "密码状态刚刚发生变化，请重新验证后再试";if(e.message==="weak_password")return "密码长度需要为 10–128 位";if(e.message==="unauthorized")return "登录状态已失效，请重新登录";if(e.message==="university_metadata_conflict")return "这所高校的地区或办学层次与已有资料不一致，请联系组织者核对";if(e.message==="university_catalog_selection_required")return "请从高校目录中选择一所已核验高校";if(e.message==="university_not_selectable")return "所选高校尚未核验或已停用，请重新搜索选择";if(e.message==="leader_transfer_required")return "你目前仍是有其他队员的队长，请先完成队长转让后再删除账号";if(e.message==="account_delete_confirm_required")return "请输入 DELETE 完成二次确认";if(e.message==="account_delete_conflict")return "账号状态刚刚发生变化，请重新登录后检查";if(e.message==="rate_limited"){const scope=e.details?.limitScope;if(scope==="phone_daily")return "本手机号今日短信额度已用完，请在倒计时结束后重试";if(scope==="ip_hourly")return "当前网络短信请求过于频繁，请稍后重试";if(scope==="cooldown")return "发送间隔不足，请稍后重试";return "操作过于频繁，请稍后再试"}return ({invalid_credentials:"手机号或密码错误",invalid_phone:"手机号格式不正确",invalid_code:"验证码错误或已过期",rate_limited:"操作过于频繁，请稍后再试",turnstile_failed:"人机验证未通过",phone_already_registered:"该手机号已有账号，请直接登录；如忘记密码，请使用“忘记密码”"})[e.message]||"暂时无法完成操作，请稍后重试"}
-function formatWait(seconds){const n=Math.max(0,Math.ceil(Number(seconds)||0));if(n<60)return n+"秒后重试";if(n<3600)return Math.ceil(n/60)+"分钟后重试";const days=Math.floor(n/86400),hours=Math.floor((n%86400)/3600),minutes=Math.ceil((n%3600)/60);if(days)return days+"天"+(hours?hours+"小时":"")+"后重试";return hours+"小时"+(minutes?minutes+"分钟":"")+"后重试"}function cooldown(b,seconds=60){const end=Date.now()+Math.max(1,Number(seconds)||60)*1000;b.disabled=true;const tick=()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));b.textContent=n?formatWait(n):"获取验证码";if(n)setTimeout(tick,n>=3600?60000:n>=60?1000:500);else b.disabled=false};tick()}
+function formatWait(seconds){const n=Math.max(0,Math.ceil(Number(seconds)||0));if(n<60)return n+"秒后重试";if(n<3600)return Math.ceil(n/60)+"分钟后重试";const days=Math.floor(n/86400),hours=Math.floor((n%86400)/3600),minutes=Math.ceil((n%3600)/60);if(days)return days+"天"+(hours?hours+"小时":"")+"后重试";return hours+"小时"+(minutes?minutes+"分钟":"")+"后重试"}function cooldown(b,seconds=60){const end=Date.now()+Math.max(1,Number(seconds)||60)*1000;b.dataset.buttonKeepDisabled="true";b.disabled=true;const tick=()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));b.textContent=n?formatWait(n):"获取验证码";if(n)setTimeout(tick,n>=3600?60000:n>=60?1000:500);else{b.disabled=false;delete b.dataset.buttonKeepDisabled}};tick()}
 async function sendCode(v){
   const isDelete=v==="deleteAccount";
   const p=isDelete?"":$(v==="register"?"regPhone":"resetPhone").value.trim();
@@ -691,7 +691,7 @@ function showDirectoryStage(){
   syncProfileStageActions();
   setJourneyStep("directory");
   $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
-  window.scrollTo({top:0,behavior:"smooth"});loadDirectory();
+  window.scrollTo({top:0,behavior:"smooth"});return loadDirectory();
 }
 function showAppStage(profile={}){
   document.body.classList.remove("session-checking");$("bootScreen").hidden=true;$("mainContent").hidden=false;
@@ -978,8 +978,9 @@ $("leaderTransferForm").onsubmit=async event=>{
 $("transferItems").addEventListener("click",async event=>{
   const button=event.target.closest("[data-transfer-action]");
   if(!button)return;
+  const feedback=window.ButtonFeedback?.start(button);
+  if(!feedback)return;
   const action=button.dataset.transferAction,id=button.dataset.transferId;
-  button.disabled=true;
   try{
     await call("/teams/transfer/"+encodeURIComponent(id)+"/"+action,{});
     await loadDirectory();
@@ -987,7 +988,7 @@ $("transferItems").addEventListener("click",async event=>{
   }catch(error){
     const labels={transfer_expired:"该邀请已过期。",transfer_state_conflict:"该邀请状态已变化，请刷新列表。",transfer_forbidden:"你无权处理这条邀请。",transfer_school_mismatch:"这条转让记录属于以前的高校，不能在当前高校处理。"};
     msg("teamSummaryMsg",labels[error.message]||"处理转让邀请失败，请刷新后重试。",true);
-  }finally{button.disabled=false;}
+  }finally{button.disabled=false;await feedback();}
 });
 document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>closeAuthModal());
 document.querySelectorAll("[data-university-category]").forEach(b=>b.onclick=()=>{
@@ -1026,7 +1027,7 @@ $("regGoLogin").onclick=()=>{$("loginPhone").value=$("regPhone").value.trim();au
 $("goDirectory").onclick=showDirectoryStage;$("backToProfile").onclick=showProfileStage;
 document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=()=>{
   const step=button.dataset.journeyStep;
-  if(step==="directory")showDirectoryStage();else showRegistrationStep(step);
+  if(step==="directory")return showDirectoryStage();return showRegistrationStep(step);
 });
 $("continueToDetails").onclick=()=>showRegistrationStep("profile");
 $("backToUniversityStep").onclick=showRegistrationStep.bind(null,"university");
@@ -1159,6 +1160,6 @@ $("retrySession").onclick=()=>{
       {duration:650,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
     );
   }
-  load().catch(error=>console.warn("Session retry failed",error?.message||"unknown"));
+  return load().catch(error=>console.warn("Session retry failed",error?.message||"unknown"));
 };
 startInitialSessionRestore();

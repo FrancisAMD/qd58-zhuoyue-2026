@@ -603,22 +603,28 @@ async function saveDonationRow(button){
     $("donationAdminMsg").textContent="金额最多只能保留两位小数。";return;
   }
   const payload={nickname,amountCents:Math.round(amount*100),displayOrder};
+  const feedback=window.ButtonFeedback?.start(button);
+  if(!feedback)return;
   button.disabled=true;
   try{
     await req("/admin/donations/"+encodeURIComponent(id),payload,"PUT");
     $("donationAdminMsg").textContent="「"+nickname+"」的赞助记录已更新，前台名单已同步。";
     await loadDonations();
   }catch(error){showError("donationAdminMsg",error);button.disabled=false;}
+  finally{await feedback();}
 }
 async function deleteDonationRow(button){
   const id=button.dataset.donationDelete,nickname=button.dataset.donationName||"这条记录";
   if(!confirm("确定删除「"+nickname+"」的赞助记录？删除后前台名单会同步移除。"))return;
+  const feedback=window.ButtonFeedback?.start(button);
+  if(!feedback)return;
   button.disabled=true;
   try{
     await req("/admin/donations/"+encodeURIComponent(id),null,"DELETE");
     $("donationAdminMsg").textContent="赞助记录已删除，前台名单已同步。";
     await loadDonations();
   }catch(error){showError("donationAdminMsg",error);button.disabled=false;}
+  finally{await feedback();}
 }
 
 const adminSidebarMedia=window.matchMedia("(max-width:760px)");
@@ -709,6 +715,8 @@ $("peopleRows").addEventListener("click",async event=>{
     const name=deleteButton.dataset.personName||"该同学";
     const confirmed=confirm("确定删除「"+name+"」的报名及账号？\\n\\n此操作会永久注销账号、清除个人资料并撤销登录；历史组长转让记录会保留。若该同学仍是有其他成员的团队组长，需要先转让组长身份。此操作不可撤销。");
     if(!confirmed)return;
+    const feedback=window.ButtonFeedback?.start(deleteButton);
+    if(!feedback)return;
     deleteButton.disabled=true;
     try{
       await req("/admin/people/"+encodeURIComponent(userId),null,"DELETE");
@@ -717,7 +725,7 @@ $("peopleRows").addEventListener("click",async event=>{
     }catch(error){
       $("adminPanelStatus").textContent=errorMessage(error);
       deleteButton.disabled=false;
-    }
+    }finally{await feedback();}
     return;
   }
   const button=event.target.closest("[data-profile-toggle]");
@@ -744,41 +752,41 @@ $("teamFilters").onsubmit=event=>{
   event.preventDefault();
   readTeamFilters();
   teamPage=1;
-  loadTeams().catch(error=>showError("teamsMeta",error));
+  return loadTeams().catch(error=>showError("teamsMeta",error));
 };
 $("clearTeamFilters").onclick=()=>{
   $("teamFilters").reset();
   readTeamFilters();
   teamPage=1;
-  loadTeams().catch(error=>showError("teamsMeta",error));
+  return loadTeams().catch(error=>showError("teamsMeta",error));
 };
-$("teamFirstPage").onclick=()=>{if(teamPage>1){teamPage=1;loadTeams().catch(error=>showError("teamsMeta",error));}};
-$("teamPrevPage").onclick=()=>{if(teamPage>1){teamPage--;loadTeams().catch(error=>showError("teamsMeta",error));}};
-$("teamNextPage").onclick=()=>{if(teamPage<teamTotalPages){teamPage++;loadTeams().catch(error=>showError("teamsMeta",error));}};
-$("teamLastPage").onclick=()=>{if(teamPage<teamTotalPages){teamPage=teamTotalPages;loadTeams().catch(error=>showError("teamsMeta",error));}};
+$("teamFirstPage").onclick=()=>{if(teamPage>1){teamPage=1;return loadTeams().catch(error=>showError("teamsMeta",error));}};
+$("teamPrevPage").onclick=()=>{if(teamPage>1){teamPage--;return loadTeams().catch(error=>showError("teamsMeta",error));}};
+$("teamNextPage").onclick=()=>{if(teamPage<teamTotalPages){teamPage++;return loadTeams().catch(error=>showError("teamsMeta",error));}};
+$("teamLastPage").onclick=()=>{if(teamPage<teamTotalPages){teamPage=teamTotalPages;return loadTeams().catch(error=>showError("teamsMeta",error));}};
 $("filters").onsubmit=async event=>{
   event.preventDefault();
   readFilters();
   page=1;
   try { await loadPeople(); } catch(error) { showError("peopleMeta",error); }
 };
-$("clearFilters").onclick=()=>{
+$("clearFilters").onclick=()=>new Promise(resolve=>{
   setTimeout(()=>{
     readFilters();page=1;
-    loadPeople().catch(error=>showError("peopleMeta",error));
+    resolve(loadPeople().catch(error=>showError("peopleMeta",error)));
   },0);
-};
+});
 $("firstPage").onclick=()=>{
-  if(page>1){page=1;loadPeople().catch(error=>showError("peopleMeta",error));}
+  if(page>1){page=1;return loadPeople().catch(error=>showError("peopleMeta",error));}
 };
 $("prevPage").onclick=()=>{
-  if(page>1){page--;loadPeople().catch(error=>showError("peopleMeta",error));}
+  if(page>1){page--;return loadPeople().catch(error=>showError("peopleMeta",error));}
 };
 $("nextPage").onclick=()=>{
-  if(page<totalPages){page++;loadPeople().catch(error=>showError("peopleMeta",error));}
+  if(page<totalPages){page++;return loadPeople().catch(error=>showError("peopleMeta",error));}
 };
 $("lastPage").onclick=()=>{
-  if(page<totalPages){page=totalPages;loadPeople().catch(error=>showError("peopleMeta",error));}
+  if(page<totalPages){page=totalPages;return loadPeople().catch(error=>showError("peopleMeta",error));}
 };
 async function downloadRosterExport(format){
   const button=$(format==="xlsx"?"exportXlsx":"export");
@@ -848,12 +856,15 @@ $("groupQrAssetList").addEventListener("click",async event=>{
   if(!deleteButton)return;
   const regionKey=deleteButton.dataset.qrDelete,label=deleteButton.dataset.qrLabel||"该地区";
   if(!confirm("确定删除"+label+"的群聊二维码？删除后同学端将暂时无法查看二维码。"))return;
+  const feedback=window.ButtonFeedback?.start(deleteButton);
+  if(!feedback)return;
   deleteButton.disabled=true;
   try{
     await req("/admin/group-chat/qr/"+encodeURIComponent(regionKey),null,"DELETE");
     $("groupQrUploadMsg").textContent=label+"二维码已删除。";
     await loadGroupQrAssets();
   }catch(error){showError("groupQrUploadMsg",error);deleteButton.disabled=false;}
+  finally{await feedback();}
 });
 
 $("universityReviewRows").addEventListener("click",async event=>{
@@ -867,6 +878,8 @@ $("universityReviewRows").addEventListener("click",async event=>{
     $("universityReviewMsg").textContent="请先填写核对后的规范学校名称。";
     input?.focus();return;
   }
+  const feedback=window.ButtonFeedback?.start(button);
+  if(!feedback)return;
   button.disabled=true;
   const siblings=card?.querySelectorAll("button")||[];
   siblings.forEach(item=>item.disabled=true);
@@ -885,7 +898,7 @@ $("universityReviewRows").addEventListener("click",async event=>{
   }catch(error){
     showError("universityReviewMsg",error);
     siblings.forEach(item=>item.disabled=false);
-  }
+  }finally{await feedback();}
 });
 
 $("createAdmin").onsubmit=async event=>{
@@ -921,11 +934,11 @@ $("adminAccounts").onclick=async event=>{
 $("refreshBackups").onclick=()=>loadBackups().catch(error=>showError("backupAdminMsg",error));
 $("createBackup").onclick=()=>{
   if(!window.confirm("现在启动一次 D1 数据库完整导出？导出期间数据库可能暂时无法响应查询。建议在低访问量时段操作。"))return;
-  startManualBackup();
+  return startManualBackup();
 };
 $("backupRows").onclick=event=>{
   const button=event.target.closest("[data-backup-action]");
   if(!button)return;
-  handleBackupAction(button.dataset.backupAction,button.dataset.backupId);
+  return handleBackupAction(button.dataset.backupAction,button.dataset.backupId);
 };
 window.addEventListener("DOMContentLoaded",()=>enter());

@@ -23,6 +23,8 @@ assert.match(js,/已登录；部分面板加载失败/);
 assert.doesNotMatch(js,/DEMO_DATA|renderDemo|openDemo|dashboardDemo/,"admin JavaScript must not contain fictional demo datasets or renderers");
 assert.doesNotMatch(css,/\.admin-demo|\.demo-warning|\.demo-tabs/,"admin stylesheet must not retain the demo UI");
 assert.match(html,/style\.css\?v=20261129-account-security-sections-v1/,"admin must load the latest shared stylesheet");
+assert.match(html,/button-system\.css\?v=20261129-button-feedback-v1/,"admin must load the shared button design system");
+assert.match(html,/button-feedback\.js\?v=20261129-button-feedback-v1/,"admin must load shared asynchronous button feedback");
 assert.match(html,/typography\.css\?v=20261128-local-fonts-v1/,"admin must load the shared typography system after its component stylesheets");
 assert.match(typography,/--type-body:15px/,"admin body copy should share the fifteen-pixel body tier");
 assert.match(typography,/--type-secondary:13\.5px/,"admin secondary text should share the readable secondary tier");

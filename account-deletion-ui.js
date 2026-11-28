@@ -22,7 +22,10 @@
 
   function setLocked(locked) {
     form.querySelectorAll("input, button").forEach(control => {
-      if (control !== cancel) control.disabled = locked;
+      if (control !== cancel) {
+        control.disabled = locked;
+        if (!locked) delete control.dataset.buttonKeepDisabled;
+      }
     });
     cancel.disabled = false;
     challenge.classList.toggle("challenge-disabled", locked);
@@ -41,6 +44,8 @@
 
   function blockWithMessage(message) {
     setLocked(true);
+    const sendControl = byId("deleteSend");
+    if (sendControl) sendControl.dataset.buttonKeepDisabled = "true";
     if (challengeHint) {
       challengeHint.hidden = false;
       challengeHint.textContent = "Cloudflare Challenge 暂不可用；短信验证码和密码输入已锁定。";
@@ -53,6 +58,7 @@
     event.stopImmediatePropagation();
     if (checking) return;
     checking = true;
+    const feedback = window.ButtonFeedback?.start(openButton);
     showDeleteDialog();
     setLocked(true);
     if (challengeHint) {
@@ -75,6 +81,7 @@
       blockWithMessage("暂时无法核实团队组长状态（" + (error.message || "网络错误") + "）。为避免误发验证码，删除流程已暂时锁定，请检查网络后重新打开。");
     } finally {
       checking = false;
+      await feedback?.();
     }
   }
 
@@ -89,6 +96,7 @@
     event.stopImmediatePropagation();
     if (checking || sendButton.disabled) return;
     checking = true;
+    const feedback = window.ButtonFeedback?.start(sendButton);
     try {
       const result = await checkEligibility();
       if (result.canDelete !== true) {
@@ -101,6 +109,7 @@
       blockWithMessage("无法重新核实组长状态，出于安全考虑没有发送验证码。请稍后重新打开删除界面。");
     } finally {
       checking = false;
+      await feedback?.();
     }
   }, true);
 })();

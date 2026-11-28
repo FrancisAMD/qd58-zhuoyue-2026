@@ -1,0 +1,28 @@
+/* QD58 button system: forest-green primary actions, mint secondary actions and clear destructive states. */
+button{color:inherit;font:inherit;border-radius:9px;-webkit-tap-highlight-color:transparent;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease,opacity .18s ease}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--green) 34%,transparent);outline-offset:3px}
+button:disabled:not(.button-is-loading){cursor:not-allowed!important;opacity:.54;filter:saturate(.72)}
+button.button-is-loading{display:inline-flex!important;align-items:center;justify-content:center;gap:.58em;cursor:progress!important;pointer-events:none;opacity:.92;transform:none!important}
+button.button-is-loading::before{content:"";display:inline-block;width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:qd58-button-spin .72s linear infinite;vertical-align:middle}
+button.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:42px;padding:11px 18px;border:1px solid var(--green);border-radius:9px;background:var(--green);color:#fff;box-shadow:0 5px 14px rgba(38,76,54,.13);font-weight:650;letter-spacing:.01em}
+button.btn:hover:not(:disabled){background:#355c49;border-color:#355c49;box-shadow:0 7px 18px rgba(38,76,54,.19);transform:translateY(-1px)}
+button.btn:active:not(:disabled){transform:translateY(0);box-shadow:0 2px 6px rgba(38,76,54,.14)}
+button.ghost{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:40px;padding:9px 15px;border:1px solid var(--line);border-radius:9px;background:var(--mint);color:var(--green);font-weight:600}
+button.ghost:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4;box-shadow:0 4px 12px rgba(38,76,54,.09);transform:translateY(-1px)}
+button.text{border:1px solid transparent;border-radius:7px;background:transparent;color:var(--green);font-weight:600;text-decoration:none}
+button.text:hover:not(:disabled){background:rgba(65,109,88,.08);text-decoration:none}
+button.danger-link,button.admin-delete-button{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:38px;padding:9px 14px;border:1px solid #d8b7ae;border-radius:9px;background:#fff0ed;color:#a64d43;font-weight:650;text-decoration:none}
+button.danger-link:hover:not(:disabled),button.admin-delete-button:hover:not(:disabled){background:#fbe5e1;border-color:#cb9b92;box-shadow:0 4px 12px rgba(145,68,57,.10);transform:translateY(-1px)}
+button.danger-button{border:1px solid #9f4941;border-radius:9px;background:#9f4941;color:#fff;box-shadow:0 5px 14px rgba(145,68,57,.13)}
+button.danger-button:hover:not(:disabled){background:#8d3e37;border-color:#8d3e37}
+button.password-toggle{border:1px solid transparent;border-radius:7px;background:transparent;color:var(--green);font-weight:600}
+button.password-toggle:hover:not(:disabled){background:rgba(65,109,88,.08)}
+button.x{border:0;border-radius:50%;background:transparent;color:var(--muted)}
+button.x:hover:not(:disabled){background:rgba(119,135,126,.12);color:var(--ink)}
+button.site-footer-button{border-radius:9px}
+@keyframes qd58-button-spin{to{transform:rotate(360deg)}}
+:root[data-theme="dark"] body button.ghost{background:#2d4136;border-color:#465e50;color:#d6e7da}
+:root[data-theme="dark"] body button.ghost:hover:not(:disabled){background:#354c3e;border-color:#597361}
+:root[data-theme="dark"] body button.danger-link,:root[data-theme="dark"] body button.admin-delete-button{background:#382a28;border-color:#79504b;color:#e2b8b1}
+:root[data-theme="dark"] body button.danger-link:hover:not(:disabled),:root[data-theme="dark"] body button.admin-delete-button:hover:not(:disabled){background:#49312e}
+@media(prefers-reduced-motion:reduce){button{transition:none}button.button-is-loading::before{animation-duration:1.6s}}
