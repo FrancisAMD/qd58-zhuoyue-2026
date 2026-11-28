@@ -40,8 +40,8 @@ assert.match(css,/\.auth-form label:not\(\.check\)\{margin:9px 0!important/,"fir
 assert.match(css,/\.profile-field-pair\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"paired profile fields should remain in two columns");
 assert.match(html,/<div class="cols profile-field-pair">\s*<label>高中学校[\s\S]*?<label>当前年级[\s\S]*?<\/div>/,"high-school and current-grade fields should share one row");
 assert.match(html,/<div class="cols profile-field-pair profile-major-admission-row">\s*<label>专业大类[\s\S]*?<label id="admissionFields" hidden>招生大类[\s\S]*?<\/div>/,"major and admission categories should share one row");
-assert.match(css,/\.account-danger-heading p,\.account-delete-copy p\{margin:0;color:var\(--ink\);font-size:12px/,"account panel descriptions should use normal text color");
-assert.match(css,/\.account-delete-copy strong\{color:var\(--ink\);font-size:15px/,"delete account section title should be readable and use normal text color");
+assert.match(css,/\.account-security-copy p\{margin:0;color:var\(--muted\);font-size:12px/,"account panel descriptions should use a consistent muted supporting text color");
+assert.match(css,/\.account-security-copy>strong\{color:var\(--ink\);font-size:15px/,"account security section titles should use normal text color and consistent sizing");
 
 assert.match(css, /#profile\.profile-form-shell\{[\s\S]*?background:transparent;[\s\S]*?box-shadow:none;/, "profile form shell must not draw a nested outer frame");
 assert.match(css, /#profile\.profile-form-shell>\.profile-stage-panel\{[\s\S]*?background:var\(--paper\)/, "each journey step should render as an independent primary card");
