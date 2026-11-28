@@ -1,12 +1,35 @@
 /* Public landing-page FAQ accordion. Edit the questions and answers in index.html. */
 .home-faq{
+  position:relative;
+  isolation:isolate;
   width:min(1100px,calc(100% - 56px));
   margin:26px auto 46px;
   padding:24px 28px;
-  border:1px solid var(--line);
+  border:1px solid transparent;
   border-radius:14px;
+  background:transparent;
+  box-shadow:none;
+}
+.home-faq::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  border:1px solid var(--line);
+  border-radius:inherit;
   background:var(--paper);
   box-shadow:0 12px 32px #2d50370a;
+  pointer-events:none;
+  opacity:0;
+  transform:translateY(20px);
+  filter:blur(2px);
+  transition:opacity .68s ease,transform .72s cubic-bezier(.2,.72,.24,1),filter .68s ease;
+}
+.home-faq>*{position:relative;z-index:0}
+.home-faq.is-revealed::before{
+  opacity:1;
+  transform:translateY(0);
+  filter:blur(0);
 }
 .home-faq-heading{margin-bottom:16px}
 .home-faq-heading .eyebrow{margin-bottom:7px}
@@ -161,4 +184,14 @@
   }
   .donation-image-wrap{width:100%}
   .donation-amount-options button{min-height:40px}
+}
+
+
+@media(prefers-reduced-motion:reduce){
+  .home-faq::before{
+    transition:none!important;
+    opacity:1;
+    transform:none;
+    filter:none;
+  }
 }

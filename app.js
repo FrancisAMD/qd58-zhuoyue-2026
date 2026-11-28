@@ -234,30 +234,33 @@ async function finishInitialBoot(action,destination="none"){
 function initFaqScrollReveal(){
   if(initFaqScrollReveal.done)return;
   initFaqScrollReveal.done=true;
+  const section=document.querySelector(".home-faq");
   const heading=document.querySelector(".home-faq-heading");
   const cards=[...document.querySelectorAll(".home-faq-card")];
-  const targets=[...(heading?[heading]:[]),...cards];
+  const targets=[...(section?[section]:[]),...(heading?[heading]:[]),...cards];
   if(!targets.length)return;
 
+  const revealAll=()=>{
+    targets.forEach(target=>{
+      target.classList.remove("reveal-pending");
+      target.classList.add("is-revealed");
+    });
+  };
   const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if(reduce||typeof IntersectionObserver!=="function"){
-    targets.forEach(target=>target.classList.add("is-revealed"));
+    revealAll();
     return;
   }
 
   targets.forEach(target=>target.classList.add("reveal-pending"));
+  const trigger=section||targets[0];
   const observer=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-      if(!entry.isIntersecting)return;
-      entry.target.classList.remove("reveal-pending");
-      entry.target.classList.add("is-revealed");
-      observer.unobserve(entry.target);
-    });
-    if(!observer.takeRecords().length&&targets.every(target=>target.classList.contains("is-revealed"))){
-      observer.disconnect();
-    }
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    // The outer surface and all text begin together; the cards keep their subtle stagger.
+    revealAll();
+    observer.disconnect();
   },{threshold:.12,rootMargin:"0px 0px -5% 0px"});
-  targets.forEach(target=>observer.observe(target));
+  observer.observe(trigger);
 }
 const phoneOK=p=>/^1[3-9]\d{9}$/.test(p);
 async function call(path,data,options={}){
@@ -277,7 +280,7 @@ async function call(path,data,options={}){
   }
 }
 function msg(id,s,bad=false){$(id).textContent=s;$(id).classList.toggle("bad",bad)}
-let authModalCloseTimer=null,authModalCloseHandler=null;
+let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null;
 function openAuthModal(){
   const modal=$("modal");
   if(modal.classList.contains("closing")){
@@ -295,6 +298,12 @@ function openAuthModal(){
     return;
   }
   if(modal.classList.contains("show"))return;
+  modalScrollY=window.scrollY||window.pageYOffset||0;
+  const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+  document.documentElement.style.setProperty("--modal-scrollbar-width",`${scrollbarWidth}px`);
+  document.documentElement.classList.add("modal-scroll-locked");
+  document.body.style.setProperty("--modal-scroll-y",`-${modalScrollY}px`);
+  document.body.classList.add("modal-scroll-locked");
   modal.classList.add("show");
   modal.setAttribute("aria-hidden","false");
 }
@@ -309,9 +318,15 @@ function closeAuthModal(){
     if(dialog&&authModalCloseHandler)dialog.removeEventListener("animationend",authModalCloseHandler);
     authModalCloseHandler=null;
     modal.classList.remove("show","closing");
+    document.body.classList.remove("modal-scroll-locked");
+    document.documentElement.classList.remove("modal-scroll-locked");
+    document.body.style.removeProperty("--modal-scroll-y");
+    document.documentElement.style.removeProperty("--modal-scrollbar-width");
+    window.scrollTo(0,modalScrollY);
   };
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-    modal.classList.remove("show","closing");
+    modal.classList.add("closing");
+    finishClose();
     return;
   }
   modal.classList.add("closing");

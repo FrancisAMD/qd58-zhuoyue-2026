@@ -119,7 +119,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261128-local-fonts-v1"),"donation QR layout must bust the component stylesheet cache");
-assert.ok(html.includes("app.js?v=20261129-landing-faq-after-hero-v1"),"donation amount logic must bust the frontend script cache");
+assert.ok(html.includes("app.js?v=20261129-modal-scroll-lock-faq-group-reveal-v1"),"donation amount logic must bust the frontend script cache");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -159,7 +159,8 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-native-scroll-modal-stable-v1/,"homepage must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261129-modal-lock-native-scroll-faq-surface-v2/,"homepage must load the latest shared stylesheet");
+assert.match(html,/ui-sections\.css\?v=20261129-faq-backboard-synchronized-v1/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
 assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");
@@ -213,12 +214,13 @@ assert.match(directoryLayoutFix,/#groups\{\s*gap:0;\s*\}/,"directory heading mus
 assert.match(directoryLayoutFix,/#groups>\.directory-school,[\s\S]*?#groups>\.directory-actions\{\s*margin-top:22px!important;\s*\}/,"directory content cards must retain separation after removing heading flex gaps");
 console.log("Profile UI smoke tests: defaults, fixed textarea, centered badges and stage spacing passed.");
 
-assert.doesNotMatch(js,/function openAuthModal\(\)[\s\S]*?modal-scroll-locked/,"opening an auth dialog must not lock background scrolling");
-assert.match(js,/function closeAuthModal\(\)[\s\S]*?modal\.classList\.add\("closing"\)[\s\S]*?modal\.classList\.remove\("show","closing"\)/,"closing an auth dialog must animate out without scroll-position locking or restoration");
+assert.match(js,/let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null/,"auth dialogs must retain the pre-open page scroll position");
+assert.match(js,/function openAuthModal\(\)[\s\S]*?modalScrollY=window\.scrollY[\s\S]*?document\.documentElement\.classList\.add\("modal-scroll-locked"\)[\s\S]*?document\.body\.classList\.add\("modal-scroll-locked"\)/,"opening an auth dialog must lock the background page at its current position");
+assert.match(js,/function closeAuthModal\(\)[\s\S]*?document\.body\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?document\.documentElement\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must restore the original page scroll position");
 assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
-assert.doesNotMatch(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"native page scrolling should remain enabled while dialogs are open");
-assert.doesNotMatch(css,/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?overflow:hidden!important/,"the background page should not be fixed by modal scroll locking");
+assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document should stop scrolling behind an open auth dialog");
+assert.match(css,/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?overflow:hidden!important;[\s\S]*?padding-right:var\(--modal-scrollbar-width,0px\)/,"the background page should remain fixed without horizontal layout shift");
 assert.match(css,/\.dialog\{[\s\S]*?overscroll-behavior:contain;[\s\S]*?-webkit-overflow-scrolling:touch;/,"dialog scrolling must be contained within the dialog on touch devices");
 
 assert.doesNotMatch(css,/--scrollbar-thumb:rgba\(86,111,95,\.30\)/,"custom scrollbar styling should be removed in favor of native scrollbars");
@@ -235,7 +237,9 @@ assert.match(js,/if\(destination==="landing"\)[\s\S]*?animateBootIntoLanding\(ac
 assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"member"\)/,"an authenticated profile should animate its logo into the journey navigation after profile restoration");
 assert.match(js,/finishInitialBoot\(showAuthStage,"landing"\)/,"an unauthenticated profile should animate its logo into the homepage hero");
 assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"none"\)/,"a pending review without the journey navigation should skip the member logo target animation");
-assert.match(js,/function initFaqScrollReveal\(\)[\s\S]*?IntersectionObserver[\s\S]*?reveal-pending[\s\S]*?is-revealed/,"FAQ entries should reveal individually when they enter the viewport");
+assert.match(js,/function initFaqScrollReveal\(\)[\s\S]*?const section=document\.querySelector\("\.home-faq"\)[\s\S]*?const targets=\[\.\.\.\(section\?\[section\]:\[\]\)[\s\S]*?const trigger=section\|\|targets\[0\][\s\S]*?revealAll\(\)[\s\S]*?observer\.observe\(trigger\)/,"FAQ backboard and content should reveal from one shared intersection event");
+assert.match(uiSections,/\.home-faq::before\{[\s\S]*?background:var\(--paper\)[\s\S]*?opacity:0[\s\S]*?transition:opacity \.68s ease/,"the FAQ backboard should have its own synchronized reveal layer");
+assert.match(uiSections,/\.home-faq\.is-revealed::before\{[\s\S]*?opacity:1[\s\S]*?transform:translateY\(0\)/,"the FAQ backboard should settle with the text reveal");
 assert.match(css,/\.home-faq-card\.reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translateY\(20px\)/,"FAQ entries should start subtly below and transparent before reveal");
 assert.match(css,/\.home-faq-card:nth-child\(2\)\{transition-delay:\.12s\}/,"FAQ cards should reveal with a gentle stagger");
 assert.match(css,/\.modal\.show \.dialog\{[\s\S]*?auth-dialog-pop-in/,"authentication dialog should use a small pop-in animation");
@@ -277,4 +281,5 @@ assert.match(css,/@media\(max-width:600px\)[\s\S]*?grid-template-columns:44px re
 
 assert.match(js,/function showAuthStage\(\)[\\s\\S]*?const initialLandingBoot=document\\.body\\.classList\\.contains\\("session-checking"\\)[\\s\\S]*?classList\\.add\\("home-faq-waiting"\\)[\\s\\S]*?if\\(!initialLandingBoot\\)initFaqScrollReveal\\(\\)/,"FAQ reveal must wait during the initial unauthenticated landing boot");
 assert.match(js,/if\\(destination==="landing"\\)\\{[\\s\\S]*?await animateBootIntoLanding\\(action\\);[\\s\\S]*?classList\\.remove\\("home-faq-waiting"\\);[\\s\\S]*?initFaqScrollReveal\\(\\)/,"FAQ reveal must start only after the landing hero entrance finishes");
-assert.match(css,/\\.auth-stage\\.home-faq-waiting \\.home-faq-heading,[\\s\\S]*?\\.auth-stage\\.home-faq-waiting \\.home-faq-card\\{[\\s\\S]*?opacity:0[\\s\\S]*?translateY\\(20px\\)/,"homepage FAQ must remain hidden until the hero copy finishes");
+assert.match(css,/\\.auth-stage\\.home-faq-waiting \\.home-faq-heading,[\\s\\S]*?\\.auth-stage\\.home-faq-waiting \\.home-faq-card\\{[\\s\\S]*?opacity:0[\\s\\S]*?translateY\\(20px\\)/,"homepage FAQ text must remain hidden until the hero copy finishes");
+assert.match(uiSections,/\.home-faq::before\{[\s\S]*?opacity:0/,"the FAQ backboard must stay hidden before its synchronized reveal");
