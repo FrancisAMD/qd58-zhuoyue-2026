@@ -68,7 +68,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
 
     if 'card-motion.js?v=20261128-all-card-motion-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
-    if 'style.css?v=20261128-university-level-tags-v1' not in page_text:
+    if 'style.css?v=20261128-stepper-logo-footer-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
 if 'id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden' not in html_text:
     parser.errors.append("The welcome splash must remain hidden until local fonts and logos are preloaded.")

@@ -159,7 +159,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261128-university-level-tags-v1/,"homepage must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261128-stepper-logo-footer-v1/,"homepage must load the latest shared stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
 assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");
@@ -252,3 +252,15 @@ assert.match(js,/aria-label="高校属性标签"/,"university search chips shoul
 assert.match(js,/function renderUniversitySearchResults\(rows\)[\s\S]*?university-result-tags[\s\S]*?university-tag-chip[\s\S]*?safe\(location\)/,"university search should render attribute labels as separate chips and keep location as plain metadata");
 assert.match(css,/\.university-result-tags\{[\s\S]*?display:flex[\s\S]*?flex-wrap:wrap/,"university hierarchy chips should wrap cleanly within search results");
 assert.match(css,/\.university-result-tags \.university-tag-chip\{margin:0\}/,"search hierarchy chips should use consistent spacing");
+
+
+assert.match(html,/<body class="session-checking app-page-shell">/,"the member page should use a full-height flex shell so its footer can stay at the viewport bottom");
+const journeyMarkup=html.match(/<nav class="journey-steps" id="journeySteps"[^>]*>([\\s\\S]*?)<\\/nav>/)?.[1]||"";
+assert.match(journeyMarkup,/class="journey-brand"[\\s\\S]*?data-light-src="assets\\/58-logo-light\\.png"[\\s\\S]*?data-dark-src="assets\\/58-logo-dark\\.png"/,"the shared three-step navigation must include the theme-aware school logo");
+assert.equal([...journeyMarkup.matchAll(/data-journey-step=/g)].length,3,"the shared navigation should retain exactly three journey steps beside the logo");
+assert.match(css,/body\\.app-page-shell\\{[\\s\\S]*?min-height:100vh;[\\s\\S]*?min-height:100svh;[\\s\\S]*?display:flex;[\\s\\S]*?flex-direction:column/,"the member page should occupy the viewport and lay out content vertically");
+assert.match(css,/body\\.app-page-shell>\\#mainContent\\{[\\s\\S]*?flex:1 0 auto/,"the member content should grow to fill available viewport space");
+assert.match(css,/body\\.app-page-shell>\\#pageFooter\\{[\\s\\S]*?margin-top:auto/,"the member footer should be pushed to the bottom on short pages without overlaying long content");
+assert.match(css,/#appStage>\\.journey-steps\\{[\\s\\S]*?grid-template-columns:72px repeat\\(3,minmax\\(0,1fr\\)\\)/,"desktop journey navigation should share one row across the logo and three steps");
+assert.match(css,/\\.journey-brand img\\{[\\s\\S]*?width:60px;[\\s\\S]*?height:60px;[\\s\\S]*?object-fit:contain/,"the school logo should remain contained and consistently sized");
+assert.match(css,/@media\\(max-width:600px\\)[\\s\\S]*?grid-template-columns:44px repeat\\(3,minmax\\(0,1fr\\)\\)/,"the shared logo and journey navigation should fit narrow screens");

@@ -2351,3 +2351,73 @@ body.modal-scroll-locked{
 /* University search: keep location and hierarchy visually distinct */
 .university-result-tags{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 .university-result-tags .university-tag-chip{margin:0}
+
+
+/* Keep the member journey footer at the viewport bottom on short pages. */
+body.app-page-shell{
+  min-height:100vh;
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+}
+body.app-page-shell>#mainContent{
+  flex:1 0 auto;
+  width:100%;
+}
+body.app-page-shell>#pageFooter{
+  margin-top:auto;
+  flex-shrink:0;
+}
+
+/* One shared top row: school identity plus the three member journey steps. */
+#appStage>.journey-steps{
+  grid-template-columns:72px repeat(3,minmax(0,1fr));
+  align-items:center;
+  gap:12px;
+}
+.journey-brand{
+  display:grid;
+  place-items:center;
+  min-width:0;
+}
+.journey-brand img{
+  display:block;
+  width:60px;
+  height:60px;
+  object-fit:contain;
+}
+@media(max-width:600px){
+  #appStage>.journey-steps{
+    grid-template-columns:44px repeat(3,minmax(0,1fr));
+    gap:6px;
+    padding-left:12px;
+    padding-right:12px;
+  }
+  .journey-brand img{width:40px;height:40px}
+  #appStage>.journey-steps button{
+    min-height:64px;
+    padding:7px 3px;
+    border-radius:11px;
+    flex-direction:column;
+    gap:4px;
+    font-size:10px;
+    line-height:1.25;
+    white-space:normal;
+  }
+  #appStage>.journey-steps button>b{
+    display:block;
+    max-width:100%;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+}
+@media(max-width:360px){
+  #appStage>.journey-steps{
+    grid-template-columns:38px repeat(3,minmax(0,1fr));
+    gap:5px;
+    padding-left:8px;
+    padding-right:8px;
+  }
+  .journey-brand img{width:36px;height:36px}
+  #appStage>.journey-steps button{font-size:9px}
+}
