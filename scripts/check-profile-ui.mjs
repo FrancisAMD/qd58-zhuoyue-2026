@@ -134,7 +134,7 @@ for(const asset of ["assets/donation-qr-5-dark.png","assets/donation-qr-5-light.
 }
 assert.match(html,/id="bootLogo"[^>]*src="assets\/58-logo-light\.png"[^>]*data-light-src="assets\/58-logo-light\.png"[^>]*data-dark-src="assets\/58-logo-dark\.png"/,"boot logo must declare the correct light and dark assets");
 assert.match(html,/id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden>/,"boot screen must remain completely hidden until initial fonts and logos are ready");
-assert.match(html,/id="bootMessage" class="boot-status">正在确认登录状态/,"boot screen must show the session-check message only after assets are ready");
+assert.doesNotMatch(html,/正在确认登录状态/,"boot screen must not display the obsolete session-check message");
 assert.match(html,/id="bootWelcome" class="boot-welcome" hidden>[\s\S]*?欢迎回到青岛五十八中[\s\S]*?Welcome Back to QD58ZX/,"boot welcome must show the requested Chinese and English lines");
 assert.match(html,/id="bootError" class="boot-error" hidden/,"boot screen must keep errors separate from its welcome message");
 assert.match(js,/INITIAL_BOOT_MINIMUM_MS=5000/,"initial splash must stay visible for at least five seconds");
@@ -146,7 +146,7 @@ assert.ok(js.includes("async function preloadBootLogo(image)")&&js.includes("awa
 assert.ok(js.includes("async function startInitialSessionRestore()"),"initial session restoration must have a resource-gated entry point");
 const initialRestore=js.slice(js.indexOf("async function startInitialSessionRestore()"),js.indexOf('async function finishInitialBoot(action,destination="none")'));
 assert.match(initialRestore,/await preloadInitialBootAssets\(\);[\s\S]*?beginInitialBootPresentation\(\);[\s\S]*?load\(\{initial:true\}\)/,"initial session check must begin only after fonts and logos have loaded");
-assert.ok(js.includes("setTimeout(()=>{")&&js.includes("},1400)"),"boot screen must transition from checking text to welcome copy");
+assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelcome"\)\.hidden=false;[\s\S]*?welcome\.animate\(/,"boot screen must reveal the welcome copy with a small upward entrance motion");
 assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
 assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must wait for the welcome transition and five-second minimum");
 assert.ok(js.includes("startInitialSessionRestore();"),"initial page startup must use the resource-gated session restore flow");
@@ -214,7 +214,7 @@ assert.match(directoryLayoutFix,/#groups>\.directory-school,[\s\S]*?#groups>\.di
 console.log("Profile UI smoke tests: defaults, fixed textarea, centered badges and stage spacing passed.");
 
 assert.match(js,/function openAuthModal\(\)[\s\S]*?modal-scroll-locked/,"opening an auth dialog must lock background scrolling");
-assert.match(js,/function closeAuthModal\(\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must restore the original scroll position");
+assert.match(js,/function closeAuthModal\(\)[\s\S]*?modal\.classList\.add\("closing"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must animate out before restoring the original scroll position");
 assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared scroll-locking opener");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
 assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document root must not scroll while a dialog is open");
@@ -239,7 +239,9 @@ assert.match(js,/function initFaqScrollReveal\(\)[\s\S]*?IntersectionObserver[\s
 assert.match(css,/\.home-faq-card\.reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translateY\(20px\)/,"FAQ entries should start subtly below and transparent before reveal");
 assert.match(css,/\.home-faq-card:nth-child\(2\)\{transition-delay:\.12s\}/,"FAQ cards should reveal with a gentle stagger");
 assert.match(css,/\.modal\.show \.dialog\{[\s\S]*?auth-dialog-pop-in/,"authentication dialog should use a small pop-in animation");
+assert.match(css,/\.modal\.closing \.dialog\{[\s\S]*?auth-dialog-pop-out/,"authentication dialog should use a soft spring-like close animation");
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.modal\.show \.dialog\{animation:none!important\}/,"motion effects must respect reduced-motion preferences");
+assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.modal\.closing \.shade,\.modal\.closing \.dialog\{animation:none!important\}/,"closing motion must also respect reduced-motion preferences");
 
 
 assert.match(cardMotion,/const CARD_SELECTOR = \[[\s\S]*?"\.panel"[\s\S]*?"\.classmate-card"[\s\S]*?"\.admin-team-card"[\s\S]*?"\.admin-person-card"/,"shared card motion should cover public and admin card types");

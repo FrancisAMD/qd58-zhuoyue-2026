@@ -5,8 +5,7 @@ let bootWelcomeDelay=Promise.resolve(),bootMinimumDelay=Promise.resolve();
 function beginInitialBootPresentation(){
   $("bootScreen").hidden=false;
   $("bootLogo").hidden=false;
-  $("bootMessage").hidden=true;
-  $("bootWelcome").hidden=false;
+    $("bootWelcome").hidden=false;
   $("bootError").hidden=true;
   $("retrySession").hidden=true;
   bootWelcomeDelay=Promise.resolve();
@@ -69,7 +68,7 @@ async function preloadInitialBootAssets(){
   if(!document.fonts||typeof document.fonts.load!=="function")throw Error("font_loading_unavailable");
   const [titleFaces,bodyFaces]=await Promise.all([
     document.fonts.load('400 28px "LXGW WenKai Lite"',"欢迎回到青岛五十八中"),
-    document.fonts.load('400 15px "Source Han Sans CN"',"正在确认登录状态…")
+    document.fonts.load('400 15px "Source Han Sans CN"',"Welcome Back to QD58ZX")
   ]);
   await document.fonts.ready;
   if(!titleFaces.some(face=>face.status==="loaded")||!bodyFaces.some(face=>face.status==="loaded")){
@@ -88,8 +87,7 @@ async function startInitialSessionRestore(){
   }catch(error){
     console.warn("Initial page assets failed to load",error?.message||"unknown");
     $("bootLogo").hidden=true;
-    $("bootMessage").hidden=true;
-    $("bootWelcome").hidden=true;
+        $("bootWelcome").hidden=true;
     $("bootError").textContent="页面字体或校徽暂时无法加载，请检查网络后重试。";
     $("bootError").hidden=false;
     $("retrySession").hidden=false;
@@ -276,9 +274,23 @@ async function call(path,data,options={}){
   }
 }
 function msg(id,s,bad=false){$(id).textContent=s;$(id).classList.toggle("bad",bad)}
-let modalScrollY=0;
+let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null;
 function openAuthModal(){
   const modal=$("modal");
+  if(modal.classList.contains("closing")){
+    if(authModalCloseTimer!==null){window.clearTimeout(authModalCloseTimer);authModalCloseTimer=null;}
+    const dialog=modal.querySelector(".dialog");
+    if(dialog&&authModalCloseHandler)dialog.removeEventListener("animationend",authModalCloseHandler);
+    authModalCloseHandler=null;
+    modal.classList.remove("closing");
+    modal.setAttribute("aria-hidden","false");
+    [modal.querySelector(".shade"),dialog].filter(Boolean).forEach(element=>{
+      element.style.animation="none";
+      void element.offsetWidth;
+      element.style.animation="";
+    });
+    return;
+  }
   if(modal.classList.contains("show"))return;
   modalScrollY=window.scrollY||window.pageYOffset||0;
   document.documentElement.classList.add("modal-scroll-locked");
@@ -289,13 +301,35 @@ function openAuthModal(){
 }
 function closeAuthModal(){
   const modal=$("modal");
-  if(!modal.classList.contains("show"))return;
-  modal.classList.remove("show");
+  if(!modal.classList.contains("show")||modal.classList.contains("closing"))return;
   modal.setAttribute("aria-hidden","true");
-  document.body.classList.remove("modal-scroll-locked");
-  document.documentElement.classList.remove("modal-scroll-locked");
-  document.body.style.removeProperty("--modal-scroll-y");
-  window.scrollTo(0,modalScrollY);
+  const dialog=modal.querySelector(".dialog");
+  const finishClose=()=>{
+    if(!modal.classList.contains("closing"))return;
+    if(authModalCloseTimer!==null){window.clearTimeout(authModalCloseTimer);authModalCloseTimer=null;}
+    if(dialog&&authModalCloseHandler)dialog.removeEventListener("animationend",authModalCloseHandler);
+    authModalCloseHandler=null;
+    modal.classList.remove("show","closing");
+    document.body.classList.remove("modal-scroll-locked");
+    document.documentElement.classList.remove("modal-scroll-locked");
+    document.body.style.removeProperty("--modal-scroll-y");
+    window.scrollTo(0,modalScrollY);
+  };
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    modal.classList.add("closing");
+    finishClose();
+    return;
+  }
+  modal.classList.add("closing");
+  if(dialog){
+    authModalCloseHandler=event=>{
+      if(event.target!==dialog||event.animationName!=="auth-dialog-pop-out")return;
+      finishClose();
+    };
+    dialog.addEventListener("animationend",authModalCloseHandler);
+  }
+  // Fallback for interrupted animations or browsers that omit animationend.
+  authModalCloseTimer=window.setTimeout(finishClose,420);
 }
 function auth(v="login"){openAuthModal();["login","register","reset","changePassword","deleteAccount"].forEach(x=>$(x+"Form").hidden=x!==v);$("authTabs").hidden=v==="reset"||v==="changePassword"||v==="deleteAccount";document.querySelectorAll("[data-auth]").forEach(b=>b.classList.toggle("active",b.dataset.auth===v));if(v==="register"||v==="reset"||v==="deleteAccount")captcha(v)}
 function captcha(v){if(!window.turnstile||widgets[v]!==undefined)return;const target={register:"regCaptcha",reset:"resetCaptcha",deleteAccount:"deleteCaptcha"}[v];const action={register:"register",reset:"password_reset",deleteAccount:"account_delete"}[v];widgets[v]=turnstile.render("#"+target,{sitekey:SITEKEY,theme:"auto",action,callback:t=>{tokens[v]=t;consumedTokens[v]=false;},"expired-callback":()=>{tokens[v]="";consumedTokens[v]=false;},"error-callback":()=>{tokens[v]="";consumedTokens[v]=false;}})}function resetCaptcha(v){if(window.turnstile&&widgets[v]!==undefined)turnstile.reset(widgets[v]);tokens[v]="";consumedTokens[v]=false}
@@ -1104,9 +1138,14 @@ $("retrySession").onclick=()=>{
     startInitialSessionRestore();
     return;
   }
-  $("bootWelcome").hidden=true;
-  $("bootMessage").hidden=false;
-  $("bootMessage").textContent="正在重新确认登录状态…";
+  $("bootWelcome").hidden=false;
+  const welcome=$("bootWelcome");
+  if(typeof welcome.animate==="function"&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    welcome.animate(
+      [{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:650,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+    );
+  }
   load().catch(error=>console.warn("Session retry failed",error?.message||"unknown"));
 };
 startInitialSessionRestore();

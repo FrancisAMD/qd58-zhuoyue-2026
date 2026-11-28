@@ -2421,3 +2421,26 @@ body.app-page-shell>#pageFooter{
   .journey-brand img{width:36px;height:36px}
   #appStage>.journey-steps button{font-size:9px}
 }
+
+
+/* Soft spring-like close motion for the shared authentication dialog. */
+.modal.closing .shade{
+  animation:modal-shade-out .24s ease-in both;
+}
+.modal.closing .dialog{
+  transform-origin:center;
+  animation:auth-dialog-pop-out .32s cubic-bezier(.22,.72,.28,1) both;
+}
+@keyframes modal-shade-out{
+  from{opacity:1}
+  to{opacity:0}
+}
+@keyframes auth-dialog-pop-out{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  28%{opacity:1;transform:translateY(-2px) scale(1.012)}
+  66%{opacity:.72;transform:translateY(5px) scale(.985)}
+  100%{opacity:0;transform:translateY(12px) scale(.96)}
+}
+@media(prefers-reduced-motion:reduce){
+  .modal.closing .shade,.modal.closing .dialog{animation:none!important}
+}
