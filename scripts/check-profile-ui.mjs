@@ -213,18 +213,18 @@ assert.match(directoryLayoutFix,/#groups\{\s*gap:0;\s*\}/,"directory heading mus
 assert.match(directoryLayoutFix,/#groups>\.directory-school,[\s\S]*?#groups>\.directory-actions\{\s*margin-top:22px!important;\s*\}/,"directory content cards must retain separation after removing heading flex gaps");
 console.log("Profile UI smoke tests: defaults, fixed textarea, centered badges and stage spacing passed.");
 
-assert.match(js,/function openAuthModal\(\)[\s\S]*?modal-scroll-locked/,"opening an auth dialog must lock background scrolling");
-assert.match(js,/function closeAuthModal\(\)[\s\S]*?modal\.classList\.add\("closing"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must animate out before restoring the original scroll position");
-assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared scroll-locking opener");
+assert.doesNotMatch(js,/function openAuthModal\(\)[\s\S]*?modal-scroll-locked/,"opening an auth dialog must not lock background scrolling");
+assert.match(js,/function closeAuthModal\(\)[\s\S]*?modal\.classList\.add\("closing"\)[\s\S]*?modal\.classList\.remove\("show","closing"\)/,"closing an auth dialog must animate out without scroll-position locking or restoration");
+assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
-assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document root must not scroll while a dialog is open");
-assert.match(css,/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?overflow:hidden!important/,"the background page must remain fixed while a dialog is open");
+assert.doesNotMatch(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"native page scrolling should remain enabled while dialogs are open");
+assert.doesNotMatch(css,/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?overflow:hidden!important/,"the background page should not be fixed by modal scroll locking");
 assert.match(css,/\.dialog\{[\s\S]*?overscroll-behavior:contain;[\s\S]*?-webkit-overflow-scrolling:touch;/,"dialog scrolling must be contained within the dialog on touch devices");
 
-assert.match(css,/--scrollbar-thumb:rgba\(86,111,95,\.30\)/,"global scrollbars should use a subtle neutral-green thumb");
-assert.match(css,/\*::-webkit-scrollbar\{[\s\S]*?width:8px/,"WebKit browsers should use compact custom scrollbars");
-assert.match(css,/#modal \.dialog::-webkit-scrollbar\{[\s\S]*?width:7px/,"authentication dialogs should use a slimmer scrollbar");
-assert.match(css,/#modal \.dialog\{[\s\S]*?scrollbar-width:thin/,"Firefox dialogs should use the same thin scrollbar treatment");
+assert.doesNotMatch(css,/--scrollbar-thumb:rgba\(86,111,95,\.30\)/,"custom scrollbar styling should be removed in favor of native scrollbars");
+assert.doesNotMatch(css,/\*::-webkit-scrollbar\{[\s\S]*?width:8px/,"WebKit browsers should use native scrollbars");
+assert.doesNotMatch(css,/#modal \.dialog::-webkit-scrollbar\{[\s\S]*?width:7px/,"dialog scrollbars should no longer be customized");
+assert.doesNotMatch(css,/#modal \.dialog\{[\s\S]*?scrollbar-width:thin/,"dialog scrollbars should use native styling");
 
 
 assert.match(html,/<section class="hero" id="home"><div class="hero-copy">/,"the homepage copy must have a dedicated entrance-animation target");
