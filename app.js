@@ -277,7 +277,7 @@ async function call(path,data,options={}){
   }
 }
 function msg(id,s,bad=false){$(id).textContent=s;$(id).classList.toggle("bad",bad)}
-let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null;
+let authModalCloseTimer=null,authModalCloseHandler=null;
 function openAuthModal(){
   const modal=$("modal");
   if(modal.classList.contains("closing")){
@@ -295,10 +295,6 @@ function openAuthModal(){
     return;
   }
   if(modal.classList.contains("show"))return;
-  modalScrollY=window.scrollY||window.pageYOffset||0;
-  document.documentElement.classList.add("modal-scroll-locked");
-  document.body.style.setProperty("--modal-scroll-y",`-${modalScrollY}px`);
-  document.body.classList.add("modal-scroll-locked");
   modal.classList.add("show");
   modal.setAttribute("aria-hidden","false");
 }
@@ -313,14 +309,9 @@ function closeAuthModal(){
     if(dialog&&authModalCloseHandler)dialog.removeEventListener("animationend",authModalCloseHandler);
     authModalCloseHandler=null;
     modal.classList.remove("show","closing");
-    document.body.classList.remove("modal-scroll-locked");
-    document.documentElement.classList.remove("modal-scroll-locked");
-    document.body.style.removeProperty("--modal-scroll-y");
-    window.scrollTo(0,modalScrollY);
   };
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-    modal.classList.add("closing");
-    finishClose();
+    modal.classList.remove("show","closing");
     return;
   }
   modal.classList.add("closing");
