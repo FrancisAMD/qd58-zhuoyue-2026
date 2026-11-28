@@ -192,20 +192,25 @@ async function animateBootIntoMember(action){
   return animateBootLogoToTarget(action,".journey-brand img");
 }
 async function finishInitialBoot(action,destination="none"){
-  if(initialBootPending){
-    await bootWelcomeDelay;
-    await bootMinimumDelay;
-    initialBootPending=false;
-    if(destination==="landing"){
-      await animateBootIntoLanding(action);
+  try{
+    if(initialBootPending){
+      await bootWelcomeDelay;
+      await bootMinimumDelay;
+      initialBootPending=false;
+      if(destination==="landing"){
+        await animateBootIntoLanding(action);
+      }else if(destination==="member"){
+        await animateBootIntoMember(action);
+      }else{
+        action();
+      }
       return;
     }
-    if(destination==="member"){
-      await animateBootIntoMember(action);
-      return;
-    }
+    action();
+  }finally{
+    // Start card reveal only after the initial route and its logo transition settle.
+    document.dispatchEvent(new Event("qd58:initial-boot-complete"));
   }
-  action();
 }
 
 function initFaqScrollReveal(){

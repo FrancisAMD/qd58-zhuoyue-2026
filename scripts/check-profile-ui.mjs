@@ -246,6 +246,9 @@ assert.match(cardMotion,/const CARD_SELECTOR = \[[\s\S]*?"\.panel"[\s\S]*?"\.cla
 assert.match(cardMotion,/new IntersectionObserver/,"shared card motion should reveal cards when they enter the viewport");
 assert.match(cardMotion,/new MutationObserver/,"shared card motion should catch cards added dynamically after API responses");
 assert.match(cardMotion,/prefers-reduced-motion: reduce/,"shared card motion should respect reduced-motion preferences");
+assert.match(js,/async function finishInitialBoot\(action,destination="none"\)[\s\S]*?animateBootIntoMember\(action\)[\s\S]*?new Event\("qd58:initial-boot-complete"\)/,"member card motion must be released only after the initial logo flight finishes");
+assert.match(cardMotion,/function initializeCardMotion\(\)[\s\S]*?scan\(document\)[\s\S]*?new MutationObserver/,"shared card motion should initialize its observers and initial scan together");
+assert.match(cardMotion,/document\.body\?\.classList\.contains\("session-checking"\)[\s\S]*?document\.addEventListener\("qd58:initial-boot-complete", initializeCardMotion, \{ once: true \}\)/,"member-page card motion must wait until the startup transition completes");
 assert.match(css,/\.card-reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translate:0 20px[\s\S]*?blur\(2px\)/,"all cards should use the same gentle fade-and-rise entrance");
 assert.match(css,/\.card-reveal-visible\{\s*opacity:1;[\s\S]*?translate:0 0;/,"revealed cards should settle into their original position");
 

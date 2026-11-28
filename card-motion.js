@@ -62,40 +62,54 @@
     root.querySelectorAll?.(CARD_SELECTOR).forEach(revealWhenReady);
   }
 
-  if (!shouldReduce() && "IntersectionObserver" in window) {
-    observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        markVisible(entry.target);
-        observer.unobserve(entry.target);
+  let initialized = false;
+
+  function initializeCardMotion() {
+    if (initialized) return;
+    initialized = true;
+
+    if (!shouldReduce() && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          markVisible(entry.target);
+          observer.unobserve(entry.target);
+        });
+      }, {
+        threshold: 0.12,
+        rootMargin: "0px 0px -5% 0px"
       });
-    }, {
-      threshold: 0.12,
-      rootMargin: "0px 0px -5% 0px"
+    }
+
+    // Do not compete with the initial logo flight on the authenticated member page.
+    // The initial scan happens after the route and logo animation are complete.
+    scan(document);
+
+    // Cards are also created after API responses, filters, and admin navigation.
+    const mutations = new MutationObserver(records => {
+      records.forEach(record => {
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === Node.ELEMENT_NODE) scan(node);
+        });
+      });
+    });
+    if (document.documentElement) {
+      mutations.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    // If the OS preference changes to reduced motion mid-session, reveal
+    // any pending cards immediately rather than leaving them transparent.
+    reducedMotion?.addEventListener?.("change", event => {
+      if (!event.matches) return;
+      document.querySelectorAll(".card-reveal-pending").forEach(markVisible);
+      observer?.disconnect();
+      observer = null;
     });
   }
 
-  // The script is deferred, so the parsed page can be scanned immediately.
-  scan(document);
-
-  // Cards are also created after API responses, filters, and admin navigation.
-  const mutations = new MutationObserver(records => {
-    records.forEach(record => {
-      record.addedNodes.forEach(node => {
-        if (node.nodeType === Node.ELEMENT_NODE) scan(node);
-      });
-    });
-  });
-  if (document.documentElement) {
-    mutations.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.body?.classList.contains("session-checking")) {
+    document.addEventListener("qd58:initial-boot-complete", initializeCardMotion, { once: true });
+  } else {
+    initializeCardMotion();
   }
-
-  // If the OS preference changes to reduced motion mid-session, reveal
-  // any pending cards immediately rather than leaving them transparent.
-  reducedMotion?.addEventListener?.("change", event => {
-    if (!event.matches) return;
-    document.querySelectorAll(".card-reveal-pending").forEach(markVisible);
-    observer?.disconnect();
-    observer = null;
-  });
 })();
