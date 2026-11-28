@@ -255,12 +255,12 @@ assert.match(css,/\.university-result-tags \.university-tag-chip\{margin:0\}/,"s
 
 
 assert.match(html,/<body class="session-checking app-page-shell">/,"the member page should use a full-height flex shell so its footer can stay at the viewport bottom");
-const journeyMarkup=html.match(/<nav class="journey-steps" id="journeySteps"[^>]*>([\\s\\S]*?)<\\/nav>/)?.[1]||"";
-assert.match(journeyMarkup,/class="journey-brand"[\\s\\S]*?data-light-src="assets\\/58-logo-light\\.png"[\\s\\S]*?data-dark-src="assets\\/58-logo-dark\\.png"/,"the shared three-step navigation must include the theme-aware school logo");
+const journeyMarkup=html.match(/<nav class="journey-steps" id="journeySteps"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||"";
+assert.match(journeyMarkup,/class="journey-brand"[\s\S]*?data-light-src="assets\/58-logo-light\.png"[\s\S]*?data-dark-src="assets\/58-logo-dark\.png"/,"the shared three-step navigation must include the theme-aware school logo");
 assert.equal([...journeyMarkup.matchAll(/data-journey-step=/g)].length,3,"the shared navigation should retain exactly three journey steps beside the logo");
-assert.match(css,/body\\.app-page-shell\\{[\\s\\S]*?min-height:100vh;[\\s\\S]*?min-height:100svh;[\\s\\S]*?display:flex;[\\s\\S]*?flex-direction:column/,"the member page should occupy the viewport and lay out content vertically");
-assert.match(css,/body\\.app-page-shell>\\#mainContent\\{[\\s\\S]*?flex:1 0 auto/,"the member content should grow to fill available viewport space");
-assert.match(css,/body\\.app-page-shell>\\#pageFooter\\{[\\s\\S]*?margin-top:auto/,"the member footer should be pushed to the bottom on short pages without overlaying long content");
-assert.match(css,/#appStage>\\.journey-steps\\{[\\s\\S]*?grid-template-columns:72px repeat\\(3,minmax\\(0,1fr\\)\\)/,"desktop journey navigation should share one row across the logo and three steps");
-assert.match(css,/\\.journey-brand img\\{[\\s\\S]*?width:60px;[\\s\\S]*?height:60px;[\\s\\S]*?object-fit:contain/,"the school logo should remain contained and consistently sized");
-assert.match(css,/@media\\(max-width:600px\\)[\\s\\S]*?grid-template-columns:44px repeat\\(3,minmax\\(0,1fr\\)\\)/,"the shared logo and journey navigation should fit narrow screens");
+assert.match(css,/body\.app-page-shell\{[\s\S]*?min-height:100vh;[\s\S]*?min-height:100svh;[\s\S]*?display:flex;[\s\S]*?flex-direction:column/,"the member page should occupy the viewport and lay out content vertically");
+assert.match(css,/body\.app-page-shell>\#mainContent\{[\s\S]*?flex:1 0 auto/,"the member content should grow to fill available viewport space");
+assert.match(css,/body\.app-page-shell>\#pageFooter\{[\s\S]*?margin-top:auto/,"the member footer should be pushed to the bottom on short pages without overlaying long content");
+assert.match(css,/#appStage>\.journey-steps\{[\s\S]*?grid-template-columns:72px repeat\(3,minmax\(0,1fr\)\)/,"desktop journey navigation should share one row across the logo and three steps");
+assert.match(css,/\.journey-brand img\{[\s\S]*?width:60px;[\s\S]*?height:60px;[\s\S]*?object-fit:contain/,"the school logo should remain contained and consistently sized");
+assert.match(css,/@media\(max-width:600px\)[\s\S]*?grid-template-columns:44px repeat\(3,minmax\(0,1fr\)\)/,"the shared logo and journey navigation should fit narrow screens");
