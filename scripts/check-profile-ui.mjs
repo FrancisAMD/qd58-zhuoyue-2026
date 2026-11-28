@@ -221,7 +221,7 @@ assert.match(js,/function closeAuthModal\(\)[\s\S]*?document\.body\.classList\.r
 assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
 assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document should stop scrolling behind an open auth dialog");
-assert.match(css.slice(css.lastIndexOf("/* Keep the background page fixed")),/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?overflow:hidden!important;[\s\S]*?padding-right:var\(--modal-scrollbar-width,0px\)/,"the background page should remain fixed without horizontal layout shift");
+assert.match(css.slice(css.lastIndexOf("/* Keep the background page fixed")),/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?padding-right:var\(--modal-scrollbar-width,0px\)[\s\S]*?overflow:hidden!important/,"the background page should remain fixed without horizontal layout shift");
 assert.match(css,/\.dialog\{[\s\S]*?overscroll-behavior:contain;[\s\S]*?-webkit-overflow-scrolling:touch;/,"dialog scrolling must be contained within the dialog on touch devices");
 
 assert.doesNotMatch(css,/--scrollbar-thumb:rgba\(86,111,95,\.30\)/,"custom scrollbar styling should be removed in favor of native scrollbars");
