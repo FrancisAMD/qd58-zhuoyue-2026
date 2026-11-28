@@ -5,16 +5,19 @@ let bootWelcomeDelay=Promise.resolve(),bootMinimumDelay=Promise.resolve();
 function beginInitialBootPresentation(){
   $("bootScreen").hidden=false;
   $("bootLogo").hidden=false;
-  $("bootMessage").hidden=false;
-  $("bootWelcome").hidden=true;
+  $("bootMessage").hidden=true;
+  $("bootWelcome").hidden=false;
   $("bootError").hidden=true;
   $("retrySession").hidden=true;
-  bootWelcomeDelay=new Promise(resolve=>setTimeout(()=>{
-    $("bootMessage").hidden=true;
-    $("bootWelcome").hidden=false;
-    resolve();
-  },1400));
+  bootWelcomeDelay=Promise.resolve();
   bootMinimumDelay=new Promise(resolve=>setTimeout(resolve,INITIAL_BOOT_MINIMUM_MS));
+  const welcome=$("bootWelcome");
+  if(welcome&&typeof welcome.animate==="function"&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    welcome.animate(
+      [{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:650,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+    );
+  }
 }
 async function preloadImageSource(source){
   if(!source)throw Error("image_source_missing");
