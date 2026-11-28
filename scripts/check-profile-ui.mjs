@@ -119,7 +119,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261128-local-fonts-v1"),"donation QR layout must bust the component stylesheet cache");
-assert.ok(html.includes("app.js?v=20261128-sino-cooperation-tag-fix-v1"),"donation amount logic must bust the frontend script cache");
+assert.ok(html.includes("app.js?v=20261128-member-boot-logo-morph-v1"),"donation amount logic must bust the frontend script cache");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -144,10 +144,10 @@ assert.ok(js.includes('document.fonts.load(\'400 15px "Source Han Sans CN"\''),"
 assert.ok(js.includes("await document.fonts.ready"),"initial boot must wait for the browser font set to finish loading");
 assert.ok(js.includes("async function preloadBootLogo(image)")&&js.includes("await waitForLogoElement(image)"),"initial boot must wait for theme-correct logo images to decode");
 assert.ok(js.includes("async function startInitialSessionRestore()"),"initial session restoration must have a resource-gated entry point");
-const initialRestore=js.slice(js.indexOf("async function startInitialSessionRestore()"),js.indexOf("async function finishInitialBoot(action)"));
+const initialRestore=js.slice(js.indexOf("async function startInitialSessionRestore()"),js.indexOf('async function finishInitialBoot(action,destination="none")'));
 assert.match(initialRestore,/await preloadInitialBootAssets\(\);[\s\S]*?beginInitialBootPresentation\(\);[\s\S]*?load\(\{initial:true\}\)/,"initial session check must begin only after fonts and logos have loaded");
 assert.ok(js.includes("setTimeout(()=>{")&&js.includes("},1400)"),"boot screen must transition from checking text to welcome copy");
-assert.ok(js.includes("async function finishInitialBoot(action)"),"initial session result must wait for splash completion");
+assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
 assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must wait for the welcome transition and five-second minimum");
 assert.ok(js.includes("startInitialSessionRestore();"),"initial page startup must use the resource-gated session restore flow");
 
@@ -228,8 +228,13 @@ assert.match(css,/#modal \.dialog\{[\s\S]*?scrollbar-width:thin/,"Firefox dialog
 
 
 assert.match(html,/<section class="hero" id="home"><div class="hero-copy">/,"the homepage copy must have a dedicated entrance-animation target");
-assert.match(js,/async function animateBootIntoLanding\(action\)[\s\S]*?bootWelcome\.animate[\s\S]*?flight\.animate[\s\S]*?targetLogo\.animate[\s\S]*?heroCopy\?\.animate/,"the initial landing should fade the welcome text and morph the logo into the homepage position");
-assert.match(js,/if\(action===showAuthStage\)[\s\S]*?animateBootIntoLanding\(action\)/,"the logo flight should run when the initial session resolves to the login homepage");
+assert.match(js,/async function animateBootLogoToTarget\(action,targetSelector,\{revealHeroCopy=false\}=\{\}\)[\s\S]*?bootWelcome\.animate[\s\S]*?flight\.animate[\s\S]*?targetLogo\.animate/,"the initial welcome should fade and morph the logo to a destination-specific target");
+assert.match(js,/async function animateBootIntoLanding\(action\)[\s\S]*?animateBootLogoToTarget\(action,"\.art-logo",\{revealHeroCopy:true\}\)/,"unauthenticated users should keep the existing logo flight to the homepage hero");
+assert.match(js,/async function animateBootIntoMember\(action\)[\s\S]*?animateBootLogoToTarget\(action,"\.journey-brand img"\)/,"authenticated users should morph the logo into the member journey navigation");
+assert.match(js,/if\(destination==="landing"\)[\s\S]*?animateBootIntoLanding\(action\)[\s\S]*?if\(destination==="member"\)[\s\S]*?animateBootIntoMember\(action\)/,"the initial splash should choose the logo destination based on authentication state");
+assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"member"\)/,"an authenticated profile should animate its logo into the journey navigation after profile restoration");
+assert.match(js,/finishInitialBoot\(showAuthStage,"landing"\)/,"an unauthenticated profile should animate its logo into the homepage hero");
+assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"none"\)/,"a pending review without the journey navigation should skip the member logo target animation");
 assert.match(js,/function initFaqScrollReveal\(\)[\s\S]*?IntersectionObserver[\s\S]*?reveal-pending[\s\S]*?is-revealed/,"FAQ entries should reveal individually when they enter the viewport");
 assert.match(css,/\.home-faq-card\.reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translateY\(20px\)/,"FAQ entries should start subtly below and transparent before reveal");
 assert.match(css,/\.home-faq-card:nth-child\(2\)\{transition-delay:\.12s\}/,"FAQ cards should reveal with a gentle stagger");

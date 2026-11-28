@@ -98,11 +98,11 @@ async function startInitialSessionRestore(){
   beginInitialBootPresentation();
   load({initial:true}).catch(error=>console.warn("Initial session restore failed",error?.message||"unknown"));
 }
-async function animateBootIntoLanding(action){
+async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=false}={}){
   const bootLogo=$("bootLogo");
   const bootWelcome=$("bootWelcome");
-  const targetLogo=document.querySelector(".art-logo");
-  const heroCopy=document.querySelector(".hero-copy");
+  const targetLogo=document.querySelector(targetSelector);
+  const heroCopy=revealHeroCopy?document.querySelector(".hero-copy"):null;
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if(reducedMotion||!bootLogo||!targetLogo||typeof bootLogo.animate!=="function"){
     action();
@@ -185,19 +185,29 @@ async function animateBootIntoLanding(action){
   targetLogo.style.opacity="";
   if(copyReveal)copyReveal.cancel();
 }
-
-async function finishInitialBoot(action){
+async function animateBootIntoLanding(action){
+  return animateBootLogoToTarget(action,".art-logo",{revealHeroCopy:true});
+}
+async function animateBootIntoMember(action){
+  return animateBootLogoToTarget(action,".journey-brand img");
+}
+async function finishInitialBoot(action,destination="none"){
   if(initialBootPending){
     await bootWelcomeDelay;
     await bootMinimumDelay;
     initialBootPending=false;
-    if(action===showAuthStage){
+    if(destination==="landing"){
       await animateBootIntoLanding(action);
+      return;
+    }
+    if(destination==="member"){
+      await animateBootIntoMember(action);
       return;
     }
   }
   action();
 }
+
 function initFaqScrollReveal(){
   if(initFaqScrollReveal.done)return;
   initFaqScrollReveal.done=true;
@@ -658,7 +668,7 @@ async function load({initial=false}={}){
       $("universityCategoryValue").value="overseas";$("universityCategoryField").value="overseas";
       $("selectedUniversityName").textContent=p.overseasUniversityName||p.university||"审核中";
       $("universitySelectionMsg").textContent="资料已提交，等待组织者审核。";
-      if(initial)await finishInitialBoot(()=>showAppStage(p));
+      if(initial)await finishInitialBoot(()=>showAppStage(p),"none");
       else showAppStage(p);
       return;
     }
@@ -705,11 +715,11 @@ async function load({initial=false}={}){
       $("universityBack").hidden=false;
       $("catalogSearchWrap").hidden=false;$("overseasUniversityWrap").hidden=true;
     }
-    if(initial)await finishInitialBoot(()=>showAppStage(p));
+    if(initial)await finishInitialBoot(()=>showAppStage(p),"member");
     else showAppStage(p);
   }catch(error){
     if(error.message==="unauthorized"){
-      if(initial)await finishInitialBoot(showAuthStage);
+      if(initial)await finishInitialBoot(showAuthStage,"landing");
       else showAuthStage();
       return;
     }
