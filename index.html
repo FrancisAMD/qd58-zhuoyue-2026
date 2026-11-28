@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f6f2">
   <link rel="icon" type="image/png" href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon-32x32.png?v=20261128-theme-favicon-v1">
-<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261129-modal-lock-native-scroll-faq-surface-v2"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261129-faq-backboard-synchronized-v1"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1">
+<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261129-account-security-sections-v1"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261129-faq-backboard-synchronized-v1"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1">
 </head><body class="session-checking app-page-shell">
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden>
   <div class="boot-content">
@@ -221,13 +221,26 @@
 <div class="step-actions directory-actions"><button type="button" id="backToProfile" class="ghost">← 返回高校资料</button></div>
 </section>
 <section id="accountBottom" class="account-bottom" hidden>
-<div id="accountDangerZone" class="account-danger-zone">
-  <div class="account-danger-heading">
-    <div><span class="account-kicker">ACCOUNT & SECURITY</span><strong>账号与安全</strong><p>管理当前账号的登录状态与个人资料。</p></div>
+<div id="accountSecurityPanel" class="account-security-panel">
+  <div class="account-security-heading">
+    <span class="account-kicker">ACCOUNT & SECURITY</span>
+    <h2>账号与安全</h2>
   </div>
-  <div class="account-actions"><button type="button" id="changePassword" class="ghost" hidden>修改密码</button><button type="button" id="logout" class="ghost" hidden>退出登录</button></div>
-  <div class="account-delete-row">
-    <div class="account-delete-copy"><strong>删除账号与个人资料</strong><p>如果不再参加本次活动，可以永久移除账号和个人资料。此操作不可撤销。</p></div>
+  <div class="account-security-row account-session-row">
+    <div class="account-security-copy">
+      <strong>管理当前账号的登录状态与个人资料</strong>
+      <p>可在这里修改登录密码，或退出当前账号。</p>
+    </div>
+    <div class="account-actions">
+      <button type="button" id="changePassword" class="ghost" hidden>修改密码</button>
+      <button type="button" id="logout" class="ghost" hidden>退出登录</button>
+    </div>
+  </div>
+  <div class="account-security-row account-delete-row">
+    <div class="account-security-copy account-delete-copy">
+      <strong>删除账号与个人资料</strong>
+      <p>如果不再参加本次活动，可以永久移除账号和个人资料。此操作不可撤销。</p>
+    </div>
     <button type="button" id="deleteAccountOpen" class="danger-link">删除我的账号与资料</button>
   </div>
 </div>

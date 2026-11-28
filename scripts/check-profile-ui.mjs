@@ -159,7 +159,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-modal-lock-native-scroll-faq-surface-v2/,"homepage must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261129-account-security-sections-v1/,"homepage must load the latest shared stylesheet");
 assert.match(html,/ui-sections\.css\?v=20261129-faq-backboard-synchronized-v1/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
@@ -175,8 +175,9 @@ assert.match(css,/\.journey-section-intro>\.lead\{[\s\S]*?margin:0!important/,"j
 assert.match(html,/class="auth-brand"[\s\S]*?2026 · 冬日返校计划/,"login modal must display the school logo and new campaign identity");
 assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
 assert.ok(css.includes("#appStage>.journey-steps,")&&css.includes("#appStage>#accountBottom{")&&css.includes("width:min(100%,1156px);")&&css.includes("padding-left:28px;"),"desktop journey sections and account removal notice must share the same outer width and inner gutters");
-assert.match(html,/<div id="accountDangerZone" class="account-danger-zone">[\s\S]*?<div class="account-actions">[\s\S]*?id="changePassword"[\s\S]*?id="logout"[\s\S]*?<div class="account-delete-row">[\s\S]*?id="deleteAccountOpen"/,"password change, logout and delete actions must live inside one account/security module");
-assert.match(css,/\.account-danger-zone\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto;[\s\S]*?background:var\(--paper\);/,"account and security should be one neutral compact panel");
+assert.match(html,/<div id="accountSecurityPanel" class="account-security-panel">[\s\S]*?<h2>账号与安全<\/h2>[\s\S]*?<strong>管理当前账号的登录状态与个人资料<\/strong>[\s\S]*?<div class="account-actions">[\s\S]*?id="changePassword"[^>]*>修改密码[\s\S]*?id="logout"[^>]*>退出登录[\s\S]*?<strong>删除账号与个人资料<\/strong>[\s\S]*?id="deleteAccountOpen"/,"account security must lead two clearly named sections and keep the two session buttons together");
+assert.match(css,/\.account-security-panel\{[\s\S]*?background:var\(--paper\);[\s\S]*?border-radius:13px;/,"account security should use one neutral shared panel");
+assert.match(css,/\.account-session-row\{[\s\S]*?border-bottom:1px solid var\(--line\)/,"session management and account deletion should be visually separated");
 assert.match(css,/#appStage>\.section#groups\{padding-bottom:22px!important\}[\s\S]*?#appStage>#accountBottom\{margin-top:4px!important\}/,"account module must sit closer to the third page");
 
 assert.ok(css.includes("@media(max-width:760px){")&&css.includes("#appStage>.section#groups,")&&css.includes("width:100%;")&&css.includes("padding-left:16px;"),"mobile journey sections and account removal notice must share the same width and gutters");
