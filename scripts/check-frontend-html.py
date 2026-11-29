@@ -69,12 +69,12 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
         parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
     if 'typography.css?v=20261128-local-fonts-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font typography stylesheet.")
-    if page_name == "index.html" and ('university-logo-wall.css?v=20261129-five-row-wall-v2' not in page_text or 'university-logo-wall.js?v=20261129-five-row-wall-v2' not in page_text):
+    if page_name == "index.html" and ('university-logo-wall.css?v=20261129-progressive-avif-marquee-v3' not in page_text or 'university-logo-wall.js?v=20261129-progressive-avif-marquee-v3' not in page_text):
         parser.errors.append("index.html must load the university logo wall module.")
-    if page_name == "index.html" and 'app.js?v=20261129-journey-button-system-v1' not in page_text:
+    if page_name == "index.html" and 'app.js?v=20261129-faq-wall-reveal-sequence-v2' not in page_text:
         parser.errors.append("index.html must load the resource-gated startup script.")
 
-    if 'card-motion.js?v=20261129-account-session-row-reveal-v2' not in page_text:
+    if 'card-motion.js?v=20261129-dedicated-wall-reveal-v3' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
     if 'style.css?v=20261129-password-toggle-align-v3' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
