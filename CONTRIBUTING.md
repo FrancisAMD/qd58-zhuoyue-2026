@@ -1,0 +1,56 @@
+# 贡献指南
+
+感谢关注「卓越·2026」返校宣讲平台。提交代码或文档前，请先阅读 [README](README.md)、[文档索引](docs/README.md) 和相关模块说明。
+
+## 开始之前
+
+1. 基于最新的 main 创建独立分支。
+2. 在仓库根目录执行 npm ci。
+3. 只在本地或隔离环境中使用合成账号、合成手机号和合成个人资料。
+4. 不要为了测试而连接生产 D1、发送真实短信、修改线上 Secrets 或触发真实备份 / 恢复。
+
+## 修改规范
+
+- **前端：** 保持浅色 / 深色主题、响应式布局、键盘可访问性和 prefers-reduced-motion 支持。
+- **认证与隐私：** 权限、手机号授权和隐私规则必须由 Worker 服务端执行，不能只靠前端隐藏按钮。
+- **D1：** schema 变更使用新的编号 migration；不要重写已应用的历史 migration。同步更新 schema 与 smoke tests。
+- **高校数据：** 区分 data/profile-sources/、data/university-catalog.* 和 data/university-logo-wall.json 三类数据。修改前先阅读各自 README。
+- **静态资源：** 保留字体来源 / 许可证说明；更换校徽或图片时同步更新展示清单和对应检查。
+- **文档：** 修改部署步骤、Secrets 名称、权限或数据保留规则时，同步更新对应运维手册。
+- **依赖：** 尽量避免无必要的运行时依赖；如需新增依赖，说明用途和对 Worker 兼容性的影响。
+
+## 提交前检查
+
+按改动范围至少运行相关检查；涉及共享前端或 Worker 时，建议运行完整 CI 命令：
+
+~~~powershell
+npm ci
+npx wrangler deploy --dry-run --config backend/wrangler.toml
+npm run check:worker
+npm run test:worker
+npm run test:catalog
+npm run validate:universities -- data/university-catalog.template.json
+npm run plan:universities -- --catalog data/university-catalog.template.json --existing data/university-catalog-existing.snapshot.template.json
+python scripts/check-frontend-html.py
+python backend/tests/schema-smoke.py
+npm run test:backup
+python backend/tests/xlsx-export-smoke.py
+~~~
+
+如果只修改文档，请至少检查链接路径、命令、文件名和配置名与仓库当前状态一致。
+
+## Pull Request
+
+请在 PR 中说明：
+
+- 修改目的和影响范围；
+- 是否涉及 D1 migration、Worker Secrets、Pages / Worker 部署或生产数据；
+- 执行过的测试及其结果；
+- 有 UI 改动时提供桌面端 / 移动端截图；
+- 未完成的验证、已知限制和回滚方式。
+
+不要在公开 Issue / PR 中粘贴真实手机号、姓名、学校名单、验证码、Cookie、D1 导出、管理员 SQL 或任何密钥。安全问题请遵循 [SECURITY.md](SECURITY.md) 私下报告。
+
+## 生产变更限制
+
+普通贡献和 CI 不应自动访问生产用户数据。任何远程 D1 migration、数据导入、用户删除、Secrets 轮换、备份恢复和 Worker 发布，都必须由获得授权的维护者在确认账户、环境和备份状态后单独执行。

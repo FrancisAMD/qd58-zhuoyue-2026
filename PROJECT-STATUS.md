@@ -1,5 +1,7 @@
 # 项目开发记录（历史）
 
+> **文档定位：历史日志。** 本文件最后整理于 2026-11-27，保留当时的开发过程、测试结果和未完成事项。后续实现可能已改变这些状态；请勿把其中的“未完成 / 阻塞”、构建标记或迁移范围直接当作当前结论。当前项目入口见 [README.md](README.md)，文档职责见 [docs/README.md](docs/README.md)，生产操作以 [OPERATIONS-SECURITY.md](OPERATIONS-SECURITY.md)、当前 backend/wrangler.toml、Cloudflare Dashboard 和最新 CI 为准。
+
 最后更新：2026-11-27
 
 > 本文按时间保留开发过程和历史验证记录，不作为当前配置或部署状态的唯一依据。当前目录结构、服务职责和部署入口以仓库根目录 `README.md` 为准；管理员当前权限以 `OPERATIONS-SECURITY.md` 和 Worker 实际实现为准。

@@ -1,5 +1,7 @@
 # 卓越·2026 登记页上线操作
 
+> **历史上线记录 / 请勿直接照抄部署参数。** 本文记录多轮登记页上线过程，内部的构建标记、迁移清单、预期数据规模和 UI 行为属于各自记录的时间点。当前迁移以 backend/migrations/ 与远程 wrangler d1 migrations list 为准；当前 Secrets、权限和生产安全边界以 [OPERATIONS-SECURITY.md](../OPERATIONS-SECURITY.md) 为准。执行新部署前请先阅读 [根 README](../README.md) 和 [文档索引](README.md)。
+
 本次登记表单从 `data/profile-sources/` 加载四份 JSON，并通过 Worker 校验学校、校区、13 个专业学科门类和招生大类。前端 Pages 发布与 Worker/D1 发布是三个不同动作。
 
 ## A. Pages 前端
