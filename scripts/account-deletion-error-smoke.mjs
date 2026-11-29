@@ -6,5 +6,5 @@ const wrangler = await readFile(new URL("../backend/wrangler.toml", import.meta.
 assert.match(app, /deletion_ledger_unavailable/);
 assert.match(app, /账号删除安全台账 R2 写入或读取失败/);
 assert.match(app, /deletion_ledger_binding_missing/);
-assert.match(wrangler, /binding = "DELETE_LEDGER"[\\s\\S]*?bucket_name = "qd58-account-deletion-ledger"/);
+assert.ok(wrangler.includes(`binding = "DELETE_LEDGER"\\nbucket_name = "qd58-account-deletion-ledger"`));
 console.log("Account deletion UI error mapping: PASS");
