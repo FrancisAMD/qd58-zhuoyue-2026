@@ -54,7 +54,7 @@ button.site-footer-button{border-radius:9px}
 #modal .dialog .verify>button.ghost{min-height:44px;height:44px}
 #modal .dialog .password-toggle{
   min-width:48px;
-  min-height:36px;
+  min-height:40px;
   padding:6px 10px;
   border:1px solid var(--line);
   border-radius:8px;

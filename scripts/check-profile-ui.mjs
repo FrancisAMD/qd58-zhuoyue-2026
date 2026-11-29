@@ -50,7 +50,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261129-modal-scroll-lock-faq-group-reveal-v1/,"the modal and FAQ fixes must bust the cached frontend script");
+assert.match(html,/app\.js\?v=20261129-journey-button-system-v1/,"the modal and FAQ fixes must bust the cached frontend script");
 assert.match(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"registration UI must explain phone ownership verification before account status");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
 assert.match(html,/id="regGoLogin"/,"a verified existing account must have a direct login action");
@@ -187,7 +187,7 @@ assert.equal((html.match(/data-button-feedback="static" data-journey-step=/g)||[
 assert.match(html,/class="ghost wide auth-secondary-action" id="forgot"/,"forgot-password action must be a full-width standard secondary button");
 for(const id of ["backLogin","cancelPasswordChange","cancelDeleteAccount","regGoLogin"])assert.match(html,new RegExp(`class="ghost wide auth-secondary-action" id="${id}"`),`${id} must use the standard full-width secondary button`);
 assert.ok(buttonSystem.includes("#modal .dialog .auth-secondary-action{")&&buttonSystem.includes("width:100%;")&&buttonSystem.includes("min-height:47px"),"auth modal secondary actions must match the primary button width and touch height");
-assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSystem.includes("min-width:48px;")&&buttonSystem.includes("min-height:36px"),"password visibility controls must have a usable mint button target");
+assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSystem.includes("min-width:48px;")&&buttonSystem.includes("min-height:40px"),"password visibility controls must have a usable mint button target");
 assert.ok(cardMotion.includes('".account-security-panel"'),"account and security card must participate in scroll reveal motion");
 assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
 assert.ok(css.includes("#appStage>.journey-steps,")&&css.includes("#appStage>#accountBottom{")&&css.includes("width:min(100%,1156px);")&&css.includes("padding-left:28px;"),"desktop journey sections and account removal notice must share the same outer width and inner gutters");
