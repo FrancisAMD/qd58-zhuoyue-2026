@@ -34,7 +34,7 @@ async function validateStoredIntent(value, key) {
 }
 
 export async function recordDeletionIntent(bucket, userId, requestedAt, eventId) {
-  if (!bucket || typeof bucket.put !== "function" || typeof bucket.get !== "function") fail("deletion_ledger_unavailable");
+  if (!bucket || typeof bucket.put !== "function" || typeof bucket.get !== "function") fail("deletion_ledger_binding_missing");
   if (!USER_ID.test(userId || "") || !EVENT_ID.test(eventId || "") || !validTimestamp(requestedAt)) fail("deletion_ledger_invalid_input");
   const base = { schemaVersion: 1, userId, requestedAt, eventId };
   const record = { ...base, payloadSha256: await digest(JSON.stringify(base)) };
@@ -45,13 +45,13 @@ export async function recordDeletionIntent(bucket, userId, requestedAt, eventId)
       onlyIf: new Headers({ "If-None-Match": "*" }),
       httpMetadata: { contentType: "application/json", cacheControl: "no-store" }
     });
-  } catch { fail("deletion_ledger_unavailable"); }
+  } catch (error) { console.error("Account deletion ledger R2 put failed", { name: error?.name || "Error", message: String(error?.message || "unknown").slice(0, 240) }); fail("deletion_ledger_unavailable"); }
   if (written) return { record, created: true };
   let existing;
-  try { existing = await bucket.get(key); } catch { fail("deletion_ledger_unavailable"); }
+  try { existing = await bucket.get(key); } catch (error) { console.error("Account deletion ledger R2 read-after-conditional-write failed", { name: error?.name || "Error", message: String(error?.message || "unknown").slice(0, 240) }); fail("deletion_ledger_unavailable"); }
   if (!existing || typeof existing.text !== "function") fail("deletion_ledger_unavailable");
   let storedText;
-  try { storedText = await existing.text(); } catch { fail("deletion_ledger_unavailable"); }
+  try { storedText = await existing.text(); } catch (error) { console.error("Account deletion ledger R2 object read failed", { name: error?.name || "Error", message: String(error?.message || "unknown").slice(0, 240) }); fail("deletion_ledger_unavailable"); }
   const stored = await validateStoredIntent(storedText, key);
   if (stored.userId !== userId) fail("deletion_ledger_conflict");
   return { record: stored, created: false };
