@@ -72,7 +72,7 @@
         ],
         {duration:360,easing:"cubic-bezier(.2,.75,.25,1)",fill:"none"}
       );
-    },{once:true});
+    });
     countLabel.textContent=new Intl.NumberFormat("zh-CN").format(items.length)+" 枚校徽";
     status.hidden=true;
     if(useReducedMotion())wall.classList.add("is-static");

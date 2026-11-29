@@ -203,6 +203,7 @@ assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[in
 assert.ok(logoWallJs.includes('image.loading="lazy"'),"logo images must be lazy-loaded");
 assert.ok(logoWallJs.includes('item.src')&&logoWallJs.includes("createSequence(rowItems),createSequence(rowItems)"),"each row should repeat a complete image sequence for seamless scrolling");
 assert.ok(logoWallJs.includes("tile.animate("),"clicking a crest should trigger its subtle motion feedback");
+assert.doesNotMatch(logoWallJs,/rowsHost\.addEventListener\("click"[\s\S]*?once:true/,"the click feedback handler must remain available for repeated emblem clicks");
 assert.ok(logoWallCss.includes("@keyframes university-logo-wall-left")&&logoWallCss.includes("@keyframes university-logo-wall-right"),"alternate rows must move in opposite directions");
 assert.ok(logoWallCss.includes("@media(prefers-reduced-motion:reduce)"),"the logo wall must respect reduced-motion preferences");
 
