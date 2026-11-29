@@ -2,6 +2,7 @@
 (() => {
   const CARD_SELECTOR = [
     ".panel",
+    ".university-logo-wall",
     ".profile-stage-panel",
     ".university-type-card",
     ".university-result",

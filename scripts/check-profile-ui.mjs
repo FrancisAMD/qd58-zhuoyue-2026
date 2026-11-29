@@ -156,6 +156,9 @@ assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\
 assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
 assert.match(js,/function setJourneyStep\(step\)[\s\S]*?classList\.toggle\("active",active\)[\s\S]*?classList\.toggle\("btn",active\)[\s\S]*?classList\.toggle\("ghost",!active\)/,"journey buttons should use the standard primary and secondary button styles");
 const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
+const logoWallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
+const logoWallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
+const universityLogos=JSON.parse(readFileSync(new URL("data/university-logo-wall.json",root),"utf8"));
 assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
 assert.match(formControls,/background-image:url\("data:image\/svg\+xml/,"select inputs should use the shared custom SVG chevron");
 assert.match(formControls,/:root\[data-theme="dark"\] body select\{[\s\S]*?stroke='%23b7d4c0'/,"select chevron should adapt to dark mode");
@@ -190,6 +193,19 @@ assert.ok(buttonSystem.includes("#modal .dialog .auth-secondary-action{")&&butto
 assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSystem.includes("min-width:48px;")&&buttonSystem.includes("min-height:40px"),"password visibility controls must have a usable mint button target");
 assert.match(html,/id="accountSessionRow" class="account-security-row account-session-row"/,"the current-session information must have its own identifiable motion target");
 assert.ok(cardMotion.includes('"#accountSessionRow"'),"the current-session information row itself must participate in scroll reveal motion");
+assert.ok(cardMotion.includes('".university-logo-wall"'),"the university logo wall should reveal as one visual card");
+assert.ok(html.indexOf('id="universityLogoWall"')<html.indexOf('id="accountBottom"'),"the university logo wall must sit immediately above account security");
+assert.ok(html.includes("university-logo-wall.css?v=20261129-five-row-wall-v1")&&html.includes("university-logo-wall.js?v=20261129-five-row-wall-v1"),"the page must load the logo wall stylesheet and script");
+assert.ok(universityLogos.length>1500,"the wall must include the complete available university emblem catalogue");
+assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.length,"each emblem asset must appear once in the source catalogue");
+assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label),"every emblem must retain its source path and school label");
+assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
+assert.ok(logoWallJs.includes('image.loading="lazy"'),"logo images must be lazy-loaded");
+assert.ok(logoWallJs.includes('item.src')&&logoWallJs.includes("createSequence(rowItems),createSequence(rowItems)"),"each row should repeat a complete image sequence for seamless scrolling");
+assert.ok(logoWallJs.includes("tile.animate("),"clicking a crest should trigger its subtle motion feedback");
+assert.ok(logoWallCss.includes("@keyframes university-logo-wall-left")&&logoWallCss.includes("@keyframes university-logo-wall-right"),"alternate rows must move in opposite directions");
+assert.ok(logoWallCss.includes("@media(prefers-reduced-motion:reduce)"),"the logo wall must respect reduced-motion preferences");
+
 assert.match(cardMotion,/element\.closest\("\[hidden\]"\)[\s\S]*?cardMotionReady/,"hidden ancestors must not consume a card reveal before it becomes visible");
 assert.match(cardMotion,/attributes:\s*true,[\s\S]*?attributeFilter:\s*\["hidden"\]/,"opening a hidden section must trigger a fresh card-motion scan");
 assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
