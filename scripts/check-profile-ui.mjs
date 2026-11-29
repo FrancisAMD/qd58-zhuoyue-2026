@@ -216,7 +216,7 @@ assert.equal((html.match(/id="universityLogoWall"/g)||[]).length,1,"homepage and
 assert.ok(html.indexOf('id="homeFaq"')<html.indexOf('id="homeUniversityLogoWallSlot"'),"the homepage wall must sit directly below the FAQ");
 assert.ok(html.indexOf('id="profileUniversityLogoWallSlot"')<html.indexOf('id="registrationDetailsPanel"'),"the member wall slot must be inside step 01 and before personal details");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-progressive-avif-marquee-v3")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the progressive AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-progressive-avif-marquee-v4")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the viewport-based AVIF marquee and dedicated card reveal scripts");
 assert.ok(universityLogos.length>1500,"the wall must include the complete available university emblem catalogue");
 assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.length,"each emblem asset must appear once in the source catalogue");
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
