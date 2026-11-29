@@ -247,7 +247,7 @@ assert.match(js,/transitionDuration[\s\S]*?qd58:home-faq-reveal-complete/,"the F
 assert.match(logoWallJs,/function syncWallPlacement\(\)[\s\S]*?homeSlot\.append\(wall\)[\s\S]*?profileSlot\.append\(wall\)[\s\S]*?wall\.hidden=true/,"the wall should appear on the homepage or step 01 only, and stay hidden on steps 02 and 03");
 assert.match(logoWallJs,/new MutationObserver\(syncWallPlacement\)[\s\S]*?attributeFilter:\s*\["hidden"\]/,"wall placement should follow stage navigation without page reloads");
 assert.ok(logoWallJs.includes("preloadImages(items)")&&logoWallJs.includes("render(items,images,failures)")&&!logoWallJs.includes("image.loading=\"lazy\""),"the wall must render from the already-decoded images, not trigger later lazy loads");
-assert.ok(logoWallJs.includes("createSequence(rowItems),createSequence(rowItems,true)"),"each row should repeat a complete primary and aria-hidden clone sequence for seamless scrolling");
+assert.ok(logoWallJs.includes("createSequence(rowItems,images,false)")&&logoWallJs.includes("createSequence(rowItems,images,true)"),"each row should repeat a complete primary and aria-hidden clone sequence using preloaded images");
 assert.ok(logoWallJs.includes("tile.animate("),"clicking a crest should trigger its subtle motion feedback");
 const logoClickStart=logoWallJs.indexOf('rowsHost.addEventListener("click",event=>');
 const logoClickEnd=logoWallJs.indexOf("    });",logoClickStart);
