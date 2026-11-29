@@ -217,8 +217,8 @@ assert.ok(html.indexOf('id="homeFaq"')<html.indexOf('id="homeUniversityLogoWallS
 assert.ok(html.indexOf('id="profileUniversityLogoWallSlot"')<html.indexOf('id="registrationDetailsPanel"'),"the member wall slot must be inside step 01 and before personal details");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
 assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-985-211-curated-v5")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the viewport-based AVIF marquee and dedicated card reveal scripts");
-const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\\uFEFF/,"").trim().split(/\\r?\\n/).slice(1).map(line=>line.split(","));
-const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\\\/g,"/"));
+const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
+const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
 assert.equal(new Set(universityLogos.map(item=>item.name)).size,112,"the curated wall must cover the 112 selected universities");
 assert.deepEqual(universityLogos.map(item=>item.src),curatedManifestPaths,"the displayed crest list must follow the curated manifest exactly");
@@ -227,7 +227,7 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall.js\?v=20261129-progressive-avif-marquee-v4/,"the homepage must load the root-relative progressive AVIF loader");
+assert.match(html,/university-logo-wall\.js\?v=20261129-985-211-curated-v5/,"the homepage must load the refreshed 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=17.5"),"the marquee should run at half of its previous 35px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
