@@ -71,6 +71,8 @@ assert.match(css,/\.check>input\[type="checkbox"\]:checked\{[\s\S]*?background:v
 assert.match(css,/\.check>input\[type="checkbox"\]:focus-visible\{/,"custom checkboxes must retain a visible keyboard focus indicator");
 assert.match(css,/#results\.cards>\.classmate-card\.panel\{[\s\S]*?background:var\(--field-bg\)!important/,"classmate tiles must use grey surfaces inside the green directory panel");
 assert.match(css,/#teamSummary>\.directory-team-grid>div\{[\s\S]*?background:var\(--field-bg\)!important/,"team summary tiles must use grey surfaces");
+assert.match(css,/#groups>\.directory-school,[\s\S]*?#groups>#teamSummary\{[\s\S]*?border:1px solid var\(--line\)!important;[\s\S]*?border-radius:14px!important;[\s\S]*?background:var\(--paper\)!important;[\s\S]*?box-shadow:none!important/,"the university and team summary cards must match the regional group-chat outer frame");
+assert.match(css,/\.group-chat-panel\{[\s\S]*?border:1px solid var\(--line\);[\s\S]*?border-radius:14px;[\s\S]*?background:var\(--paper\)\}/,"the regional group-chat card remains the reference frame");
 assert.match(css,/#groups>#directory\.directory-panel\{[\s\S]*?margin-top:24px!important/,"the directory panel must keep a vertical gutter after group chat");
 assert.match(html,/class="home-faq-card"/,"FAQ entries should use permanent cards rather than disclosure widgets");
 assert.doesNotMatch(html,/<details>|<summary>/,"FAQ answers should be visible without expand/collapse interaction");
@@ -161,9 +163,11 @@ const logoWallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
 const universityLogos=JSON.parse(readFileSync(new URL("data/university-logo-wall.json",root),"utf8"));
 assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
 assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?border-radius:9px!important/,"all text-like inputs should use the shared softly rounded green frame");
-assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus,[\s\S]*?outline:3px solid rgba\(128,165,139,.23\)!important;[\s\S]*?outline-offset:1px!important/,"text inputs should show the select-matched outer focus ring");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?appearance:none!important;[\s\S]*?outline:0!important/,"text controls should suppress native platform appearance and focus outlines");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus,[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(128,165,139,\.22\)/,"text inputs should use a CSS-only green focus halo");
 assert.match(formControls,/body textarea\{[\s\S]*?border-radius:9px!important/,"multiline textareas should use the same shared frame");
-assert.match(formControls,/body select:focus\{[\s\S]*?outline:3px solid rgba\(128,165,139,.23\)!important/,"select and text input focus rings should match");
+assert.match(formControls,/body select:focus\{[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(128,165,139,\.22\)/,"select and text input focus rings should match without native outlines");
+assert.match(formControls,/:root\[data-theme="dark"\] body input[\s\S]*?:focus[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(129,170,142,\.25\)/,"dark-mode focus should use a green halo rather than a white native ring");
 assert.match(formControls,/not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/,"the shared text-field styling must exclude checkbox and radio controls");
 assert.match(formControls,/:root\[data-theme="dark"\] body input[\s\S]*?border-color:color-mix\(in srgb,#81aa8e/,"the green input frame should adapt to dark mode");
 

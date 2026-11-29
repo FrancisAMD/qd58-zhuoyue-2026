@@ -65,7 +65,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
         parser.errors.append(f"{page_name} must load the shared button style system.")
     if 'button-feedback.js?v=20261129-static-journey-buttons-v1' not in page_text:
         parser.errors.append(f"{page_name} must load shared asynchronous button feedback.")
-    if 'form-controls.css?v=20261129-unified-input-frame-v2' not in page_text:
+    if 'form-controls.css?v=20261129-focus-ring-no-native-flash-v3' not in page_text:
         parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
     if 'typography.css?v=20261128-local-fonts-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font typography stylesheet.")
@@ -76,7 +76,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
 
     if 'card-motion.js?v=20261129-account-session-row-reveal-v2' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
-    if 'style.css?v=20261129-account-security-sections-v1' not in page_text:
+    if 'style.css?v=20261129-directory-card-frame-focus-v2' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
 if 'id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden' not in html_text:
     parser.errors.append("The welcome splash must remain hidden until local fonts and logos are preloaded.")

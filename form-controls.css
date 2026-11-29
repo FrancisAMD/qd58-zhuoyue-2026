@@ -27,6 +27,10 @@ body select:focus-visible{
    across text inputs and textareas without changing checkbox/radio controls. */
 body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="range"]):not([type="color"]),
 body textarea{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  outline:0!important;
+  -webkit-tap-highlight-color:transparent;
   border:1px solid color-mix(in srgb,#80a58b 30%,var(--field-border,var(--line)))!important;
   border-radius:9px!important;
   outline:none;
@@ -38,9 +42,9 @@ body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([
 body textarea:focus,
 body select:focus{
   border-color:#80a58b!important;
-  outline:3px solid rgba(128,165,139,.23)!important;
-  outline-offset:1px!important;
-  box-shadow:0 0 0 1px rgba(128,165,139,.12),inset 0 1px 2px rgba(16,36,23,.06);
+  outline:0!important;
+  outline-offset:0!important;
+  box-shadow:0 0 0 3px rgba(128,165,139,.22),inset 0 1px 2px rgba(16,36,23,.05)!important;
 }
 :root[data-theme="dark"] body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="range"]):not([type="color"]),
 :root[data-theme="dark"] body textarea{
@@ -51,6 +55,14 @@ body select:focus{
 :root[data-theme="dark"] body textarea:focus,
 :root[data-theme="dark"] body select:focus{
   border-color:#81aa8e!important;
-  outline-color:rgba(129,170,142,.27)!important;
-  box-shadow:0 0 0 1px rgba(129,170,142,.14),inset 0 1px 2px rgba(0,0,0,.12);
+  outline:0!important;
+  outline-offset:0!important;
+  box-shadow:0 0 0 3px rgba(129,170,142,.25),inset 0 1px 2px rgba(0,0,0,.1)!important;
+}
+
+/* Keep WebKit's native tap/focus flash from briefly painting black or white. */
+body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
+body textarea:focus,
+body select:focus{
+  -webkit-tap-highlight-color:transparent;
 }

@@ -2406,3 +2406,12 @@ body.modal-scroll-locked{
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+/* Match the first two directory modules to the regional group-chat card frame. */
+#groups>.directory-school,
+#groups>#teamSummary{
+  border:1px solid var(--line)!important;
+  border-radius:14px!important;
+  background:var(--paper)!important;
+  box-shadow:none!important;
+}

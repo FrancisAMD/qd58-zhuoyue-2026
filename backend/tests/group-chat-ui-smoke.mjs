@@ -24,4 +24,5 @@ assert.match(admin,/class="admin-person-card"/,"admin roster uses profile cards"
 assert.doesNotMatch(adminHtml,/group-chat-confirmation-block/);
 assert.match(css,/\.group-qr-asset-grid/);
 assert.match(css,/\.group-chat-roster-status/);
+assert.match(css,/#groups>\.directory-school,[\s\S]*?#groups>#teamSummary\{[\s\S]*?border:1px solid var\(--line\)!important;[\s\S]*?border-radius:14px!important;[\s\S]*?background:var\(--paper\)!important;[\s\S]*?box-shadow:none!important/,"the university and team summary modules should share the group-chat outer card frame");
 console.log("group-chat-ui-smoke: student QR, admin upload and inline roster confirmation UI passed");
