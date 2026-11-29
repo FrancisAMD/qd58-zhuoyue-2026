@@ -160,6 +160,13 @@ const logoWallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 const logoWallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
 const universityLogos=JSON.parse(readFileSync(new URL("data/university-logo-wall.json",root),"utf8"));
 assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?border-radius:9px!important/,"all text-like inputs should use the shared softly rounded green frame");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus,[\s\S]*?outline:3px solid rgba\(128,165,139,.23\)!important;[\s\S]*?outline-offset:1px!important/,"text inputs should show the select-matched outer focus ring");
+assert.match(formControls,/body textarea\{[\s\S]*?border-radius:9px!important/,"multiline textareas should use the same shared frame");
+assert.match(formControls,/body select:focus\{[\s\S]*?outline:3px solid rgba\(128,165,139,.23\)!important/,"select and text input focus rings should match");
+assert.match(formControls,/not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/,"the shared text-field styling must exclude checkbox and radio controls");
+assert.match(formControls,/:root\[data-theme="dark"\] body input[\s\S]*?border-color:color-mix\(in srgb,#81aa8e/,"the green input frame should adapt to dark mode");
+
 assert.match(formControls,/background-image:url\("data:image\/svg\+xml/,"select inputs should use the shared custom SVG chevron");
 assert.match(formControls,/:root\[data-theme="dark"\] body select\{[\s\S]*?stroke='%23b7d4c0'/,"select chevron should adapt to dark mode");
 assert.ok(js.includes("startInitialSessionRestore();"),"initial page startup must use the resource-gated session restore flow");

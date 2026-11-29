@@ -25,7 +25,10 @@ assert.doesNotMatch(css,/\.admin-demo|\.demo-warning|\.demo-tabs/,"admin stylesh
 assert.match(html,/style\.css\?v=20261129-account-security-sections-v1/,"admin must load the latest shared stylesheet");
 assert.match(html,/button-system\.css\?v=20261129-modal-standard-buttons-v1/,"admin must load the shared button design system");
 assert.match(html,/button-feedback\.js\?v=20261129-static-journey-buttons-v1/,"admin must load shared asynchronous button feedback");
-assert.match(html,/form-controls\.css\?v=20261129-custom-select-arrow-v1/,"admin must load the shared custom select control style");
+const formControls = readFileSync(new URL("form-controls.css",root),"utf8");
+assert.match(html,/form-controls\.css\?v=20261129-unified-input-frame-v2/,"admin must load the shared editable-control frame style");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?border-radius:9px!important/,"admin text inputs must share the rounded green frame");
+assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus[\s\S]*?outline:3px solid/,"admin text inputs must show the same external focus ring as selects");
 assert.match(html,/typography\.css\?v=20261128-local-fonts-v1/,"admin must load the shared typography system after its component stylesheets");
 assert.match(typography,/--type-body:15px/,"admin body copy should share the fifteen-pixel body tier");
 assert.match(typography,/--type-secondary:13\.5px/,"admin secondary text should share the readable secondary tier");
