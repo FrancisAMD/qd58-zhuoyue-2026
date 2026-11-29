@@ -72,7 +72,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
     if page_name == "index.html" and 'app.js?v=20261129-journey-button-system-v1' not in page_text:
         parser.errors.append("index.html must load the resource-gated startup script.")
 
-    if 'card-motion.js?v=20261129-account-security-card-reveal-v1' not in page_text:
+    if 'card-motion.js?v=20261129-account-session-row-reveal-v2' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
     if 'style.css?v=20261129-account-security-sections-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
