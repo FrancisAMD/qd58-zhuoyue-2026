@@ -238,15 +238,41 @@ function initFaqScrollReveal(){
   const heading=document.querySelector(".home-faq-heading");
   const cards=[...document.querySelectorAll(".home-faq-card")];
   const targets=[...(section?[section]:[]),...(heading?[heading]:[]),...cards];
-  if(!targets.length)return;
+  let completionAnnounced=false;
+
+  const announceRevealComplete=()=>{
+    if(completionAnnounced)return;
+    completionAnnounced=true;
+    const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const toMs=value=>{
+      const number=Number.parseFloat(value)||0;
+      return value.trim().endsWith("ms")?number:number*1000;
+    };
+    const transitionTime=style=>{
+      const durations=style.transitionDuration.split(",").map(toMs);
+      const delays=style.transitionDelay.split(",").map(toMs);
+      return Math.max(0,...durations.map((duration,index)=>duration+(delays[index%delays.length]||0)));
+    };
+    const styles=[
+      ...(section?[getComputedStyle(section,"::before")]:[]),
+      ...targets.map(target=>getComputedStyle(target))
+    ];
+    const waitMs=reduce?0:Math.max(0,...styles.map(transitionTime))+45;
+    window.setTimeout(()=>document.dispatchEvent(new Event("qd58:home-faq-reveal-complete")),waitMs);
+  };
 
   const revealAll=()=>{
     targets.forEach(target=>{
       target.classList.remove("reveal-pending");
       target.classList.add("is-revealed");
     });
+    announceRevealComplete();
   };
   const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if(!targets.length){
+    announceRevealComplete();
+    return;
+  }
   if(reduce||typeof IntersectionObserver!=="function"){
     revealAll();
     return;
@@ -256,7 +282,6 @@ function initFaqScrollReveal(){
   const trigger=section||targets[0];
   const observer=new IntersectionObserver(entries=>{
     if(!entries.some(entry=>entry.isIntersecting))return;
-    // The outer surface and all text begin together; the cards keep their subtle stagger.
     revealAll();
     observer.disconnect();
   },{threshold:.12,rootMargin:"0px 0px -5% 0px"});

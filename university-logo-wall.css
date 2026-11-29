@@ -54,3 +54,16 @@
   #homeFaq{margin-bottom:18px}
   #homeUniversityLogoWallSlot .university-logo-wall{margin-top:0}
 }
+
+/* The wall owns its entrance sequence: reveal first, then allow the marquees to move. */
+.university-logo-wall.is-pending-reveal{opacity:0;transform:translateY(17px) scale(.99);filter:blur(3px);will-change:opacity,transform,filter}
+.university-logo-wall.is-revealed{opacity:1;transform:translateY(0) scale(1);filter:blur(0);will-change:auto}
+.university-logo-wall-track{animation-play-state:paused}
+.university-logo-wall.is-marquee-running .university-logo-wall-track{animation-play-state:running}
+.university-logo-wall-row:hover .university-logo-wall-track,
+.university-logo-wall-row:focus-within .university-logo-wall-track{animation-play-state:paused!important}
+.university-logo-wall-row:focus-visible{outline:2px solid rgba(128,165,139,.58);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  .university-logo-wall.is-pending-reveal{opacity:1;transform:none;filter:none;will-change:auto}
+  .university-logo-wall-track,.university-logo-wall.is-marquee-running .university-logo-wall-track{animation:none!important;transform:none!important;will-change:auto}
+}

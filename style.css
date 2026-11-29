@@ -2415,3 +2415,25 @@ body.modal-scroll-locked{
   background:var(--paper)!important;
   box-shadow:none!important;
 }
+
+/* Password visibility control sits flush inside the input's right edge. */
+.auth-form .password-box{position:relative;width:100%;min-width:0}
+.auth-form .password-box>input{box-sizing:border-box;width:100%;padding-right:88px!important}
+.auth-form .password-box>.password-toggle{
+  position:absolute;z-index:2;top:4px;right:4px;bottom:4px;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:68px;min-width:68px;height:auto;min-height:0;margin:0;padding:0 10px;
+  transform:none;border:1px solid var(--line);border-radius:7px;
+  background:var(--mint);color:var(--green);box-shadow:none;
+  font-size:12px;font-weight:700;line-height:1;
+}
+.auth-form .password-box>.password-toggle:hover:not(:disabled){
+  transform:none;border-color:#bfd3c4;background:#cbded0;box-shadow:0 2px 7px rgba(38,76,54,.08);
+}
+.auth-form .password-box>.password-toggle:focus-visible{outline:2px solid rgba(128,165,139,.35);outline-offset:1px}
+:root[data-theme="dark"] body .auth-form .password-box>.password-toggle{
+  border-color:#465e50;background:#2d4136;color:#d6e7da;
+}
+:root[data-theme="dark"] body .auth-form .password-box>.password-toggle:hover:not(:disabled){
+  border-color:#597361;background:#354c3e;
+}
