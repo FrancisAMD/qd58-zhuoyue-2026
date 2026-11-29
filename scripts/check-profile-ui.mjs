@@ -184,6 +184,13 @@ assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome co
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
 assert.match(html,/style\.css\?v=20261129-password-toggle-align-v3/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
+for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
+assert.match(buttonSystem,/#modal \.dialog \.auth-form\{[\s\S]*?display:flex;[\s\S]*?gap:16px/,"all authentication forms must use the same vertical rhythm");
+assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(118px,132px\)/,"SMS verification fields and send buttons must use a shared aligned grid");
+assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
+assert.match(buttonSystem,/#modal \.dialog \.auth-form \.auth-secondary-action\{[\s\S]*?margin:0!important/,"secondary actions must use the same inter-row spacing as other modal controls");
+assert.match(buttonSystem,/#modal \.dialog>\.x\{[\s\S]*?top:18px;[\s\S]*?right:30px/,"the modal close button must align with the form's inner content edges");
 assert.match(html,/ui-sections\.css\?v=20261129-faq-backboard-synchronized-v1/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";

@@ -95,3 +95,136 @@ button.site-footer-button{border-radius:9px}
   border-color:#465e50;
   color:#d6e7da;
 }
+
+
+/* Authentication dialog rhythm: one shared spacing and alignment system for every form. */
+#modal .dialog .auth-form{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+#modal .dialog .auth-form .form-heading{
+  margin:0!important;
+}
+#modal .dialog .auth-form label{
+  margin:0!important;
+}
+#modal .dialog .auth-form label:not(.check){
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:7px;
+  line-height:1.5;
+}
+#modal .dialog .auth-form label:not(.check)>input{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:46px;
+  min-width:0;
+  margin:0!important;
+}
+#modal .dialog .auth-form .password-box{
+  width:100%;
+  min-width:0;
+  margin:0!important;
+}
+#modal .dialog .auth-form .password-box>input{
+  box-sizing:border-box;
+  width:100%;
+  height:46px;
+  margin:0!important;
+  padding-right:92px!important;
+}
+#modal .dialog .auth-form .password-toggle{
+  top:5px;
+  right:5px;
+  bottom:5px;
+  width:72px;
+  min-width:72px;
+  height:auto;
+  min-height:0;
+  margin:0;
+  padding:0 10px;
+  transform:none;
+}
+#modal .dialog .auth-form .captcha-area{
+  width:100%;
+  min-height:66px;
+  margin:0!important;
+}
+#modal .dialog .auth-form .captcha-help{
+  margin:0!important;
+  line-height:1.65;
+}
+#modal .dialog .auth-form .verify{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(118px,132px);
+  align-items:end;
+  gap:12px;
+}
+#modal .dialog .auth-form .verify>label{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-width:0;
+  gap:7px;
+  margin:0!important;
+}
+#modal .dialog .auth-form .verify>label>input{
+  margin:0!important;
+}
+#modal .dialog .auth-form .verify>button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:46px;
+  min-height:46px;
+  min-width:0;
+  margin:0!important;
+  padding:8px 10px;
+  white-space:nowrap;
+  font-size:12px;
+  line-height:1.2;
+}
+#modal .dialog .auth-form .wide,
+#modal .dialog .auth-form .auth-secondary-action{
+  width:100%;
+  height:47px;
+  min-height:47px;
+  margin:0!important;
+}
+#modal .dialog .auth-form .msg{
+  min-height:18px;
+  margin:0!important;
+}
+#modal .dialog .register-fields{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  width:100%;
+  min-width:0;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+}
+#modal .dialog .register-phone-status{
+  margin:0!important;
+}
+#modal .dialog .register-phone-status>.auth-secondary-action{
+  width:100%;
+  margin:0!important;
+}
+#modal .dialog>.x{
+  top:18px;
+  right:30px;
+}
+@media(max-width:760px){
+  #modal .dialog .verify{grid-template-columns:minmax(0,1fr) minmax(112px,118px);gap:8px}
+  #modal .dialog .verify>button{font-size:11px;padding:8px 7px}
+  #modal .dialog>.x{top:16px;right:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #modal .dialog .auth-form{scroll-behavior:auto}
+}

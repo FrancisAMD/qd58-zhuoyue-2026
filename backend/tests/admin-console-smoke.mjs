@@ -23,7 +23,7 @@ assert.match(js,/已登录；部分面板加载失败/);
 assert.doesNotMatch(js,/DEMO_DATA|renderDemo|openDemo|dashboardDemo/,"admin JavaScript must not contain fictional demo datasets or renderers");
 assert.doesNotMatch(css,/\.admin-demo|\.demo-warning|\.demo-tabs/,"admin stylesheet must not retain the demo UI");
 assert.match(html,/style\.css\?v=20261129-password-toggle-align-v3/,"admin must load the latest shared stylesheet");
-assert.match(html,/button-system\.css\?v=20261129-modal-standard-buttons-v1/,"admin must load the shared button design system");
+assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"admin must load the shared button design system");
 assert.match(html,/button-feedback\.js\?v=20261129-static-journey-buttons-v1/,"admin must load shared asynchronous button feedback");
 const formControls = readFileSync(new URL("form-controls.css",root),"utf8");
 assert.match(html,/form-controls\.css\?v=20261129-focus-ring-no-native-flash-v3/,"admin must load the shared editable-control frame style");
