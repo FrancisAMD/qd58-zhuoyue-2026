@@ -51,7 +51,8 @@ assert.equal(page2.truncated, false);
 assert.equal(page2.cursor, null);
 assert.deepEqual(new Set([...page1.records, ...page2.records].map(item => item.userId)), new Set([id1, id2]));
 
-await assert.rejects(() => recordDeletionIntent(null, id1, time1, event1), /deletion_ledger_binding_missing/);\nawait assert.rejects(() => recordDeletionIntent(bucket, "not-an-id", time1, event1), /deletion_ledger_invalid_input/);
+await assert.rejects(() => recordDeletionIntent(null, id1, time1, event1), /deletion_ledger_binding_missing/);
+await assert.rejects(() => recordDeletionIntent(bucket, "not-an-id", time1, event1), /deletion_ledger_invalid_input/);
 await assert.rejects(() => listDeletionIntents(bucket, { limit: 0 }), /deletion_ledger_invalid_page/);
 const corrupt = fakeBucket();
 corrupt.objects.set("account-deletion-intents/v1/" + id1 + ".json", "{broken");
