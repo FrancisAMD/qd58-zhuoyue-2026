@@ -9,7 +9,7 @@
     ".register-phone-status",
     ".classmate-card",
     ".donation-list-row",
-    ".account-security-panel",
+    "#accountSessionRow",
     ".account-delete-row",
     ".directory-school",
     ".directory-panel",
@@ -42,6 +42,9 @@
 
   function revealWhenReady(element) {
     if (!(element instanceof Element) || element.dataset.cardMotionReady === "true") return;
+    // Do not mark a card ready while it or one of its ancestors is hidden.
+    // A hidden-attribute mutation will rescan it as soon as the section opens.
+    if (element.closest("[hidden]")) return;
     element.dataset.cardMotionReady = "true";
 
     if (shouldReduce() || !observer) {
@@ -77,8 +80,8 @@
           observer.unobserve(entry.target);
         });
       }, {
-        threshold: 0.12,
-        rootMargin: "0px 0px -5% 0px"
+        threshold: 0.05,
+        rootMargin: "0px 0px -2% 0px"
       });
     }
 
@@ -89,13 +92,22 @@
     // Cards are also created after API responses, filters, and admin navigation.
     const mutations = new MutationObserver(records => {
       records.forEach(record => {
+        if (record.type === "attributes" && record.attributeName === "hidden") {
+          scan(record.target);
+          return;
+        }
         record.addedNodes.forEach(node => {
           if (node.nodeType === Node.ELEMENT_NODE) scan(node);
         });
       });
     });
     if (document.documentElement) {
-      mutations.observe(document.documentElement, { childList: true, subtree: true });
+      mutations.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden"]
+      });
     }
 
     // If the OS preference changes to reduced motion mid-session, reveal
