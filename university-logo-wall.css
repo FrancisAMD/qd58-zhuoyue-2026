@@ -46,3 +46,11 @@
   .university-logo-wall-tile{transition:none}
   .university-logo-wall-tile:hover{transform:none}
 }
+
+/* The homepage wall follows the FAQ directly; keep the two sections visually connected. */
+#homeFaq{margin-bottom:24px}
+#homeUniversityLogoWallSlot .university-logo-wall{margin-top:0}
+@media(max-width:760px){
+  #homeFaq{margin-bottom:18px}
+  #homeUniversityLogoWallSlot .university-logo-wall{margin-top:0}
+}

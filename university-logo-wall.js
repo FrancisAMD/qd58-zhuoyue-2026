@@ -1,7 +1,7 @@
 /* Five-row university emblem marquee. */
 (() => {
   "use strict";
-  const ROW_COUNT=5,ITEM_WIDTH=58,ITEM_GAP=10,PIXELS_PER_SECOND=105;
+  const ROW_COUNT=5,ITEM_WIDTH=58,ITEM_GAP=10,PIXELS_PER_SECOND=35;
   const wall=document.getElementById("universityLogoWall");
   const rowsHost=document.getElementById("universityLogoWallRows");
   const status=document.getElementById("universityLogoWallStatus");
@@ -9,7 +9,36 @@
   if(!wall||!rowsHost||!status||!countLabel)return;
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const useReducedMotion=()=>!!reducedMotion?.matches;
+
+  const authStage=document.getElementById("authStage");
+  const appStage=document.getElementById("appStage");
+  const universityPanel=document.getElementById("registrationUniversityPanel");
+  const homeSlot=document.getElementById("homeUniversityLogoWallSlot");
+  const profileSlot=document.getElementById("profileUniversityLogoWallSlot");
   const assetUrl=path=>path.split("/").map(part=>encodeURIComponent(part)).join("/");
+
+  // Keep one shared wall instance: home below the FAQ while logged out,
+  // and inside step 01 only while the university-selection stage is visible.
+  function syncWallPlacement(){
+    if(!authStage||!appStage||!universityPanel||!homeSlot||!profileSlot)return;
+    if(!authStage.hidden){
+      if(wall.parentElement!==homeSlot)homeSlot.append(wall);
+      wall.hidden=false;
+      return;
+    }
+    if(!appStage.hidden&&!universityPanel.hidden){
+      if(wall.parentElement!==profileSlot)profileSlot.append(wall);
+      wall.hidden=false;
+      return;
+    }
+    wall.hidden=true;
+  }
+  syncWallPlacement();
+  const placementObserver=new MutationObserver(syncWallPlacement);
+  [authStage,appStage,universityPanel].forEach(stage=>{
+    if(stage)placementObserver.observe(stage,{attributes:true,attributeFilter:["hidden"]});
+  });
+
 
   function createTile(item){
     const tile=document.createElement("span");
