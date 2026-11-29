@@ -61,7 +61,7 @@ for font_name, font_path in font_files.items():
     elif font_path.read_bytes()[:4] != b"wOF2":
         parser.errors.append(f"Invalid WOFF2 signature for {font_name}: {font_path}")
 for page_name, page_text in (("index.html", html_text), ("admin.html", admin_text), ("privacy.html", privacy_text)):
-    if 'button-system.css?v=20261129-button-feedback-v1' not in page_text:
+    if 'button-system.css?v=20261129-modal-standard-buttons-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared button style system.")
     if 'button-feedback.js?v=20261129-button-feedback-v1' not in page_text:
         parser.errors.append(f"{page_name} must load shared asynchronous button feedback.")
@@ -69,10 +69,10 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
         parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
     if 'typography.css?v=20261128-local-fonts-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font typography stylesheet.")
-    if page_name == "index.html" and 'app.js?v=20261129-modal-scroll-lock-faq-group-reveal-v1' not in page_text:
+    if page_name == "index.html" and 'app.js?v=20261129-journey-button-system-v1' not in page_text:
         parser.errors.append("index.html must load the resource-gated startup script.")
 
-    if 'card-motion.js?v=20261128-card-motion-after-boot-v1' not in page_text:
+    if 'card-motion.js?v=20261129-account-security-card-reveal-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
     if 'style.css?v=20261129-account-security-sections-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
