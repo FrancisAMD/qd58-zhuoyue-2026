@@ -218,9 +218,15 @@ assert.ok(cardMotion.includes('"#accountSessionRow"'),"the current-session infor
 assert.ok(!cardMotion.includes('".university-logo-wall"')&&!html.includes('class="university-logo-wall panel"'),"the logo wall must use its own reveal sequence, not generic panel motion");
 assert.equal((html.match(/id="universityLogoWall"/g)||[]).length,1,"homepage and member page must share a single moving wall instance");
 assert.ok(html.indexOf('id="homeFaq"')<html.indexOf('id="homeUniversityLogoWallSlot"'),"the homepage wall must sit directly below the FAQ");
-assert.ok(html.indexOf('id="profileUniversityLogoWallSlot"')<html.indexOf('id="registrationDetailsPanel"'),"the member wall slot must be inside step 01 and before personal details");
+const universityPanelStart=html.indexOf('<section id="registrationUniversityPanel"');
+const universityPanelEnd=html.indexOf('<div id="universityTypeActions"',universityPanelStart);
+const universityContinueIndex=html.indexOf('id="universityDetailsActions"');
+const profileWallSlotIndex=html.indexOf('id="profileUniversityLogoWallSlot"');
+const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
+assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
+assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-boot-preload-curated-v6")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261129-step-one-standalone-v4")&&html.includes("university-logo-wall.js?v=20261129-step-one-standalone-v7")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -244,7 +250,10 @@ assert.ok(logoWallCss.includes(".university-logo-wall-track{animation-play-state
 assert.match(logoWallJs,/await animation\.finished[\s\S]*?startMarquee\(\)/,"the marquee should start only after its card entrance animation finishes");
 assert.match(logoWallJs,/if\(context==="home"&&!homeFaqRevealComplete\)return/,"the homepage wall must wait for the FAQ entrance to finish");
 assert.match(js,/transitionDuration[\s\S]*?qd58:home-faq-reveal-complete/,"the FAQ should announce completion after its staggered entrance transitions");
+assert.match(logoWallJs,/const currentContext=\(\)=>\{[\s\S]*?universityPanel&&!universityPanel\.hidden&&profilePanel\?\.hidden[\s\S]*?return null/,"the wall may appear in step 01 only while step 02 is hidden");
+assert.match(logoWallJs,/\[authStage,appStage,universityPanel,profilePanel\]\.forEach/,"the wall must react to entering and leaving the personal-details step");
 assert.match(logoWallJs,/function syncWallPlacement\(\)[\s\S]*?homeSlot\.append\(wall\)[\s\S]*?profileSlot\.append\(wall\)[\s\S]*?wall\.hidden=true/,"the wall should appear on the homepage or step 01 only, and stay hidden on steps 02 and 03");
+assert.match(logoWallCss,/#profile>#profileUniversityLogoWallSlot\{[\s\S]*?border:0;[\s\S]*?background:transparent;/,"the step-one logo wall slot must be a transparent standalone mount with no extra outer frame");
 assert.match(logoWallJs,/new MutationObserver\(syncWallPlacement\)[\s\S]*?attributeFilter:\s*\["hidden"\]/,"wall placement should follow stage navigation without page reloads");
 assert.ok(logoWallJs.includes("preloadImages(items)")&&logoWallJs.includes("render(items,images,failures)")&&!logoWallJs.includes("image.loading=\"lazy\""),"the wall must render from the already-decoded images, not trigger later lazy loads");
 assert.ok(logoWallJs.includes("createSequence(rowItems,images,false)")&&logoWallJs.includes("createSequence(rowItems,images,true)"),"each row should repeat a complete primary and aria-hidden clone sequence using preloaded images");

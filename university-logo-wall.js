@@ -13,6 +13,7 @@
   const authStage=document.getElementById("authStage");
   const appStage=document.getElementById("appStage");
   const universityPanel=document.getElementById("registrationUniversityPanel");
+  const profilePanel=document.getElementById("registrationDetailsPanel");
   const homeSlot=document.getElementById("homeUniversityLogoWallSlot");
   const profileSlot=document.getElementById("profileUniversityLogoWallSlot");
 
@@ -22,7 +23,7 @@
   const assetUrl=path=>"/"+path.split("/").map(part=>encodeURIComponent(part)).join("/");
   const currentContext=()=>{
     if(authStage&&!authStage.hidden&&appStage?.hidden)return "home";
-    if(appStage&&!appStage.hidden&&universityPanel&&!universityPanel.hidden)return "university";
+    if(appStage&&!appStage.hidden&&universityPanel&&!universityPanel.hidden&&profilePanel?.hidden)return "university";
     return null;
   };
 
@@ -50,7 +51,7 @@
   }
   syncWallPlacement();
   const placementObserver=new MutationObserver(syncWallPlacement);
-  [authStage,appStage,universityPanel].forEach(stage=>{
+  [authStage,appStage,universityPanel,profilePanel].forEach(stage=>{
     if(stage)placementObserver.observe(stage,{attributes:true,attributeFilter:["hidden"]});
   });
 

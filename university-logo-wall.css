@@ -67,3 +67,19 @@
   .university-logo-wall.is-pending-reveal{opacity:1;transform:none;filter:none;will-change:auto}
   .university-logo-wall-track,.university-logo-wall.is-marquee-running .university-logo-wall-track{animation:none!important;transform:none!important;will-change:auto}
 }
+
+
+/* Step 01 wall is a standalone card below the continue button, not nested in the panel frame. */
+#profile>#profileUniversityLogoWallSlot{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+#profile>#profileUniversityLogoWallSlot>.university-logo-wall{
+  margin:18px auto 24px;
+}
