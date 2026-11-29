@@ -50,7 +50,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261129-boot-preload-curated-v3/,"the homepage must load the resource-gated startup script");
+assert.match(html,/app\.js\?v=20261129-auth-height-transition-v4/,"the homepage must load the resource-gated startup script");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
 assert.match(html,/id="regGoLogin"/,"a verified existing account must have a direct login action");
@@ -122,7 +122,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261129-faq-backboard-synchronized-v1"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.ok(html.includes("app.js?v=20261129-boot-preload-curated-v3"),"the landing page must load the startup script that preloads the curated logo wall");
+assert.ok(html.includes("app.js?v=20261129-auth-height-transition-v4"),"the landing page must load the startup script that preloads the curated logo wall");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -187,7 +187,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-password-toggle-align-v3/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261129-auth-dialog-height-transition-v1/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
 for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
 assert.match(buttonSystem,/#modal \.dialog \.auth-form\{[\s\S]*?display:flex;[\s\S]*?gap:16px/,"all authentication forms must use the same vertical rhythm");
@@ -310,6 +310,12 @@ console.log("Profile UI smoke tests: defaults, fixed textarea, centered badges a
 
 assert.match(js,/let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null/,"auth dialogs must retain the pre-open page scroll position");
 assert.match(js,/function openAuthModal\(\)[\s\S]*?modalScrollY=window\.scrollY[\s\S]*?document\.documentElement\.classList\.add\("modal-scroll-locked"\)[\s\S]*?document\.body\.classList\.add\("modal-scroll-locked"\)/,"opening an auth dialog must lock the background page at its current position");
+assert.ok(js.includes("function setAuthView(v,{animate=false}={})")&&js.includes("const targetHeight=dialog.getBoundingClientRect().height")&&js.includes("window.requestAnimationFrame"),"auth view switching must measure and animate the dialog from its current height to the target height");
+assert.ok(js.includes('modal.classList.contains("show")&&!modal.classList.contains("closing")')&&js.includes("setAuthView(v,{animate:animateView})"),"height transitions should only run for switches inside an already-open auth dialog");
+assert.ok(js.includes('event.propertyName!=="height"')&&js.includes("authViewResizeTimer=window.setTimeout(finish,520)"),"height transitions must clean up after completion or interruption");
+assert.ok(css.includes("#modal .dialog.auth-view-resizing{")&&css.includes("transition:height 380ms"),"the auth dialog should smoothly stretch and shrink between views");
+assert.ok(css.includes("#modal .dialog .auth-form.auth-view-entering{")&&css.includes("animation:auth-form-view-enter 280ms"),"the incoming auth form should fade in with the height transition");
+assert.ok(css.includes("@media(prefers-reduced-motion:reduce)")&&css.includes("#modal .dialog.auth-view-resizing{transition:none!important"),"auth view transitions must respect reduced-motion preferences");
 assert.match(js,/function closeAuthModal\(\)[\s\S]*?document\.body\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?document\.documentElement\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must restore the original page scroll position");
 assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");

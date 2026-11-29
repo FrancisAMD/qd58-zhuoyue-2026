@@ -2437,3 +2437,22 @@ body.modal-scroll-locked{
 :root[data-theme="dark"] body .auth-form .password-box>.password-toggle:hover:not(:disabled){
   border-color:#597361;background:#354c3e;
 }
+
+
+/* Auth modal: smoothly adapt its height when switching between login, register and recovery. */
+#modal .dialog.auth-view-resizing{
+  overflow-anchor:none;
+  transition:height 380ms cubic-bezier(.2,.75,.25,1)!important;
+  will-change:height;
+}
+#modal .dialog .auth-form.auth-view-entering{
+  animation:auth-form-view-enter 280ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes auth-form-view-enter{
+  from{opacity:.35;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  #modal .dialog.auth-view-resizing{transition:none!important;will-change:auto}
+  #modal .dialog .auth-form.auth-view-entering{animation:none!important}
+}
