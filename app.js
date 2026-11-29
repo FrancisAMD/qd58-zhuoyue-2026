@@ -66,9 +66,12 @@ async function preloadInitialBootAssets(){
     await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
   }
   if(!document.fonts||typeof document.fonts.load!=="function")throw Error("font_loading_unavailable");
+  const wallPreloader=window.preloadUniversityLogoWall;
+  if(typeof wallPreloader!=="function")throw Error("university_logo_preloader_unavailable");
   const [titleFaces,bodyFaces]=await Promise.all([
     document.fonts.load('400 28px "LXGW WenKai Lite"',"欢迎回到青岛五十八中"),
-    document.fonts.load('400 15px "Source Han Sans CN"',"Welcome Back to QD58ZX")
+    document.fonts.load('400 15px "Source Han Sans CN"',"Welcome Back to QD58ZX"),
+    wallPreloader()
   ]);
   await document.fonts.ready;
   if(!titleFaces.some(face=>face.status==="loaded")||!bodyFaces.some(face=>face.status==="loaded")){

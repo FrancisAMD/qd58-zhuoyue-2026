@@ -50,7 +50,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261129-faq-wall-reveal-sequence-v2/,"the modal and FAQ fixes must bust the cached frontend script");
+assert.match(html,/app\.js\?v=20261129-boot-preload-curated-v3/,"the homepage must load the resource-gated startup script");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
 assert.match(html,/id="regGoLogin"/,"a verified existing account must have a direct login action");
@@ -144,6 +144,10 @@ assert.match(js,/INITIAL_BOOT_MINIMUM_MS=3000/,"initial splash should use the sh
 assert.ok(js.includes("async function preloadInitialBootAssets()"),"initial boot must preload required visual assets first");
 assert.ok(js.includes('document.fonts.load(\'400 28px "LXGW WenKai Lite"\''),"initial boot must explicitly load the title font before showing content");
 assert.ok(js.includes('document.fonts.load(\'400 15px "Source Han Sans CN"\''),"initial boot must explicitly load the body font before showing content");
+assert.match(js,/const wallPreloader=window\.preloadUniversityLogoWall;[\s\S]*?Promise\.all\(\[[\s\S]*?wallPreloader\(\)/,"font faces and selected university crests must load concurrently before the app enters");
+assert.match(logoWallJs,/const IMAGE_PRELOAD_CONCURRENCY=8[\s\S]*?await image\.decode\(\)/,"the logo preloader should decode images with bounded concurrency before rendering");
+assert.ok(logoWallJs.includes("if(preloadPromise)return preloadPromise"),"the crest list and decoded images should be loaded only once per page session");
+assert.ok(logoWallJs.includes("createTile(item,images.get(item.src),duplicate)")||logoWallJs.includes("createTile(item,images,duplicate)"),"the rendered rows must reuse the predecoded image nodes");
 assert.ok(js.includes("await document.fonts.ready"),"initial boot must wait for the browser font set to finish loading");
 assert.ok(js.includes("async function preloadBootLogo(image)")&&js.includes("await waitForLogoElement(image)"),"initial boot must wait for theme-correct logo images to decode");
 assert.ok(js.includes("async function startInitialSessionRestore()"),"initial session restoration must have a resource-gated entry point");
@@ -216,7 +220,7 @@ assert.equal((html.match(/id="universityLogoWall"/g)||[]).length,1,"homepage and
 assert.ok(html.indexOf('id="homeFaq"')<html.indexOf('id="homeUniversityLogoWallSlot"'),"the homepage wall must sit directly below the FAQ");
 assert.ok(html.indexOf('id="profileUniversityLogoWallSlot"')<html.indexOf('id="registrationDetailsPanel"'),"the member wall slot must be inside step 01 and before personal details");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-985-211-curated-v5")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the viewport-based AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-boot-preload-curated-v6")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -227,13 +231,13 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall\.js\?v=20261129-985-211-curated-v5/,"the homepage must load the refreshed 985/211 crest loader");
+assert.match(html,/university-logo-wall\.js\?v=20261129-boot-preload-curated-v6/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=17.5"),"the marquee should run at half of its previous 35px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
-assert.match(logoWallJs,/if\(document\.readyState==="complete"\)afterBrowserLoad\(\);[\s\S]*?else window\.addEventListener\("load",afterBrowserLoad,\{once:true\}\)/,"the wall catalogue must wait until the browser load event has completed");
-assert.match(logoWallJs,/new IntersectionObserver\(entries=>[\s\S]*?rootMargin:"850px 0px"/,"the AVIF catalogue must only be fetched when the wall approaches the viewport");
-assert.ok(logoWallJs.includes("image.dataset.src=assetUrl(item.src)")&&logoWallJs.includes('rootMargin:"480px 480px"')&&!logoWallJs.includes('root:row,rootMargin:"0px 360px"'),"individual AVIF images must be progressively loaded against the browser viewport");
+assert.ok(js.includes("const wallPreloader=window.preloadUniversityLogoWall")&&js.includes("wallPreloader()"),"the curated AVIF preload must be part of the initial font and logo startup barrier");
+assert.ok(logoWallJs.includes("function preloadUniversityLogoWall()")&&logoWallJs.includes("window.preloadUniversityLogoWall=preloadUniversityLogoWall"),"the AVIF catalogue must expose a startup preload function");
+assert.ok(logoWallJs.includes("const IMAGE_PRELOAD_CONCURRENCY=8")&&logoWallJs.includes("await image.decode()")&&logoWallJs.includes("image.loading=\"eager\""),"all selected AVIF files must load and decode in a bounded startup batch");
 assert.ok(logoWallJs.includes("row.tabIndex=0")&&logoWallJs.includes("row.focus({preventScroll:true})"),"each row must be keyboard-focusable and clicks should focus it to pause movement");
 assert.ok(logoWallCss.includes(".university-logo-wall-row:hover .university-logo-wall-track")&&logoWallCss.includes(".university-logo-wall-row:focus-within .university-logo-wall-track"),"hovering or focusing a row must pause its marquee");
 assert.ok(logoWallCss.includes(".university-logo-wall-track{animation-play-state:paused}")&&logoWallCss.includes(".university-logo-wall.is-marquee-running .university-logo-wall-track{animation-play-state:running}"),"the marquee must remain paused until the card reveal has completed");
@@ -242,7 +246,7 @@ assert.match(logoWallJs,/if\(context==="home"&&!homeFaqRevealComplete\)return/,"
 assert.match(js,/transitionDuration[\s\S]*?qd58:home-faq-reveal-complete/,"the FAQ should announce completion after its staggered entrance transitions");
 assert.match(logoWallJs,/function syncWallPlacement\(\)[\s\S]*?homeSlot\.append\(wall\)[\s\S]*?profileSlot\.append\(wall\)[\s\S]*?wall\.hidden=true/,"the wall should appear on the homepage or step 01 only, and stay hidden on steps 02 and 03");
 assert.match(logoWallJs,/new MutationObserver\(syncWallPlacement\)[\s\S]*?attributeFilter:\s*\["hidden"\]/,"wall placement should follow stage navigation without page reloads");
-assert.ok(logoWallJs.includes('image.loading="lazy"'),"logo images must be lazy-loaded");
+assert.ok(logoWallJs.includes("preloadImages(items)")&&logoWallJs.includes("render(items,images,failures)")&&!logoWallJs.includes("image.loading=\"lazy\""),"the wall must render from the already-decoded images, not trigger later lazy loads");
 assert.ok(logoWallJs.includes("createSequence(rowItems),createSequence(rowItems,true)"),"each row should repeat a complete primary and aria-hidden clone sequence for seamless scrolling");
 assert.ok(logoWallJs.includes("tile.animate("),"clicking a crest should trigger its subtle motion feedback");
 const logoClickStart=logoWallJs.indexOf('rowsHost.addEventListener("click",event=>');
