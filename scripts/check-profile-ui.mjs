@@ -191,7 +191,7 @@ assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSyste
 assert.match(html,/id="accountSessionRow" class="account-security-row account-session-row"/,"the current-session information must have its own identifiable motion target");
 assert.ok(cardMotion.includes('"#accountSessionRow"'),"the current-session information row itself must participate in scroll reveal motion");
 assert.match(cardMotion,/element\.closest\("\[hidden\]"\)[\s\S]*?cardMotionReady/,"hidden ancestors must not consume a card reveal before it becomes visible");
-assert.match(cardMotion,/attributes:true,[\s\S]*?attributeFilter:\["hidden"\]/,"opening a hidden section must trigger a fresh card-motion scan");
+assert.match(cardMotion,/attributes:\s*true,[\s\S]*?attributeFilter:\s*\["hidden"\]/,"opening a hidden section must trigger a fresh card-motion scan");
 assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
 assert.ok(css.includes("#appStage>.journey-steps,")&&css.includes("#appStage>#accountBottom{")&&css.includes("width:min(100%,1156px);")&&css.includes("padding-left:28px;"),"desktop journey sections and account removal notice must share the same outer width and inner gutters");
 assert.match(html,/<div id="accountSecurityPanel" class="account-security-panel">[\s\S]*?<h2>账号与安全<\/h2>[\s\S]*?<strong>管理当前账号的登录状态与个人资料<\/strong>[\s\S]*?<div class="account-actions">[\s\S]*?id="changePassword"[^>]*>修改密码[\s\S]*?id="logout"[^>]*>退出登录[\s\S]*?<strong>删除账号与个人资料<\/strong>[\s\S]*?id="deleteAccountOpen"/,"account security must lead two clearly named sections and keep the two session buttons together");
