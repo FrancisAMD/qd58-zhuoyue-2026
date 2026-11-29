@@ -16,6 +16,9 @@ bucket_name = "qd58-group-chat-qr"
 [[r2_buckets]]
 binding = "D1_BACKUPS"
 bucket_name = "qd58-d1-backups"
+[[r2_buckets]]
+binding = "DELETE_LEDGER"
+bucket_name = "qd58-account-deletion-ledger"
 [secrets]
 required = [
   "RATE_LIMIT_HMAC_SECRET",
