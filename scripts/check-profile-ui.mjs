@@ -183,7 +183,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-account-security-sections-v1/,"homepage must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261129-directory-card-frame-focus-v2/,"homepage must load the latest shared stylesheet");
 assert.match(html,/ui-sections\.css\?v=20261129-faq-backboard-synchronized-v1/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
