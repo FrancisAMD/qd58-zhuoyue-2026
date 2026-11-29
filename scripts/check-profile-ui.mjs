@@ -317,7 +317,7 @@ assert.ok(css.includes("#modal .dialog.auth-view-resizing{")&&css.includes("tran
 assert.ok(css.includes("#modal .dialog .auth-form.auth-view-entering{")&&css.includes("animation:auth-form-view-enter 280ms"),"the incoming auth form should fade in with the height transition");
 assert.ok(css.includes("@media(prefers-reduced-motion:reduce)")&&css.includes("#modal .dialog.auth-view-resizing{transition:none!important"),"auth view transitions must respect reduced-motion preferences");
 assert.match(js,/function closeAuthModal\(\)[\s\S]*?document\.body\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?document\.documentElement\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must restore the original page scroll position");
-assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
+assert.match(js,/function auth\(v="login"\)\{[\s\S]*?openAuthModal\(\)[\s\S]*?setAuthView\(v,\{animate:animateView\}\)/,"all auth dialogs must use the shared dialog opener and animated view switcher");
 assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
 assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document should stop scrolling behind an open auth dialog");
 assert.match(css.slice(css.lastIndexOf("/* Keep the background page fixed")),/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?padding-right:var\(--modal-scrollbar-width,0px\)[\s\S]*?overflow:hidden!important/,"the background page should remain fixed without horizontal layout shift");
