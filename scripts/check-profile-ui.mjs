@@ -224,7 +224,7 @@ assert.ok(logoWallCss.includes(".university-logo-wall-row:hover .university-logo
 assert.ok(logoWallCss.includes(".university-logo-wall-track{animation-play-state:paused}")&&logoWallCss.includes(".university-logo-wall.is-marquee-running .university-logo-wall-track{animation-play-state:running}"),"the marquee must remain paused until the card reveal has completed");
 assert.match(logoWallJs,/await animation\.finished[\s\S]*?startMarquee\(\)/,"the marquee should start only after its card entrance animation finishes");
 assert.match(logoWallJs,/if\(context==="home"&&!homeFaqRevealComplete\)return/,"the homepage wall must wait for the FAQ entrance to finish");
-assert.match(js,/qd58:home-faq-reveal-complete[\s\S]*?transitionDuration/,"the FAQ should announce completion after its staggered entrance transitions");
+assert.match(js,/transitionDuration[\s\S]*?qd58:home-faq-reveal-complete/,"the FAQ should announce completion after its staggered entrance transitions");
 assert.match(logoWallJs,/function syncWallPlacement\(\)[\s\S]*?homeSlot\.append\(wall\)[\s\S]*?profileSlot\.append\(wall\)[\s\S]*?wall\.hidden=true/,"the wall should appear on the homepage or step 01 only, and stay hidden on steps 02 and 03");
 assert.match(logoWallJs,/new MutationObserver\(syncWallPlacement\)[\s\S]*?attributeFilter:\s*\["hidden"\]/,"wall placement should follow stage navigation without page reloads");
 assert.ok(logoWallJs.includes('image.loading="lazy"'),"logo images must be lazy-loaded");
