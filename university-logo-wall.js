@@ -16,8 +16,9 @@
   const profileSlot=document.getElementById("profileUniversityLogoWallSlot");
   let bootReady=false,homeFaqRevealComplete=false,catalogRequested=false,catalogReady=false;
   let wallInViewport=false,wallRevealed=false,revealTask=null,loadObserver=null,revealObserver=null;
+  let imageObserver=null;
 
-  const assetUrl=path=>path.split("/").map(part=>encodeURIComponent(part)).join("/");
+  const assetUrl=path=>"/"+path.split("/").map(part=>encodeURIComponent(part)).join("/");
   const currentContext=()=>{
     if(authStage&&!authStage.hidden&&appStage?.hidden)return "home";
     if(appStage&&!appStage.hidden&&universityPanel&&!universityPanel.hidden)return "university";
@@ -106,6 +107,7 @@
       image.remove();
       tile.classList.add("is-missing");
       tile.textContent=(item.name||"高校").slice(0,2);
+      console.warn("University emblem could not be loaded",item.name,image.currentSrc||image.src);
     },{once:true});
     tile.append(image);
     return tile;
@@ -123,19 +125,23 @@
     return sequence;
   }
   function observeRowImages(row){
-    const images=[...row.querySelectorAll("img[data-src]")];
+    const tiles=[...row.querySelectorAll(".university-logo-wall-tile")];
     if(!("IntersectionObserver" in window)){
-      images.forEach(image=>activateImage(image));
+      tiles.forEach(tile=>activateImage(tile.querySelector("img")));
       return;
     }
-    const observer=new IntersectionObserver(entries=>{
-      entries.forEach(entry=>{
-        if(!entry.isIntersecting)return;
-        activateImage(entry.target.querySelector("img"));
-        observer.unobserve(entry.target);
-      });
-    },{root:row,rootMargin:"0px 360px"});
-    row.querySelectorAll(".university-logo-wall-tile").forEach(tile=>observer.observe(tile));
+    if(!imageObserver){
+      // Use the browser viewport as the root. Each tile is requested shortly
+      // before it enters the visible strip, independent of the row's clipping box.
+      imageObserver=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(!entry.isIntersecting)return;
+          activateImage(entry.target.querySelector("img"));
+          imageObserver.unobserve(entry.target);
+        });
+      },{rootMargin:"480px 480px"});
+    }
+    tiles.forEach(tile=>imageObserver.observe(tile));
   }
   function render(items){
     const rows=Array.from({length:ROW_COUNT},()=>[]);
@@ -182,7 +188,7 @@
     status.hidden=false;
     status.textContent="校徽清单已就绪，图案将随滚动逐步载入…";
     try{
-      const response=await fetch("data/university-logo-wall.json?v=20261129-avif-progressive-v2",{cache:"force-cache"});
+      const response=await fetch("data/university-logo-wall.json?v=20261129-avif-progressive-v3",{cache:"force-cache"});
       if(!response.ok)throw new Error("logo_catalog_unavailable");
       const items=await response.json();
       if(!Array.isArray(items)||items.length===0||!items.every(item=>/\.avif$/i.test(item.src||""))){
