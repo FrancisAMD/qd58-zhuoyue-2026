@@ -63,7 +63,7 @@ for font_name, font_path in font_files.items():
 for page_name, page_text in (("index.html", html_text), ("admin.html", admin_text), ("privacy.html", privacy_text)):
     if 'button-system.css?v=20261129-modal-standard-buttons-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared button style system.")
-    if 'button-feedback.js?v=20261129-button-feedback-v1' not in page_text:
+    if 'button-feedback.js?v=20261129-static-journey-buttons-v1' not in page_text:
         parser.errors.append(f"{page_name} must load shared asynchronous button feedback.")
     if 'form-controls.css?v=20261129-custom-select-arrow-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
