@@ -10,6 +10,7 @@
 | 修改前端或 Worker | [贡献指南](../CONTRIBUTING.md)、[后端 README](../backend/README.md) | 本地检查、代码结构、迁移规范 |
 | 管理生产账号与权限 | [安全运维手册](../OPERATIONS-SECURITY.md) | 首位 owner、角色权限、用户删除、Secrets |
 | 执行 D1 备份 / 恢复演练 | [D1 备份与恢复手册](d1-backup-restore.md) | 自动备份、密钥、校验、独立测试库恢复 |
+| 修复或部署账号删除 | [删除台账 R2 配置手册](account-deletion-ledger-setup.md) | 私有 R2 bucket、绑定与删除验证流程 |
 | 修改高校主目录格式 | [高校目录数据契约](../data/README.md) | JSON Schema、来源证据、导入约束 |
 | 修改登记页选项 | [登记页数据源](../data/profile-sources/README.md) | 高校、专业门类、招生类型 JSON |
 | 由 Owner 导入高校目录 | [高校目录 Owner CLI](../data/UNIVERSITY-CATALOG-CLI.md) | dry-run、暂存、二次确认与导入 |
