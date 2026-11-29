@@ -162,7 +162,7 @@ const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
 const logoWallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 const logoWallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
 const universityLogos=JSON.parse(readFileSync(new URL("data/university-logo-wall.json",root),"utf8"));
-assert.match(logoWallJs,/const IMAGE_PRELOAD_CONCURRENCY=8[\s\S]*?await image\.decode\(\)/,"the logo preloader should decode images with bounded concurrency before rendering");
+assert.match(logoWallJs,/IMAGE_PRELOAD_CONCURRENCY=8[\s\S]*?await image\.decode\(\)/,"the logo preloader should decode images with bounded concurrency before rendering");
 assert.ok(logoWallJs.includes("if(preloadPromise)return preloadPromise"),"the crest list and decoded images should be loaded only once per page session");
 assert.ok(logoWallJs.includes("createTile(item,images.get(item.src),duplicate)")||logoWallJs.includes("createTile(item,images,duplicate)"),"the rendered rows must reuse the predecoded image nodes");
 assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
