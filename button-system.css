@@ -26,3 +26,72 @@ button.site-footer-button{border-radius:9px}
 :root[data-theme="dark"] body button.danger-link,:root[data-theme="dark"] body button.admin-delete-button{background:#382a28;border-color:#79504b;color:#e2b8b1}
 :root[data-theme="dark"] body button.danger-link:hover:not(:disabled),:root[data-theme="dark"] body button.admin-delete-button:hover:not(:disabled){background:#49312e}
 @media(prefers-reduced-motion:reduce){button{transition:none}button.button-is-loading::before{animation-duration:1.6s}}
+
+/* Authentication modal: make secondary actions as easy to tap as primary actions. */
+#modal .dialog .auth-secondary-action{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:47px;
+  margin:8px 0 0;
+  padding:11px 18px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--mint);
+  color:var(--green);
+  font-size:13px;
+  font-weight:650;
+  text-decoration:none;
+}
+#modal .dialog .auth-secondary-action:hover:not(:disabled){
+  background:#cbded0;
+  border-color:#bfd3c4;
+  box-shadow:0 4px 12px rgba(38,76,54,.09);
+  transform:translateY(-1px);
+}
+#modal .register-phone-status>.auth-secondary-action{flex:1 0 100%}
+#modal .dialog .verify>button.ghost{min-height:44px;height:44px}
+#modal .dialog .password-toggle{
+  min-width:48px;
+  min-height:36px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--mint);
+  color:var(--green);
+  font-size:11px;
+  font-weight:650;
+}
+#modal .dialog .password-toggle:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4}
+#modal .dialog .x{
+  z-index:2;
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--mint);
+  color:var(--green);
+  font-size:22px;
+  line-height:1;
+}
+#modal .dialog .x:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4;color:var(--green)}
+#modal .dialog .auth-tabs button{min-height:42px;border-radius:8px}
+:root[data-theme="dark"] body #modal .dialog .auth-secondary-action{
+  background:#2d4136;
+  border-color:#465e50;
+  color:#d6e7da;
+}
+:root[data-theme="dark"] body #modal .dialog .auth-secondary-action:hover:not(:disabled),
+:root[data-theme="dark"] body #modal .dialog .password-toggle:hover:not(:disabled),
+:root[data-theme="dark"] body #modal .dialog .x:hover:not(:disabled){background:#354c3e;border-color:#597361}
+:root[data-theme="dark"] body #modal .dialog .password-toggle,
+:root[data-theme="dark"] body #modal .dialog .x{
+  background:#2d4136;
+  border-color:#465e50;
+  color:#d6e7da;
+}

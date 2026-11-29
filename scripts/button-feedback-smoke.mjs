@@ -53,4 +53,17 @@ await cooldown.onclick({target:cooldown});assert.equal(cooldown.disabled,true);
 const navigation=new FakeButton("返回");let navigated=false;
 navigation.onclick=()=>{navigated=true};navigation.onclick({target:navigation});
 assert.equal(navigated,true);assert.equal(navigation.classList.contains("button-is-loading"),false);
+
+const staticNavigation=new FakeButton("查看同校同学");
+staticNavigation.dataset.buttonFeedback="static";
+let staticNavigationCalls=0;
+staticNavigation.onclick=async()=>{staticNavigationCalls++;await wait(150);return "navigated"};
+const staticNavigationRun=staticNavigation.onclick({target:staticNavigation});
+assert.equal(staticNavigation.disabled,false,"static journey navigation must never be disabled by async feedback");
+await wait(120);
+assert.equal(staticNavigation.classList.contains("button-is-loading"),false,"static journey navigation must never show the spinner");
+assert.equal(staticNavigation.dataset.buttonQueued,undefined,"static journey navigation must not enter the loading queue");
+assert.equal(await staticNavigationRun,"navigated");
+assert.equal(staticNavigation.disabled,false);
+assert.equal(staticNavigationCalls,1);
 console.log("Button feedback smoke tests passed: async click/form busy state, duplicate protection, restore and cooldown preservation.");

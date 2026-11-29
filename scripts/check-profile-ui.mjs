@@ -8,6 +8,7 @@ const css=readFileSync(new URL("style.css",root),"utf8");
 const theme=readFileSync(new URL("theme.js",root),"utf8");
 const typography=readFileSync(new URL("typography.css",root),"utf8");
 const cardMotion=readFileSync(new URL("card-motion.js",root),"utf8");
+const buttonSystem=readFileSync(new URL("button-system.css",root),"utf8");
 const uiSections=readFileSync(new URL("ui-sections.css",root),"utf8");
 const lxgwFont=readFileSync(new URL("assets/fonts/lxgw-wenkai-lite-regular.woff2",root));
 const sourceHanFont=readFileSync(new URL("assets/fonts/source-han-sans-cn-variable.woff2",root));
@@ -153,6 +154,7 @@ assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?journeyEntranceAn
 assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\(step\)/,"registration stage changes should replay the animation when requested");
 assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\("directory"\)/,"directory navigation should replay the third-page animation");
 assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
+assert.match(js,/function setJourneyStep\(step\)[\s\S]*?classList\.toggle\("active",active\)[\s\S]*?classList\.toggle\("btn",active\)[\s\S]*?classList\.toggle\("ghost",!active\)/,"journey buttons should use the standard primary and secondary button styles");
 const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
 assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
 assert.match(formControls,/background-image:url\("data:image\/svg\+xml/,"select inputs should use the shared custom SVG chevron");
@@ -181,6 +183,12 @@ assert.match(css,/\.journey-section-intro>\.eyebrow\{\s*margin:0 0 10px!importan
 assert.match(css,/\.journey-section-intro>h2\{\s*margin:0 0 12px!important/,"journey title spacing must be explicit");
 assert.match(css,/\.journey-section-intro>\.lead\{[\s\S]*?margin:0!important/,"journey lead must not inherit browser paragraph margins");
 assert.match(html,/class="auth-brand"[\s\S]*?2026 · 冬日返校计划/,"login modal must display the school logo and new campaign identity");
+assert.equal((html.match(/data-button-feedback="static" data-journey-step=/g)||[]).length,3,"all three journey navigation buttons must opt out of async spinner feedback");
+assert.match(html,/class="ghost wide auth-secondary-action" id="forgot"/,"forgot-password action must be a full-width standard secondary button");
+for(const id of ["backLogin","cancelPasswordChange","cancelDeleteAccount","regGoLogin"])assert.match(html,new RegExp(`class="ghost wide auth-secondary-action" id="${id}"`),`${id} must use the standard full-width secondary button`);
+assert.ok(buttonSystem.includes("#modal .dialog .auth-secondary-action{")&&buttonSystem.includes("width:100%;")&&buttonSystem.includes("min-height:47px"),"auth modal secondary actions must match the primary button width and touch height");
+assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSystem.includes("min-width:48px;")&&buttonSystem.includes("min-height:36px"),"password visibility controls must have a usable mint button target");
+assert.ok(cardMotion.includes('".account-security-panel"'),"account and security card must participate in scroll reveal motion");
 assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
 assert.ok(css.includes("#appStage>.journey-steps,")&&css.includes("#appStage>#accountBottom{")&&css.includes("width:min(100%,1156px);")&&css.includes("padding-left:28px;"),"desktop journey sections and account removal notice must share the same outer width and inner gutters");
 assert.match(html,/<div id="accountSecurityPanel" class="account-security-panel">[\s\S]*?<h2>账号与安全<\/h2>[\s\S]*?<strong>管理当前账号的登录状态与个人资料<\/strong>[\s\S]*?<div class="account-actions">[\s\S]*?id="changePassword"[^>]*>修改密码[\s\S]*?id="logout"[^>]*>退出登录[\s\S]*?<strong>删除账号与个人资料<\/strong>[\s\S]*?id="deleteAccountOpen"/,"account security must lead two clearly named sections and keep the two session buttons together");
@@ -281,6 +289,7 @@ assert.match(html,/<body class="session-checking app-page-shell">/,"the member p
 const journeyMarkup=html.match(/<nav class="journey-steps" id="journeySteps"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||"";
 assert.match(journeyMarkup,/class="journey-brand"[\s\S]*?data-light-src="assets\/58-logo-light\.png"[\s\S]*?data-dark-src="assets\/58-logo-dark\.png"/,"the shared three-step navigation must include the theme-aware school logo");
 assert.equal([...journeyMarkup.matchAll(/data-journey-step=/g)].length,3,"the shared navigation should retain exactly three journey steps beside the logo");
+assert.equal([...journeyMarkup.matchAll(/data-button-feedback="static"/g)].length,3,"every journey step must bypass delayed spinner feedback");
 assert.match(css,/body\.app-page-shell\{[\s\S]*?min-height:100vh;[\s\S]*?min-height:100svh;[\s\S]*?display:flex;[\s\S]*?flex-direction:column/,"the member page should occupy the viewport and lay out content vertically");
 assert.match(css,/body\.app-page-shell>\#mainContent\{[\s\S]*?flex:1 0 auto/,"the member content should grow to fill available viewport space");
 assert.match(css,/body\.app-page-shell>\#pageFooter\{[\s\S]*?margin-top:auto/,"the member footer should be pushed to the bottom on short pages without overlaying long content");

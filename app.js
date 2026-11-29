@@ -648,6 +648,8 @@ function setJourneyStep(step){
   document.querySelectorAll("[data-journey-step]").forEach(button=>{
     const active=button.dataset.journeyStep===step;
     button.classList.toggle("active",active);
+    button.classList.toggle("btn",active);
+    button.classList.toggle("ghost",!active);
     if(active)button.setAttribute("aria-current","step");
     else button.removeAttribute("aria-current");
   });

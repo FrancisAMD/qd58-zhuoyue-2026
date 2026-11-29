@@ -9,6 +9,7 @@
     ".register-phone-status",
     ".classmate-card",
     ".donation-list-row",
+    ".account-security-panel",
     ".account-delete-row",
     ".directory-school",
     ".directory-panel",

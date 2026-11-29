@@ -18,7 +18,7 @@
     return element instanceof HTMLButtonElement ? element : null;
   }
   function start(button, options = {}) {
-    if (!(button instanceof HTMLButtonElement) || active.has(button)) return null;
+    if (!(button instanceof HTMLButtonElement) || button.dataset.buttonFeedback === "static" || active.has(button)) return null;
     const disabledBefore = Object.prototype.hasOwnProperty.call(options, "disabledBefore")
       ? Boolean(options.disabledBefore) : button.disabled;
     if (disabledBefore) return null;
@@ -57,7 +57,7 @@
     return finish;
   }
   function track(button, result, disabledBefore) {
-    if (!button || !result || typeof result.then !== "function" || disabledBefore) return result;
+    if (!button || button.dataset.buttonFeedback === "static" || !result || typeof result.then !== "function" || disabledBefore) return result;
     button.dataset.buttonQueued = "true";
     button.disabled = true;
     let settled = false, finish = null;
@@ -101,6 +101,7 @@
   }
   function run(button, action) {
     if (!(button instanceof HTMLButtonElement) || button.disabled || active.has(button)) return Promise.resolve(undefined);
+    if (button.dataset.buttonFeedback === "static") return Promise.resolve().then(action);
     const finish = start(button);
     if (!finish) return Promise.resolve(undefined);
     return Promise.resolve().then(action).finally(finish);
