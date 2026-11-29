@@ -1,367 +1,133 @@
-import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+from html.parser import HTMLParser
+from pathlib import Path
 
-const root=new URL("../",import.meta.url);
-const html=readFileSync(new URL("index.html",root),"utf8");
-const js=readFileSync(new URL("app.js",root),"utf8");
-const css=readFileSync(new URL("style.css",root),"utf8");
-const theme=readFileSync(new URL("theme.js",root),"utf8");
-const typography=readFileSync(new URL("typography.css",root),"utf8");
-const cardMotion=readFileSync(new URL("card-motion.js",root),"utf8");
-const buttonSystem=readFileSync(new URL("button-system.css",root),"utf8");
-const uiSections=readFileSync(new URL("ui-sections.css",root),"utf8");
-const lxgwFont=readFileSync(new URL("assets/fonts/lxgw-wenkai-lite-regular.woff2",root));
-const sourceHanFont=readFileSync(new URL("assets/fonts/source-han-sans-cn-variable.woff2",root));
-assert.equal(lxgwFont.subarray(0,4).toString(),"wOF2","LXGW WenKai Lite must be a valid self-hosted WOFF2 asset");
-assert.equal(sourceHanFont.subarray(0,4).toString(),"wOF2","Source Han Sans CN must be a valid self-hosted WOFF2 asset");
-assert.ok(typography.includes('src:url("./assets/fonts/lxgw-wenkai-lite-regular.woff2")'),"headings must use locally hosted LXGW WenKai Lite");
-assert.ok(typography.includes('src:url("./assets/fonts/source-han-sans-cn-variable.woff2")'),"body copy must use locally hosted Source Han Sans CN");
-assert.doesNotMatch(css,/fonts\.googleapis\.com|Noto Serif SC|Noto Sans SC|system-ui/,"base stylesheet must not use Google Fonts or system-only Chinese font stacks");
-assert.match(html,/name="highSchool" value="青岛五十八中"/,"high-school field must default to Qingdao No. 58 High School");
-assert.match(html,/<option selected>大一<\/option>/,"grade selector must default to freshman year");
-assert.match(html,/name="greeting" rows="5"/,"greeting textarea must have an explicit compact row count");
-assert.match(js,/key==="highSchool"\?"青岛五十八中":key==="grade"\?"大一"/,"empty legacy profiles should receive the default high-school and grade values");
-assert.match(js,/elements\.highSchool\.value="青岛五十八中"/,"clearing a school should restore the high-school default");
-assert.match(js,/elements\.grade\.value="大一"/,"clearing a school should restore the freshman default");
-assert.match(css,/resize:none!important/,"greeting textarea must not be manually resizable");
-assert.match(css,/#profile textarea\[name="greeting"\][\s\S]*?max-height:132px/,"greeting textarea must have a fixed height");
-assert.match(css,/padding:0!important/,"step number badges must not inherit the legacy pill padding");
-assert.match(css,/\.profile-stage-panel[\s\S]*?margin-top:18px/,"profile stage cards must have visual separation");
-assert.match(html, /<form id="profile" class="profile-form-shell" hidden>/, "profile form must be a structural wrapper, not an outer panel");
-assert.doesNotMatch(html, /<form id="profile" class="panel"/, "profile journey must not add a redundant panel around each step");
-assert.match(html, /<section id="registrationUniversityPanel" class="profile-stage-panel">/, "university selection must remain its own main card");
-assert.match(html, /<section id="registrationDetailsPanel" class="profile-stage-panel" hidden>/, "profile details must remain their own main card");
-assert.match(html,/<\/section>\s*<div id="universityTypeActions" class="step-actions stage-navigation" hidden>/,"first-step navigation must be outside the university module");
-assert.match(html,/<div id="universityTypeActions" class="step-actions stage-navigation" hidden>[\s\S]*?<\/div>\s*<div id="universityDetailsActions" class="step-actions stage-navigation university-continue" hidden>/,"university search navigation must follow the category navigation outside the university module");
-assert.match(html,/<\/section>\s*<div id="profileStageActions" class="step-actions stage-navigation profile-stage-navigation" hidden>/,"profile previous/submit navigation must be outside the details module");
-assert.match(js,/function syncProfileStageActions\(\)[\s\S]*?universityTypeActions[\s\S]*?universityDetailsActions[\s\S]*?profileStageActions/,"external navigation visibility must follow the active form sub-step");
-assert.match(css,/#registrationDetailsPanel>\.cols\{gap:0 12px;\}/,"profile form columns should use a compact horizontal gap");
-assert.match(css,/#registrationDetailsPanel>\.cols>label,[\s\S]*?margin:5px 0!important/,"profile form fields should use tighter vertical spacing");
-assert.match(css,/\.auth-form label:not\(\.check\)\{margin:9px 0!important/,"first-page authentication fields should use tighter vertical spacing");
-assert.match(css,/\.profile-field-pair\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"paired profile fields should remain in two columns");
-assert.match(html,/<div class="cols profile-field-pair">\s*<label>高中学校[\s\S]*?<label>当前年级[\s\S]*?<\/div>/,"high-school and current-grade fields should share one row");
-assert.match(html,/<div class="cols profile-field-pair profile-major-admission-row">\s*<label>专业大类[\s\S]*?<label id="admissionFields" hidden>招生大类[\s\S]*?<\/div>/,"major and admission categories should share one row");
-assert.match(css,/\.account-security-copy p\{margin:0;color:var\(--muted\);font-size:12px/,"account panel descriptions should use a consistent muted supporting text color");
-assert.match(css,/\.account-security-copy>strong\{color:var\(--ink\);font-size:15px/,"account security section titles should use normal text color and consistent sizing");
+class FormStructureChecker(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.ids = set()
+        self.errors = []
 
-assert.match(css, /#profile\.profile-form-shell\{[\s\S]*?background:transparent;[\s\S]*?box-shadow:none;/, "profile form shell must not draw a nested outer frame");
-assert.match(css, /#profile\.profile-form-shell>\.profile-stage-panel\{[\s\S]*?background:var\(--paper\)/, "each journey step should render as an independent primary card");
-assert.match(css, /--field-border:#354239/, "dark inner tiles should use matching muted green-grey borders");
-assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
-assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
-assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261129-faq-wall-reveal-sequence-v2/,"the modal and FAQ fixes must bust the cached frontend script");
-assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
-assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
-assert.match(html,/id="regGoLogin"/,"a verified existing account must have a direct login action");
-assert.doesNotMatch(html,/regPhoneStatus|regPhoneRetry/,"registration form must not display or offer public phone prechecks");
-assert.doesNotMatch(js,/\/auth\/register\/check-phone|registrationPhoneCheck|registrationPhoneVerifiedValue|phone_not_registered/,"frontend must not query or cache registration state before phone verification");
-assert.match(js,/if\(x\.message==="phone_already_registered"\)\$\("regExistingAccount"\)\.hidden=false/,"only the post-verification duplicate response may reveal login guidance");
-assert.doesNotMatch(js,/check-phone/,"frontend must not call a phone-enumeration endpoint");
-assert.doesNotMatch(html,/auth-required-panel|MEMBERS ONLY · FOR 58ERS/,"the login/register helper banner must be removed so the homepage FAQ is prominent");
-assert.match(html,/id="homeFaq"/,"the homepage FAQ must remain directly after the hero");
-assert.match(css,/--field-bg:#edf0ed/,"light mode must use a neutral grey fill for second-level surfaces");
-assert.match(css,/--field-bg:#1A241E/,"dark mode must use a neutral grey fill for second-level surfaces");
-assert.match(css,/body input:not\(\[type="checkbox"\]\)[\s\S]*?background:var\(--field-bg\)!important/,"editable fields must use the shared grey surface token");
-assert.equal((html.match(/type="checkbox"/g)||[]).length,2,"the public forms should expose exactly the profile and registration consent checkboxes");
-assert.match(html,/id="consent" required/,"profile privacy consent must remain required");
-assert.match(html,/id="accountConsent" required/,"registration phone and verification consent must remain required");
-assert.match(css,/\.check>input\[type="checkbox"\]\{[\s\S]*?appearance:none;[\s\S]*?width:24px!important;[\s\S]*?height:24px!important;[\s\S]*?border-radius:7px;[\s\S]*?background:var\(--field-bg\);/,"consent checkboxes should use the larger custom theme-aware control");
-assert.match(css,/\.check>input\[type="checkbox"\]:checked\{[\s\S]*?background:var\(--green\);/,"checked consent controls should use the site's forest-green accent");
-assert.match(css,/\.check>input\[type="checkbox"\]:focus-visible\{/,"custom checkboxes must retain a visible keyboard focus indicator");
-assert.match(css,/#results\.cards>\.classmate-card\.panel\{[\s\S]*?background:var\(--field-bg\)!important/,"classmate tiles must use grey surfaces inside the green directory panel");
-assert.match(css,/#teamSummary>\.directory-team-grid>div\{[\s\S]*?background:var\(--field-bg\)!important/,"team summary tiles must use grey surfaces");
-assert.match(css,/#groups>\.directory-school,[\s\S]*?#groups>#teamSummary\{[\s\S]*?border:1px solid var\(--line\)!important;[\s\S]*?border-radius:14px!important;[\s\S]*?background:var\(--paper\)!important;[\s\S]*?box-shadow:none!important/,"the university and team summary cards must match the regional group-chat outer frame");
-assert.match(css,/\.group-chat-panel\{[\s\S]*?border:1px solid var\(--line\);[\s\S]*?border-radius:14px;[\s\S]*?background:var\(--paper\)\}/,"the regional group-chat card remains the reference frame");
-assert.match(css,/#groups>#directory\.directory-panel\{[\s\S]*?margin-top:24px!important/,"the directory panel must keep a vertical gutter after group chat");
-assert.match(html,/class="home-faq-card"/,"FAQ entries should use permanent cards rather than disclosure widgets");
-assert.doesNotMatch(html,/<details>|<summary>/,"FAQ answers should be visible without expand/collapse interaction");
-assert.equal((html.match(/class="home-faq-card"/g)||[]).length,3,"homepage FAQ must contain exactly three cards");
-assert.match(html,/class="home-faq-question"/,"FAQ cards should have a dedicated question heading");
-assert.match(html,/class="home-faq-answer"/,"FAQ answers should be present in the static card layout");
-assert.match(css,/\.home-faq-list\{[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,"FAQ should use three horizontal columns on desktop");
-assert.match(css,/@media\(max-width:760px\)[\s\S]*?\.home-faq-list\{grid-template-columns:minmax\(0,1fr\)/,"FAQ should stack vertically on mobile");
-assert.match(css,/\.home-faq-card\{\s*display:flex;[\s\S]*?padding:0;[\s\S]*?border:0;[\s\S]*?background:transparent;[\s\S]*?box-shadow:none;/,"FAQ entries should sit directly on the parent module surface without nested cards");
-assert.match(css,/\.home-faq-card:not\(:first-child\)\{[\s\S]*?border-left:1px solid var\(--line\);/,"desktop FAQ columns should use a subtle divider instead of separate card backgrounds");
-assert.doesNotMatch(css,/:root\[data-theme="dark"\] body \.home-faq-card\{/,"FAQ entries should not regain a nested card surface in dark mode");
-assert.match(css,/\.home-faq-question strong\{[\s\S]*?"Source Han Sans CN"/,"FAQ question text should use the site's readable sans-serif text face");
-assert.match(css,/\.home-faq-answer p\{[\s\S]*?font:400 15px\/1\.9 "Source Han Sans CN"/,"FAQ answer copy should use a larger readable font");
-assert.match(html,/typography\.css\?v=20261128-local-fonts-v1/,"homepage must load the shared typography system last");
-assert.match(typography,/--type-body:15px/,"main copy should use a balanced fifteen-pixel size");
-assert.match(typography,/--type-secondary:13\.5px/,"supporting copy should remain readable without becoming oversized");
-assert.match(typography,/--type-control:15px/,"form controls should have a consistent readable size");
-assert.match(typography,/body h1\{font-size:var\(--type-display\)!important/,"main title should use the display tier");
-assert.match(typography,/body h2\{font-size:var\(--type-section\)!important/,"section titles should use the section tier");
-assert.match(typography,/body h3\{font-size:var\(--type-subsection\)!important/,"subsection titles should use the subsection tier");
-assert.match(typography,/body h4\{font-size:var\(--type-card-title\)!important/,"card titles should use the card-title tier");
-assert.doesNotMatch(typography,/body :where\([^)]*(?:span|strong|b)[^)]*\)\s*\{[^}]*font-size/,"inline emphasis must inherit from its semantic parent, not be globally enlarged");
-assert.doesNotMatch(css,/font-size:max\(14px,1em\)!important/,"the recursive global text enlargement rule must stay removed");
-assert.match(typography,/--type-chip:13px/,"badges and metadata must not drop to micro-sized text");
-assert.match(typography,/body :is\(\.float,\.art>small,\.admin-profile-preview span/,"remaining decorative and profile metadata text must use the shared chip tier");
-assert.match(typography,/body :is\(\.admin-profile-field b,\.donation-list-row>strong/,"profile values and donor names must use the normal data-value tier");
-assert.match(typography,/body :is\(\.backup-state-success,\.backup-state-failed,\.backup-state-running\)/,"backup state badges must not retain tiny type");
-assert.doesNotMatch(typography,/font-size:\s*(?:[89]|1[01]|12)px(?:\s|!|;|\/)/,"the shared typography file must not define micro-sized text");
-assert.match(html,/id="donationQrImage"[^>]*data-light-src="assets\/donation-qr-15-light\.png"[^>]*data-dark-src="assets\/donation-qr-15-dark\.png"/,"donation QR must declare the default light and dark assets");
-assert.ok(html.includes('data-donation-amount="5" aria-pressed="false">￥5'),"donation selector must offer the five-yuan amount");
-assert.ok(html.includes('data-donation-amount="10" aria-pressed="false">￥10'),"donation selector must offer the ten-yuan amount");
-assert.ok(html.includes('data-donation-amount="15" class="active" aria-pressed="true">￥15'),"donation selector must default to fifteen yuan");
-for(const amount of [5,10,15]){
-  assert.ok(html.includes(`data-amount-${amount}-light-src="assets/donation-qr-${amount}-light.png"`),amount+"-yuan selector must declare a light-mode QR path");
-  assert.ok(html.includes(`data-amount-${amount}-dark-src="assets/donation-qr-${amount}-dark.png"`),amount+"-yuan selector must declare a dark-mode QR path");
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "form":
+            return
+        attrs = dict(attrs)
+        form_id = attrs.get("id")
+        if self.depth:
+            self.errors.append(f"Nested <form> found: {form_id or '(missing id)'}")
+        self.depth += 1
+        if form_id:
+            self.ids.add(form_id)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "form":
+            if self.depth == 0:
+                self.errors.append("Unmatched </form> found")
+            else:
+                self.depth -= 1
+
+html_path = Path(__file__).resolve().parents[1] / "index.html"
+parser = FormStructureChecker()
+parser.feed(html_path.read_text(encoding="utf-8"))
+parser.close()
+
+if parser.depth:
+    parser.errors.append(f"{parser.depth} unclosed <form> element(s)")
+required = {"profile", "loginForm", "registerForm", "resetForm", "changePasswordForm", "deleteAccountForm"}
+missing = sorted(required - parser.ids)
+if missing:
+    parser.errors.append("Missing form id(s): " + ", ".join(missing))
+html_text = html_path.read_text(encoding="utf-8")
+style_text = (html_path.parent / "style.css").read_text(encoding="utf-8")
+
+typography_text = (html_path.parent / "typography.css").read_text(encoding="utf-8")
+admin_text = (html_path.parent / "admin.html").read_text(encoding="utf-8")
+privacy_text = (html_path.parent / "privacy.html").read_text(encoding="utf-8")
+if "<header" in privacy_text:
+    parser.errors.append("The privacy page must not display the legacy top navigation.")
+if 'class="site-footer privacy-footer"' not in privacy_text or 'id="privacyBackButton"' not in privacy_text:
+    parser.errors.append("The privacy page must use the shared footer and history/close button.")
+if 'href="index.html">返回首页' in privacy_text:
+    parser.errors.append("The privacy page must not contain a homepage return link.")
+
+font_dir = html_path.parent / "assets" / "fonts"
+font_files = {
+    "LXGW WenKai Lite": font_dir / "lxgw-wenkai-lite-regular.woff2",
+    "Source Han Sans CN": font_dir / "source-han-sans-cn-variable.woff2",
 }
-assert.ok(html.includes('id="donationQrPending" class="donation-qr-pending" hidden'),"missing QR assets must use an explicit pending state instead of another amount's code");
-assert.ok(html.includes('id="donationQrPendingText"'),"pending QR state must explain that the correct amount image is not available yet");
-assert.ok(js.includes("const DONATION_AMOUNTS=[5,10,15]"),"donation selection must accept exactly the three offered amounts");
-assert.ok(js.includes('image.getAttribute("data-amount-"+amount+"-light-src")')&&js.includes('image.getAttribute("data-amount-"+amount+"-dark-src")'),"amount-specific QR paths must be read by their literal HTML attribute names");
-assert.ok(!js.includes('image.dataset["amount"+amount+"LightSrc"]'),"donation selection must not use the broken numeric dataset camel-case mapping");
-assert.ok(js.includes('button.setAttribute("aria-pressed",String(selected))'),"donation button state must update independently of whether an image exists");
-assert.ok(js.includes('image.hidden=true')&&js.includes('pending.hidden=false'),"missing QR files must hide the image and show the pending state");
-assert.ok(js.includes('amount===10'),"the ten-yuan placeholder must explain that its image is awaiting upload");
-assert.ok(uiSections.includes(".donation-amount-options{\n  display:grid;\n  grid-template-columns:repeat(3,minmax(0,1fr))"),"three donation amounts must use three equal-width columns");
-assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame must match the supplied PNG aspect ratio");
-assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
-assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
-assert.ok(html.includes("ui-sections.css?v=20261129-faq-backboard-synchronized-v1"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.ok(html.includes("app.js?v=20261129-faq-wall-reveal-sequence-v2"),"the landing page must load the sequenced FAQ and logo wall reveal script");
-assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
-assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
-assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
-assert.ok(theme.includes('document.getElementById("donationQrPending")')&&theme.includes("image.hidden = true"),"failed theme-specific QR loads must show the pending state instead of a broken image");
-assert.ok(theme.includes('document.querySelectorAll("img[data-light-src][data-dark-src]")'),"theme script must synchronize all theme-specific image elements");
-for(const asset of ["assets/donation-qr-5-dark.png","assets/donation-qr-5-light.png","assets/donation-qr-15-dark.png","assets/donation-qr-15-light.png"]){
-  const png=readFileSync(new URL(asset,root));
-  assert.ok(png.length>0,"donation QR asset must exist: "+asset);
-  assert.equal(png.toString("hex",0,8),"89504e470d0a1a0a",asset+" must be a valid PNG");
-  assert.equal(png.readUInt32BE(16),1312,asset+" must use the verified 1312-pixel width");
-  assert.equal(png.readUInt32BE(20),1787,asset+" must use the verified 1787-pixel height");
-}
-assert.match(html,/id="bootLogo"[^>]*src="assets\/58-logo-light\.png"[^>]*data-light-src="assets\/58-logo-light\.png"[^>]*data-dark-src="assets\/58-logo-dark\.png"/,"boot logo must declare the correct light and dark assets");
-assert.match(html,/id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden>/,"boot screen must remain completely hidden until initial fonts and logos are ready");
-assert.doesNotMatch(html,/正在确认登录状态/,"boot screen must not display the obsolete session-check message");
-assert.match(html,/id="bootWelcome" class="boot-welcome" hidden>[\s\S]*?欢迎回到青岛五十八中[\s\S]*?Welcome Back to QD58ZX/,"boot welcome must show the requested Chinese and English lines");
-assert.match(html,/id="bootError" class="boot-error" hidden/,"boot screen must keep errors separate from its welcome message");
-assert.match(js,/INITIAL_BOOT_MINIMUM_MS=3000/,"initial splash should use the shorter three-second minimum");
-assert.ok(js.includes("async function preloadInitialBootAssets()"),"initial boot must preload required visual assets first");
-assert.ok(js.includes('document.fonts.load(\'400 28px "LXGW WenKai Lite"\''),"initial boot must explicitly load the title font before showing content");
-assert.ok(js.includes('document.fonts.load(\'400 15px "Source Han Sans CN"\''),"initial boot must explicitly load the body font before showing content");
-assert.ok(js.includes("await document.fonts.ready"),"initial boot must wait for the browser font set to finish loading");
-assert.ok(js.includes("async function preloadBootLogo(image)")&&js.includes("await waitForLogoElement(image)"),"initial boot must wait for theme-correct logo images to decode");
-assert.ok(js.includes("async function startInitialSessionRestore()"),"initial session restoration must have a resource-gated entry point");
-const initialRestore=js.slice(js.indexOf("async function startInitialSessionRestore()"),js.indexOf('async function finishInitialBoot(action,destination="none")'));
-assert.match(initialRestore,/await preloadInitialBootAssets\(\);[\s\S]*?beginInitialBootPresentation\(\);[\s\S]*?load\(\{initial:true\}\)/,"initial session check must begin only after fonts and logos have loaded");
-assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelcome"\)\.hidden=false;[\s\S]*?welcome\.animate\(/,"boot screen must reveal the welcome copy with a small upward entrance motion");
-assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
-assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must still wait for welcome transition and the three-second minimum");
-assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?journeyEntranceAnimations[\s\S]*?target\.animate\(/,"each journey page should have a replayable entrance animation");
-assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\(step\)/,"registration stage changes should replay the animation when requested");
-assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)replayJourneyEntrance\("directory"\)/,"directory navigation should replay the third-page animation");
-assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
-assert.match(js,/function setJourneyStep\(step\)[\s\S]*?classList\.toggle\("active",active\)[\s\S]*?classList\.toggle\("btn",active\)[\s\S]*?classList\.toggle\("ghost",!active\)/,"journey buttons should use the standard primary and secondary button styles");
-const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
-const logoWallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
-const logoWallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
-const universityLogos=JSON.parse(readFileSync(new URL("data/university-logo-wall.json",root),"utf8"));
-assert.match(formControls,/body select\{[\s\S]*?-webkit-appearance:none!important;[\s\S]*?appearance:none!important/,"all select inputs should hide the native platform arrow");
-assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?border-radius:9px!important/,"all text-like inputs should use the shared softly rounded green frame");
-assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?appearance:none!important;[\s\S]*?outline:0!important/,"text controls should suppress native platform appearance and focus outlines");
-assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus,[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(128,165,139,\.22\)/,"text inputs should use a CSS-only green focus halo");
-assert.match(formControls,/body textarea\{[\s\S]*?border-radius:9px!important/,"multiline textareas should use the same shared frame");
-assert.match(formControls,/body select:focus\{[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(128,165,139,\.22\)/,"select and text input focus rings should match without native outlines");
-assert.match(formControls,/:root\[data-theme="dark"\] body input[\s\S]*?:focus[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px rgba\(129,170,142,\.25\)/,"dark-mode focus should use a green halo rather than a white native ring");
-assert.match(formControls,/not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/,"the shared text-field styling must exclude checkbox and radio controls");
-assert.match(formControls,/:root\[data-theme="dark"\] body input[\s\S]*?border-color:color-mix\(in srgb,#81aa8e/,"the green input frame should adapt to dark mode");
+for font_name, font_path in font_files.items():
+    if not font_path.is_file():
+        parser.errors.append(f"Missing locally hosted {font_name} font: {font_path}")
+    elif font_path.read_bytes()[:4] != b"wOF2":
+        parser.errors.append(f"Invalid WOFF2 signature for {font_name}: {font_path}")
+for page_name, page_text in (("index.html", html_text), ("admin.html", admin_text), ("privacy.html", privacy_text)):
+    if 'button-system.css?v=20261129-modal-form-rhythm-v2' not in page_text:
+        parser.errors.append(f"{page_name} must load the shared button style system.")
+    if 'button-feedback.js?v=20261129-static-journey-buttons-v1' not in page_text:
+        parser.errors.append(f"{page_name} must load shared asynchronous button feedback.")
+    if 'form-controls.css?v=20261129-focus-ring-no-native-flash-v3' not in page_text:
+        parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
+    if 'typography.css?v=20261128-local-fonts-v1' not in page_text:
+        parser.errors.append(f"{page_name} must load the current local-font typography stylesheet.")
+    if page_name == "index.html" and ('university-logo-wall.css?v=20261129-progressive-avif-marquee-v3' not in page_text or 'university-logo-wall.js?v=20261129-progressive-avif-marquee-v4' not in page_text):
+        parser.errors.append("index.html must load the university logo wall module.")
+    if page_name == "index.html" and 'app.js?v=20261129-faq-wall-reveal-sequence-v2' not in page_text:
+        parser.errors.append("index.html must load the resource-gated startup script.")
 
-assert.match(formControls,/background-image:url\("data:image\/svg\+xml/,"select inputs should use the shared custom SVG chevron");
-assert.match(formControls,/:root\[data-theme="dark"\] body select\{[\s\S]*?stroke='%23b7d4c0'/,"select chevron should adapt to dark mode");
-assert.ok(js.includes("startInitialSessionRestore();"),"initial page startup must use the resource-gated session restore flow");
+    if 'card-motion.js?v=20261129-dedicated-wall-reveal-v3' not in page_text:
+        parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
+    if 'style.css?v=20261129-password-toggle-align-v3' not in page_text:
+        parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
+if 'id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden' not in html_text:
+    parser.errors.append("The welcome splash must remain hidden until local fonts and logos are preloaded.")
+if "fonts.googleapis.com" in style_text or "fonts.googleapis.com" in typography_text:
+    parser.errors.append("Google Fonts must not be requested; all Chinese fonts must be self-hosted.")
+if 'lxgw-wenkai-lite-regular.woff2' not in typography_text:
+    parser.errors.append("LXGW WenKai Lite must be declared as a local web font.")
+if 'source-han-sans-cn-variable.woff2' not in typography_text:
+    parser.errors.append("Source Han Sans CN must be declared as a local web font.")
 
-assert.match(js,/timeoutMs:12000/,"session verification must retain its bounded request timeout");
-assert.ok(js.includes('$("retrySession").onclick'),"failed session checks must allow retry");
-assert.ok(theme.includes('document.querySelectorAll("img[data-light-src][data-dark-src]")'),"theme script must synchronize all theme-specific image elements");
-assert.ok(css.includes("min-height:100svh;")&&css.includes("padding:28px 20px 16vh"),"boot content should sit slightly above the vertical center");
-assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be large on desktop");
-assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
-assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
-assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-password-toggle-align-v3/,"homepage must load the aligned password-toggle and wall style updates");
-assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
-for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
-assert.match(buttonSystem,/#modal \.dialog \.auth-form\{[\s\S]*?display:flex;[\s\S]*?gap:16px/,"all authentication forms must use the same vertical rhythm");
-assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(118px,132px\)/,"SMS verification fields and send buttons must use a shared aligned grid");
-assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
-assert.match(buttonSystem,/#modal \.dialog \.auth-form \.auth-secondary-action\{[\s\S]*?margin:0!important/,"secondary actions must use the same inter-row spacing as other modal controls");
-assert.match(buttonSystem,/#modal \.dialog>\.x\{[\s\S]*?top:18px;[\s\S]*?right:30px/,"the modal close button must align with the form's inner content edges");
-assert.match(html,/ui-sections\.css\?v=20261129-faq-backboard-synchronized-v1/,"homepage must load the synchronized FAQ surface stylesheet");
-assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
-const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
-assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");
-assert.match(css,/\.hero-mark\{[\s\S]*?background:transparent;[\s\S]*?box-shadow:none;/,"hero logo container must have no illustration background or shadow");
-assert.match(html,/id="join" class="section"><div class="journey-section-intro">[\s\S]*?JOIN THE COMMUNITY[\s\S]*?留下你的坐标[\s\S]*?登录后完善个人资料/,"page two heading and lead must be grouped in the shared intro block");
-assert.match(html,/id="groups" class="section directory-stage" hidden>\s*<div class="journey-section-intro">[\s\S]*?FIND YOUR TEAMMATES[\s\S]*?发现你的队友[\s\S]*?这里汇集与你就读同一所高校/,"page three heading and lead must be grouped in the shared intro block");
-assert.match(css,/#join\.section,[\s\S]*?#groups\.directory-stage\{\s*padding-top:65px;\s*\}/,"page two and page three must use the same desktop top offset");
-assert.match(css,/\.journey-section-intro\{[\s\S]*?gap:0;[\s\S]*?margin:0;/,"journey intro blocks must share fixed vertical rhythm without implicit flex gaps");
-assert.match(css,/\.journey-section-intro>\.eyebrow\{\s*margin:0 0 10px!important/,"journey eyebrow spacing must be explicit");
-assert.match(css,/\.journey-section-intro>h2\{\s*margin:0 0 12px!important/,"journey title spacing must be explicit");
-assert.match(css,/\.journey-section-intro>\.lead\{[\s\S]*?margin:0!important/,"journey lead must not inherit browser paragraph margins");
-assert.match(html,/class="auth-brand"[\s\S]*?2026 · 冬日返校计划/,"login modal must display the school logo and new campaign identity");
-assert.equal((html.match(/data-button-feedback="static" data-journey-step=/g)||[]).length,3,"all three journey navigation buttons must opt out of async spinner feedback");
-assert.match(html,/class="ghost wide auth-secondary-action" id="forgot"/,"forgot-password action must be a full-width standard secondary button");
-for(const id of ["backLogin","cancelPasswordChange","cancelDeleteAccount","regGoLogin"])assert.match(html,new RegExp(`class="ghost wide auth-secondary-action" id="${id}"`),`${id} must use the standard full-width secondary button`);
-assert.ok(buttonSystem.includes("#modal .dialog .auth-secondary-action{")&&buttonSystem.includes("width:100%;")&&buttonSystem.includes("min-height:47px"),"auth modal secondary actions must match the primary button width and touch height");
-assert.ok(buttonSystem.includes("#modal .dialog .password-toggle{")&&buttonSystem.includes("min-width:48px;")&&buttonSystem.includes("min-height:40px"),"password visibility controls must have a usable mint button target");
-assert.match(html,/id="accountSessionRow" class="account-security-row account-session-row"/,"the current-session information must have its own identifiable motion target");
-assert.ok(cardMotion.includes('"#accountSessionRow"'),"the current-session information row itself must participate in scroll reveal motion");
-assert.ok(!cardMotion.includes('".university-logo-wall"')&&!html.includes('class="university-logo-wall panel"'),"the logo wall must use its own reveal sequence, not generic panel motion");
-assert.equal((html.match(/id="universityLogoWall"/g)||[]).length,1,"homepage and member page must share a single moving wall instance");
-assert.ok(html.indexOf('id="homeFaq"')<html.indexOf('id="homeUniversityLogoWallSlot"'),"the homepage wall must sit directly below the FAQ");
-assert.ok(html.indexOf('id="profileUniversityLogoWallSlot"')<html.indexOf('id="registrationDetailsPanel"'),"the member wall slot must be inside step 01 and before personal details");
-assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261129-progressive-avif-marquee-v3")&&html.includes("university-logo-wall.js?v=20261129-985-211-curated-v5")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the viewport-based AVIF marquee and dedicated card reveal scripts");
-const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\\uFEFF/,"").trim().split(/\\r?\\n/).slice(1).map(line=>line.split(","));
-const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\\\/g,"/"));
-assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
-assert.equal(new Set(universityLogos.map(item=>item.name)).size,112,"the curated wall must cover the 112 selected universities");
-assert.deepEqual(universityLogos.map(item=>item.src),curatedManifestPaths,"the displayed crest list must follow the curated manifest exactly");
-assert.ok(logoWallJs.includes("data/university-logo-wall.json?v=20261129-985-211-curated-v1"),"the wall loader must request the curated manifest version");
-assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.length,"each emblem asset must appear once in the source catalogue");
-assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
-assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
-for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall.js\?v=20261129-progressive-avif-marquee-v4/,"the homepage must load the root-relative progressive AVIF loader");
-assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
-assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=17.5"),"the marquee should run at half of its previous 35px/s speed");
-assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
-assert.match(logoWallJs,/if\(document\.readyState==="complete"\)afterBrowserLoad\(\);[\s\S]*?else window\.addEventListener\("load",afterBrowserLoad,\{once:true\}\)/,"the wall catalogue must wait until the browser load event has completed");
-assert.match(logoWallJs,/new IntersectionObserver\(entries=>[\s\S]*?rootMargin:"850px 0px"/,"the AVIF catalogue must only be fetched when the wall approaches the viewport");
-assert.ok(logoWallJs.includes("image.dataset.src=assetUrl(item.src)")&&logoWallJs.includes('rootMargin:"480px 480px"')&&!logoWallJs.includes('root:row,rootMargin:"0px 360px"'),"individual AVIF images must be progressively loaded against the browser viewport");
-assert.ok(logoWallJs.includes("row.tabIndex=0")&&logoWallJs.includes("row.focus({preventScroll:true})"),"each row must be keyboard-focusable and clicks should focus it to pause movement");
-assert.ok(logoWallCss.includes(".university-logo-wall-row:hover .university-logo-wall-track")&&logoWallCss.includes(".university-logo-wall-row:focus-within .university-logo-wall-track"),"hovering or focusing a row must pause its marquee");
-assert.ok(logoWallCss.includes(".university-logo-wall-track{animation-play-state:paused}")&&logoWallCss.includes(".university-logo-wall.is-marquee-running .university-logo-wall-track{animation-play-state:running}"),"the marquee must remain paused until the card reveal has completed");
-assert.match(logoWallJs,/await animation\.finished[\s\S]*?startMarquee\(\)/,"the marquee should start only after its card entrance animation finishes");
-assert.match(logoWallJs,/if\(context==="home"&&!homeFaqRevealComplete\)return/,"the homepage wall must wait for the FAQ entrance to finish");
-assert.match(js,/transitionDuration[\s\S]*?qd58:home-faq-reveal-complete/,"the FAQ should announce completion after its staggered entrance transitions");
-assert.match(logoWallJs,/function syncWallPlacement\(\)[\s\S]*?homeSlot\.append\(wall\)[\s\S]*?profileSlot\.append\(wall\)[\s\S]*?wall\.hidden=true/,"the wall should appear on the homepage or step 01 only, and stay hidden on steps 02 and 03");
-assert.match(logoWallJs,/new MutationObserver\(syncWallPlacement\)[\s\S]*?attributeFilter:\s*\["hidden"\]/,"wall placement should follow stage navigation without page reloads");
-assert.ok(logoWallJs.includes('image.loading="lazy"'),"logo images must be lazy-loaded");
-assert.ok(logoWallJs.includes("createSequence(rowItems),createSequence(rowItems,true)"),"each row should repeat a complete primary and aria-hidden clone sequence for seamless scrolling");
-assert.ok(logoWallJs.includes("tile.animate("),"clicking a crest should trigger its subtle motion feedback");
-const logoClickStart=logoWallJs.indexOf('rowsHost.addEventListener("click",event=>');
-const logoClickEnd=logoWallJs.indexOf("    });",logoClickStart);
-assert.ok(logoClickStart>=0&&logoClickEnd>logoClickStart&&!logoWallJs.slice(logoClickStart,logoClickEnd).includes("once:true"),"the click feedback handler must remain available for repeated emblem clicks");
-assert.ok(logoWallCss.includes("@keyframes university-logo-wall-left")&&logoWallCss.includes("@keyframes university-logo-wall-right"),"alternate rows must move in opposite directions");
-assert.ok(logoWallCss.includes("@media(prefers-reduced-motion:reduce)"),"the logo wall must respect reduced-motion preferences");
-
-assert.match(cardMotion,/element\.closest\("\[hidden\]"\)[\s\S]*?cardMotionReady/,"hidden ancestors must not consume a card reveal before it becomes visible");
-assert.match(cardMotion,/attributes:\s*true,[\s\S]*?attributeFilter:\s*\["hidden"\]/,"opening a hidden section must trigger a fresh card-motion scan");
-assert.ok(css.includes('.dialog .auth-brand span{')&&css.includes('font:600 18px/1.45 "LXGW WenKai Lite",serif;'),"login brand should use the title serif font without the generic mark tile");
-assert.ok(css.includes("#appStage>.journey-steps,")&&css.includes("#appStage>#accountBottom{")&&css.includes("width:min(100%,1156px);")&&css.includes("padding-left:28px;"),"desktop journey sections and account removal notice must share the same outer width and inner gutters");
-assert.match(html,/<div id="accountSecurityPanel" class="account-security-panel">[\s\S]*?<h2>账号与安全<\/h2>[\s\S]*?<strong>管理当前账号的登录状态与个人资料<\/strong>[\s\S]*?<div class="account-actions">[\s\S]*?id="changePassword"[^>]*>修改密码[\s\S]*?id="logout"[^>]*>退出登录[\s\S]*?<strong>删除账号与个人资料<\/strong>[\s\S]*?id="deleteAccountOpen"/,"account security must lead two clearly named sections and keep the two session buttons together");
-assert.match(css,/\.account-security-panel\{[\s\S]*?background:var\(--paper\);[\s\S]*?border-radius:13px;/,"account security should use one neutral shared panel");
-assert.match(css,/\.account-session-row\{[\s\S]*?border-bottom:1px solid var\(--line\)/,"session management and account deletion should be visually separated");
-assert.match(css,/#appStage>\.section#groups\{padding-bottom:22px!important\}[\s\S]*?#appStage>#accountBottom\{margin-top:4px!important\}/,"account module must sit closer to the third page");
-
-assert.ok(css.includes("@media(max-width:760px){")&&css.includes("#appStage>.section#groups,")&&css.includes("width:100%;")&&css.includes("padding-left:16px;"),"mobile journey sections and account removal notice must share the same width and gutters");
-assert.ok(css.includes("#appStage>#accountBottom{\n  padding-top:0;"),"account removal notice should align directly beneath the same content column");
-const privacyHtml = readFileSync(new URL("privacy.html",root),"utf8");
-assert.doesNotMatch(privacyHtml,/<header[\s>]/,"privacy page must not show the old top navigation bar");
-assert.doesNotMatch(privacyHtml,/href=["']index\.html["'][^>]*>\s*返回首页/,"privacy page must not navigate back to the homepage");
-assert.match(privacyHtml,/<footer class="site-footer privacy-footer">[\s\S]*?class="site-footer-title"[\s\S]*?class="site-footer-tagline"/,"privacy page must use the current site footer");
-assert.match(privacyHtml,/id="privacyBackButton" class="site-footer-button site-footer-admin"/,"privacy footer must provide a real back/close button instead of a hyperlink");
-assert.match(privacyHtml,/window\.history\.back\(\)/,"privacy back button must use browser history when appropriate");
-assert.match(privacyHtml,/window\.close\(\)/,"privacy footer must attempt to close the current tab when opened separately");
-const pageTitle = html.match(/<title>([^<]+)<\/title>/)?.[1] || "";
-assert.ok(pageTitle.length > 0, "index.html must define the canonical page title");
-assert.match(html, /<footer id="pageFooter" class="site-footer" hidden>/, "member footer must use the new responsive footer layout");
-assert.match(html, /id="siteFooterTitle" class="site-footer-title"/, "footer identity must be populated from the page title");
-assert.match(js, /\$\("siteFooterTitle"\)\.textContent=document\.title/, "footer identity must always match document.title");
-assert.match(html, /id="siteFooterTitle" class="site-footer-title">返校宣讲 · 青岛五十八中2026-2027校友组队平台<\/strong>/, "footer title must be present in HTML before app initialization");
-assert.match(css, /\.site-footer-title\{[\s\S]*?display:block;[\s\S]*?overflow-wrap:anywhere;/, "footer title must wrap instead of being clipped");
-assert.match(css, /@media\(max-width:760px\)[\s\S]*?\.site-footer-title\{[\s\S]*?display:block!important;[\s\S]*?visibility:visible!important;/, "mobile footer title must remain visible");
-assert.match(html, /class="site-footer-tagline">去远方求证，回原点作答。<\/span>/, "footer tagline must retain the requested wording");
-assert.match(html, /class="site-footer-button site-footer-github" href="https:\/\/github\.com\/FrancisAMD\/qd58-zhuoyue-2026"/, "GitHub footer action must be a button-style link");
-assert.match(html, /class="site-footer-button site-footer-admin" href="admin\.html"/, "admin footer action must be a button-style link");
-assert.match(css, /\.journey-steps\{[\s\S]*?width:min\(calc\(100% - 56px\),1156px\)/, "desktop journey stepper must use a shared fixed outer width");
-assert.match(css, /\.section\{[\s\S]*?box-sizing:border-box;[\s\S]*?width:min\(100%,1156px\)/, "registration and directory sections must share the stepper outer width");
-assert.match(css, /\.directory-stage\{padding-top:65px\}/, "directory heading spacing must align with the profile page on desktop");
-assert.match(css, /@media\(max-width:760px\)\{[\s\S]*?\.directory-stage\{padding-top:50px\}/, "directory spacing must remain compact on mobile");
-assert.match(css, /\.site-footer\{[\s\S]*?display:flex;[\s\S]*?justify-content:space-between/, "desktop footer must put identity left and actions right");
-assert.match(css, /@media\(max-width:760px\)\{[\s\S]*?\.site-footer\{[\s\S]*?display:grid;[\s\S]*?grid-template-columns:minmax\(0,1fr\)/, "mobile footer must stack identity, tagline and actions into three rows");
-assert.match(css, /\.site-footer-actions\{[\s\S]*?display:flex;[\s\S]*?justify-content:flex-start/, "mobile footer actions must share the third row");
-
-const directoryGapFix = css.lastIndexOf("/* Directory heading spacing: do not apply flex gaps");
-assert.ok(directoryGapFix>=0,"directory page should include an explicit heading-spacing override");
-const directoryLayoutFix=css.slice(directoryGapFix);
-assert.match(directoryLayoutFix,/#groups\{\s*gap:0;\s*\}/,"directory heading must not inherit a flex gap between eyebrow, title and lead");
-assert.match(directoryLayoutFix,/#groups>\.directory-school,[\s\S]*?#groups>\.directory-actions\{\s*margin-top:22px!important;\s*\}/,"directory content cards must retain separation after removing heading flex gaps");
-console.log("Profile UI smoke tests: defaults, fixed textarea, centered badges and stage spacing passed.");
-
-assert.match(js,/let modalScrollY=0,authModalCloseTimer=null,authModalCloseHandler=null/,"auth dialogs must retain the pre-open page scroll position");
-assert.match(js,/function openAuthModal\(\)[\s\S]*?modalScrollY=window\.scrollY[\s\S]*?document\.documentElement\.classList\.add\("modal-scroll-locked"\)[\s\S]*?document\.body\.classList\.add\("modal-scroll-locked"\)/,"opening an auth dialog must lock the background page at its current position");
-assert.match(js,/function closeAuthModal\(\)[\s\S]*?document\.body\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?document\.documentElement\.classList\.remove\("modal-scroll-locked"\)[\s\S]*?window\.scrollTo\(0,modalScrollY\)/,"closing an auth dialog must restore the original page scroll position");
-assert.match(js,/function auth\(v="login"\)\{openAuthModal\(\)/,"all auth dialogs must use the shared dialog opener");
-assert.doesNotMatch(js,/\$\("modal"\)\.classList\.remove\("show"\)/,"all modal close actions must restore background scrolling");
-assert.match(css,/html\.modal-scroll-locked\{overflow:hidden!important;\}/,"the document should stop scrolling behind an open auth dialog");
-assert.match(css.slice(css.lastIndexOf("/* Keep the background page fixed")),/body\.modal-scroll-locked\{[\s\S]*?position:fixed!important;[\s\S]*?padding-right:var\(--modal-scrollbar-width,0px\)[\s\S]*?overflow:hidden!important/,"the background page should remain fixed without horizontal layout shift");
-assert.match(css,/\.dialog\{[\s\S]*?overscroll-behavior:contain;[\s\S]*?-webkit-overflow-scrolling:touch;/,"dialog scrolling must be contained within the dialog on touch devices");
-
-assert.doesNotMatch(css,/--scrollbar-thumb:rgba\(86,111,95,\.30\)/,"custom scrollbar styling should be removed in favor of native scrollbars");
-assert.doesNotMatch(css,/\*::-webkit-scrollbar\{[\s\S]*?width:8px/,"WebKit browsers should use native scrollbars");
-assert.doesNotMatch(css,/#modal \.dialog::-webkit-scrollbar\{[\s\S]*?width:7px/,"dialog scrollbars should no longer be customized");
-assert.doesNotMatch(css,/#modal \.dialog\{[\s\S]*?scrollbar-width:thin/,"dialog scrollbars should use native styling");
+checkbox_count = html_text.count('type="checkbox"')
+if checkbox_count != 2 or 'id="consent" required' not in html_text or 'id="accountConsent" required' not in html_text:
+    parser.errors.append("The profile and registration privacy consent checkboxes must remain present and required.")
+if '.check>input[type="checkbox"]{' not in style_text or 'appearance:none;' not in style_text or 'width:24px!important;' not in style_text or '.check>input[type="checkbox"]:checked{' not in style_text:
+    parser.errors.append("The larger theme-aware custom consent checkbox style is missing.")
 
 
-assert.match(html,/<section class="hero" id="home"><div class="hero-copy">/,"the homepage copy must have a dedicated entrance-animation target");
-assert.match(js,/async function animateBootLogoToTarget\(action,targetSelector,\{revealHeroCopy=false\}=\{\}\)[\s\S]*?bootWelcome\.animate[\s\S]*?flight\.animate[\s\S]*?targetLogo\.animate/,"the initial welcome should fade and morph the logo to a destination-specific target");
-assert.match(js,/async function animateBootIntoLanding\(action\)[\s\S]*?animateBootLogoToTarget\(action,"\.art-logo",\{revealHeroCopy:true\}\)/,"unauthenticated users should keep the existing logo flight to the homepage hero");
-assert.match(js,/async function animateBootIntoMember\(action\)[\s\S]*?animateBootLogoToTarget\(action,"\.journey-brand img"\)/,"authenticated users should morph the logo into the member journey navigation");
-assert.match(js,/if\(destination==="landing"\)[\s\S]*?animateBootIntoLanding\(action\)[\s\S]*?if\(destination==="member"\)[\s\S]*?animateBootIntoMember\(action\)/,"the initial splash should choose the logo destination based on authentication state");
-assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"member"\)/,"an authenticated profile should animate its logo into the journey navigation after profile restoration");
-assert.match(js,/finishInitialBoot\(showAuthStage,"landing"\)/,"an unauthenticated profile should animate its logo into the homepage hero");
-assert.match(js,/finishInitialBoot\(\(\)=>showAppStage\(p\),"none"\)/,"a pending review without the journey navigation should skip the member logo target animation");
-assert.match(js,/function initFaqScrollReveal\(\)[\s\S]*?const section=document\.querySelector\("\.home-faq"\)[\s\S]*?const targets=\[\.\.\.\(section\?\[section\]:\[\]\)[\s\S]*?const trigger=section\|\|targets\[0\][\s\S]*?revealAll\(\)[\s\S]*?observer\.observe\(trigger\)/,"FAQ backboard and content should reveal from one shared intersection event");
-assert.match(uiSections,/\.home-faq::before\{[\s\S]*?background:var\(--paper\)[\s\S]*?opacity:0[\s\S]*?transition:opacity \.68s ease/,"the FAQ backboard should have its own synchronized reveal layer");
-assert.match(uiSections,/\.home-faq\.is-revealed::before\{[\s\S]*?opacity:1[\s\S]*?transform:translateY\(0\)/,"the FAQ backboard should settle with the text reveal");
-assert.match(css,/\.home-faq-card\.reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translateY\(20px\)/,"FAQ entries should start subtly below and transparent before reveal");
-assert.match(css,/\.home-faq-card:nth-child\(2\)\{transition-delay:\.12s\}/,"FAQ cards should reveal with a gentle stagger");
-assert.match(css,/\.modal\.show \.dialog\{[\s\S]*?auth-dialog-pop-in/,"authentication dialog should use a small pop-in animation");
-assert.match(css,/\.modal\.closing \.dialog\{[\s\S]*?auth-dialog-pop-out/,"authentication dialog should use a soft spring-like close animation");
-assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.modal\.show \.dialog\{animation:none!important\}/,"motion effects must respect reduced-motion preferences");
-assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.modal\.closing \.shade,\.modal\.closing \.dialog\{animation:none!important\}/,"closing motion must also respect reduced-motion preferences");
+for marker in [
+    'class="art-logo"',
+    'data-light-src="assets/58-logo-light.png"',
+    'data-dark-src="assets/58-logo-dark.png"',
+    '2026 · 冬日返校计划',
+    'class="home-faq-answer"',
 
-
-assert.match(cardMotion,/const CARD_SELECTOR = \[[\s\S]*?"\.panel"[\s\S]*?"\.classmate-card"[\s\S]*?"\.admin-team-card"[\s\S]*?"\.admin-person-card"/,"shared card motion should cover public and admin card types");
-assert.match(cardMotion,/new IntersectionObserver/,"shared card motion should reveal cards when they enter the viewport");
-assert.match(cardMotion,/new MutationObserver/,"shared card motion should catch cards added dynamically after API responses");
-assert.match(cardMotion,/prefers-reduced-motion: reduce/,"shared card motion should respect reduced-motion preferences");
-assert.match(js,/async function finishInitialBoot\(action,destination="none"\)[\s\S]*?animateBootIntoMember\(action\)[\s\S]*?new Event\("qd58:initial-boot-complete"\)/,"member card motion must be released only after the initial logo flight finishes");
-assert.match(cardMotion,/function initializeCardMotion\(\)[\s\S]*?scan\(document\)[\s\S]*?new MutationObserver/,"shared card motion should initialize its observers and initial scan together");
-assert.match(cardMotion,/document\.body\?\.classList\.contains\("session-checking"\)[\s\S]*?document\.addEventListener\("qd58:initial-boot-complete", initializeCardMotion, \{ once: true \}\)/,"member-page card motion must wait until the startup transition completes");
-assert.match(css,/\.card-reveal-pending\{[\s\S]*?opacity:0[\s\S]*?translate:0 20px[\s\S]*?blur\(2px\)/,"all cards should use the same gentle fade-and-rise entrance");
-assert.match(css,/\.card-reveal-visible\{\s*opacity:1;[\s\S]*?translate:0 0;/,"revealed cards should settle into their original position");
-
-
-assert.match(js,/const UNIVERSITY_DISPLAY_TAG_LABELS=Object\.freeze\([\s\S]*?public:"公办"[\s\S]*?private:"民办"[\s\S]*?sino:"中外合作办学"[\s\S]*?sino_foreign_cooperation:"中外合作办学"[\s\S]*?project_985:"985工程"[\s\S]*?project_211:"211工程"[\s\S]*?double_first_class:"双一流"/,"university ownership and hierarchy tags should be translated into concise Chinese labels");
-assert.match(js,/function universityDisplayTags\(item\)[\s\S]*?UNIVERSITY_DISPLAY_TAG_LABELS\[tag\][\s\S]*?filter\(Boolean\)/,"university search should retain meaningful ownership/hierarchy tags while omitting unneeded undergraduate metadata");
-assert.doesNotMatch(js,/ordinary_undergraduate\s*:/,"ordinary undergraduate metadata should not be shown as a display tag");
-assert.match(js,/aria-label="高校属性标签"/,"university search chips should be identified as school attribute tags");
-assert.match(js,/function renderUniversitySearchResults\(rows\)[\s\S]*?university-result-tags[\s\S]*?university-tag-chip[\s\S]*?safe\(location\)/,"university search should render attribute labels as separate chips and keep location as plain metadata");
-assert.match(css,/\.university-result-tags\{[\s\S]*?display:flex[\s\S]*?flex-wrap:wrap/,"university hierarchy chips should wrap cleanly within search results");
-assert.match(css,/\.university-result-tags \.university-tag-chip\{margin:0\}/,"search hierarchy chips should use consistent spacing");
-
-
-assert.match(html,/<body class="session-checking app-page-shell">/,"the member page should use a full-height flex shell so its footer can stay at the viewport bottom");
-const journeyMarkup=html.match(/<nav class="journey-steps" id="journeySteps"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||"";
-assert.match(journeyMarkup,/class="journey-brand"[\s\S]*?data-light-src="assets\/58-logo-light\.png"[\s\S]*?data-dark-src="assets\/58-logo-dark\.png"/,"the shared three-step navigation must include the theme-aware school logo");
-assert.equal([...journeyMarkup.matchAll(/data-journey-step=/g)].length,3,"the shared navigation should retain exactly three journey steps beside the logo");
-assert.equal([...journeyMarkup.matchAll(/data-button-feedback="static"/g)].length,3,"every journey step must bypass delayed spinner feedback");
-assert.match(css,/body\.app-page-shell\{[\s\S]*?min-height:100vh;[\s\S]*?min-height:100svh;[\s\S]*?display:flex;[\s\S]*?flex-direction:column/,"the member page should occupy the viewport and lay out content vertically");
-assert.match(css,/body\.app-page-shell>\#mainContent\{[\s\S]*?flex:1 0 auto/,"the member content should grow to fill available viewport space");
-assert.match(css,/body\.app-page-shell>\#pageFooter\{[\s\S]*?margin-top:auto/,"the member footer should be pushed to the bottom on short pages without overlaying long content");
-assert.match(css,/#appStage>\.journey-steps\{[\s\S]*?grid-template-columns:72px repeat\(3,minmax\(0,1fr\)\)/,"desktop journey navigation should share one row across the logo and three steps");
-assert.match(css,/\.journey-brand img\{[\s\S]*?width:60px;[\s\S]*?height:60px;[\s\S]*?object-fit:contain/,"the school logo should remain contained and consistently sized");
-assert.match(css,/@media\(max-width:600px\)[\s\S]*?grid-template-columns:44px repeat\(3,minmax\(0,1fr\)\)/,"the shared logo and journey navigation should fit narrow screens");
-
-assert.match(js,/function showAuthStage\(\)[\s\S]*?const initialLandingBoot=document\.body\.classList\.contains\("session-checking"\)[\s\S]*?classList\.add\("home-faq-waiting"\)[\s\S]*?if\(!initialLandingBoot\)initFaqScrollReveal\(\)/,"FAQ reveal must wait during the initial unauthenticated landing boot");
-assert.match(js,/if\(destination==="landing"\)\{[\s\S]*?await animateBootIntoLanding\(action\);[\s\S]*?classList\.remove\("home-faq-waiting"\);[\s\S]*?initFaqScrollReveal\(\)/,"FAQ reveal must start only after the landing hero entrance finishes");
-assert.match(css,/\.auth-stage\.home-faq-waiting \.home-faq-heading,[\s\S]*?\.auth-stage\.home-faq-waiting \.home-faq-card\{[\s\S]*?opacity:0[\s\S]*?translateY\(20px\)/,"homepage FAQ text must remain hidden until the hero copy finishes");
-assert.match(uiSections,/\.home-faq::before\{[\s\S]*?opacity:0/,"the FAQ backboard must stay hidden before its synchronized reveal");
+    'data-journey-step="university"',
+    'data-journey-step="profile"',
+    'data-journey-step="directory"',
+    'id="registrationUniversityPanel"',
+    'id="registrationDetailsPanel"',
+    'id="universityTypeActions"',
+    'id="universityDetailsActions"',
+    'id="profileStageActions"',
+    'id="clearSelectedUniversity"',
+    'id="continueToDetails"',
+    'id="backToUniversityStep"',
+    'id="accountBottom"',
+    'id="deleteAccountOpen"',
+    'id="changePassword"',
+    'id="logout"',
+]:
+    if marker not in html_text:
+        parser.errors.append("Missing three-step UI marker: " + marker)
+if "<header" in html_text:
+    parser.errors.append("The old global header must remain removed from the member UI.")
+if html_text.find('id="accountBottom"') < html_text.find('id="groups"'):
+    parser.errors.append("Account actions and account deletion must be placed after the directory page.")
+faq_card_rules = [part.split("}", 1)[0] for part in style_text.split(".home-faq-card{")[1:]]
+if not any("background:transparent" in rule and "border:0" in rule and "box-shadow:none" in rule for rule in faq_card_rules):
+    parser.errors.append("Homepage FAQ entries must sit directly on the shared module surface, without nested cards.")
+if ".art-logo{" not in style_text or ".dialog .auth-brand{" not in style_text:
+    parser.errors.append("Homepage logo and login brand styles are missing.")
+if parser.errors:
+    raise SystemExit("\\n".join(parser.errors))
+print("Frontend HTML form structure smoke test passed.")
