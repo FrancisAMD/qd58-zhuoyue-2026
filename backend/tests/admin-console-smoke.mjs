@@ -144,7 +144,7 @@ assert.match(js,/class="admin-person-high-school admin-person-info-box"><small>é
 assert.match(css,/#peoplePanel \.admin-person-info-row\{\s*display:grid!important;\s*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)!important;/,"high school and grade blocks should appear side by side");
 assert.match(html,/style\.css\?v=20261129-password-toggle-align-v3/,"admin must load the latest shared stylesheet");
 assert.match(html,/admin\.js\?v=20261128-team-tier-tag-codes-v2/,"admin must load the current admin script");
-assert.match(html,/card-motion\.js\?v=20261129-account-session-row-reveal-v2/,"admin must load the shared scroll-reveal motion script");
+assert.match(html,/card-motion\.js\?v=20261129-dedicated-wall-reveal-v3/,"admin must load the shared scroll-reveal motion script");
 assert.ok(js.includes("'<h4 class=\"admin-person-name\">'+safe(name)+'</h4>'+"),"member name should render directly inside the card, without a wrapping header module");
 assert.doesNotMatch(js,/<header class="admin-person-card-heading"/,"roster name must not use the global site header element");
 assert.match(css,/#peoplePanel \.admin-person-card > \.admin-person-name\{[\s\S]*?background:transparent[\s\S]*?font-family:"LXGW WenKai Lite"/,"member name should be unboxed and use the intended serif title font");
