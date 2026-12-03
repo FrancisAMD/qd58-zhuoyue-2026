@@ -14,6 +14,7 @@ const API_ROOT = "https://api.cloudflare.com/client/v4";
 const BUCKET = process.env.R2_BUCKET || "qd58-d1-backups";
 const CHUNK_BYTES = 8 * 1024 * 1024;
 const MANIFEST_PREFIX = "d1-backups/v1/manifests/";
+const ACCOUNT_ARCHIVE_PREFIX = "account-archives/v1/";
 const EXPORT_LOCK_KEY = "d1-backups/v1/locks/export.json";
 const EXPORT_LOCK_LEASE_MS = 2 * 60 * 60 * 1000;
 const MAX_EXPORT_POLLS = 180;
@@ -341,6 +342,32 @@ async function pruneExpiredBackups(tempDir, currentBackupId) {
   }
   return { deleted, retentionDays };
 }
+async function pruneExpiredAccountArchives() {
+  const configured = Number(process.env.ACCOUNT_ARCHIVE_RETENTION_DAYS || process.env.BACKUP_RETENTION_DAYS || 30);
+  const retentionDays = Number.isFinite(configured) ? Math.min(365, Math.max(7, Math.floor(configured))) : 30;
+  const cutoff = Date.now() - retentionDays * 86_400_000;
+  let continuationToken = "";
+  let deleted = 0;
+  do {
+    const args = [
+      "s3api", "list-objects-v2", "--bucket", BUCKET,
+      "--prefix", ACCOUNT_ARCHIVE_PREFIX, "--max-keys", "1000", "--output", "json"
+    ];
+    if (continuationToken) args.push("--continuation-token", continuationToken);
+    const parsed = JSON.parse(aws(args));
+    for (const object of parsed.Contents || []) {
+      if (typeof object.Key !== "string" || !object.Key.startsWith(ACCOUNT_ARCHIVE_PREFIX)) continue;
+      const modifiedAt = Date.parse(object.LastModified || "");
+      if (Number.isFinite(modifiedAt) && modifiedAt < cutoff) {
+        awsDelete(object.Key);
+        deleted++;
+      }
+    }
+    continuationToken = parsed.IsTruncated ? String(parsed.NextContinuationToken || "") : "";
+    if (parsed.IsTruncated && !continuationToken) fail("backup_archive_retention_pagination_invalid");
+  } while (continuationToken);
+  return { deleted, retentionDays };
+}
 async function markFailed(manifest, error, tempDir) {
   if (!manifest) return;
   try {
@@ -427,6 +454,13 @@ async function backup(tempDir, backupId, requestedBy, requestedAt) {
       retention.warning = safeError(retentionError);
       console.warn("Backup is complete, but expired-object cleanup failed", retention.warning);
     }
+    let archiveRetention = { deleted: 0, retentionDays: 30, warning: "" };
+    try {
+      archiveRetention = await pruneExpiredAccountArchives();
+    } catch (archiveRetentionError) {
+      archiveRetention.warning = safeError(archiveRetentionError);
+      console.warn("Backup is complete, but expired account archives could not be pruned", archiveRetention.warning);
+    }
     console.info("D1 backup completed", JSON.stringify({
       backupId,
       plaintextBytes: encrypted.plaintextBytes,
@@ -434,7 +468,10 @@ async function backup(tempDir, backupId, requestedBy, requestedAt) {
       partCount: encrypted.parts.length,
       verification: "passed",
       retentionDeleted: retention.deleted,
-      retentionWarning: retention.warning || null
+      retentionWarning: retention.warning || null,
+      accountArchivesDeleted: archiveRetention.deleted,
+      accountArchiveRetentionDays: archiveRetention.retentionDays,
+      accountArchiveRetentionWarning: archiveRetention.warning || null
     }));
   } catch (error) {
     await markFailed(manifest, error, tempDir);
