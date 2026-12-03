@@ -2583,12 +2583,11 @@ body #goDirectory{padding:11px 18px}
   .admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card):hover{box-shadow:none}
 }
 
-/* Journey stage tail (2026-12-03). #join inherits padding:65px 28px from the
-   generic .section rule, so after the "next step" buttons there was a 65px band
-   of empty page before the account card — measured on production: actions ended
-   at y 1204 and the account card started at y 1273. The account block already
-   carries its own top margin, so the stage only needs its top padding. Public
-   form fields keep the 9px control radius used everywhere else; they were 6px,
-   which read as a wrong corner next to the 12px panel. */
-#appStage>.section#join{padding-bottom:0}
+/* Journey stage tail (2026-12-03). #join inherited padding:65px 28px from the
+   generic .section rule, leaving a 65px band of empty page below the next-step
+   buttons. Page three uses #groups{padding-bottom:22px}, and that is the step
+   the design wants, so the other two stages take the same 22px instead of a
+   unique value. Public form fields keep the 9px control radius used everywhere
+   else; they were 6px, which read as a wrong corner next to the 12px panel. */
+#appStage>.section#join{padding-bottom:22px}
 .section input,.section select,.section textarea{border-radius:9px}
