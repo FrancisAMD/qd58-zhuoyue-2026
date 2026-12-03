@@ -8,10 +8,15 @@ assert.match(app, /deletion_ledger_unavailable/);
 assert.match(app, /账号删除安全台账 R2 写入或读取失败/);
 assert.match(app, /deletion_ledger_binding_missing/);
 assert.match(app, /account_delete_failed/);
+assert.match(app, /account_archive_key_invalid/);
+assert.match(app, /account_archive_schema_unavailable/);
 assert.ok(wrangler.includes(`binding = "DELETE_LEDGER"
 bucket_name = "qd58-account-deletion-ledger"`));
 assert.ok(worker.includes('deletionStage="verify_sms_code"')&&worker.includes('deletionStage="archive_and_purge"'),"self-service deletion must verify SMS before entering the shared archive-and-purge service");
 assert.match(worker, /internalFailure\?500/);
+assert.match(worker, /parseBackupMasterKey\(env\.BACKUP_MASTER_KEY_V1\)/);
+assert.match(worker, /deletionLedgerConfigured:!!env\.DELETE_LEDGER/);
+assert.match(worker, /account_archive_schema_unavailable/);
 assert.match(worker, /Account deletion failed/);
 const adminRouteStart=worker.indexOf("const adminPersonDeleteMatch");
 const adminRoute=worker.slice(adminRouteStart,adminRouteStart+2400);
