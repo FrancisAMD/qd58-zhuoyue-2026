@@ -366,7 +366,7 @@ try {
   assert([...state.rateLimits.keys()].every(key => !key.includes(PHONE) && !key.includes("198.51.100.20")), "rate-limit rows must not contain raw phone or IP identifiers");
 
   const wrongCode = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "000000"
+    password: PASSWORD, code: "000000"
   }), env);
   assert.equal(wrongCode.status, 400);
   assert.equal((await wrongCode.json()).error, "invalid_code");
@@ -374,7 +374,7 @@ try {
   assert.equal(state.active, true);
 
   const deleted = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), env);
   assert.equal(deleted.status, 200);
   assert.deepEqual(await deleted.json(), { ok: true, deleted: true, archived: true });
@@ -429,7 +429,7 @@ try {
   const wrongPasswordDb = makeDb({ hash });
   const checksBeforePassword = providerCalls.filter(call => call.action === "CheckSmsVerifyCode").length;
   const wrongPassword = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: "incorrect-password", code: "246810"
+    password: "incorrect-password", code: "246810"
   }), envFor(wrongPasswordDb.db));
   assert.equal(wrongPassword.status, 401);
   assert.equal((await wrongPassword.json()).error, "current_password_invalid");
@@ -438,7 +438,7 @@ try {
 
   const leaderDb = makeDb({ hash, otherMembers: 2 });
   const leaderBlocked = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), envFor(leaderDb.db));
   assert.equal(leaderBlocked.status, 409);
   assert.equal((await leaderBlocked.json()).error, "leader_transfer_required");
@@ -455,7 +455,7 @@ try {
   }), conflictEnv);
   assert.equal(conflictCode.status, 200);
   const conflict = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), conflictEnv);
   assert.equal(conflict.status, 409);
   assert.equal((await conflict.json()).error, "account_delete_conflict");
@@ -490,7 +490,7 @@ try {
   }), conflictEnv);
   assert.equal(retryCode.status,200);
   const retryDelete = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), conflictEnv);
   assert.equal(retryDelete.status,200,"a retry after the failed transaction should complete");
   assert.equal(conflictDb.state.audit?.id,conflictIntent.eventId,
@@ -505,7 +505,7 @@ try {
   }), ledgerFailureEnv);
   assert.equal(ledgerFailureCode.status,200);
   const ledgerFailure = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), ledgerFailureEnv);
   assert.equal(ledgerFailure.status,503);
   assert.equal((await ledgerFailure.json()).error,"deletion_ledger_unavailable");
@@ -519,14 +519,14 @@ try {
   }), archiveFailureEnv);
   assert.equal(archiveFailureCode.status,200);
   const archiveFailure = await worker.fetch(request("/api/account/delete", {
-    confirmText: "DELETE", password: PASSWORD, code: "246810"
+    password: PASSWORD, code: "246810"
   }), archiveFailureEnv);
   assert.equal(archiveFailure.status,503);
   assert.equal((await archiveFailure.json()).error,"account_archive_storage_unavailable");
   assert.equal(archiveFailureDb.state.batchCount,0,"D1 purge must not start if encrypted archive storage fails");
   assert.equal(archiveFailureDb.state.active,true);
 
-  console.log("Account lifecycle tests: PASS (session binding, Turnstile, mocked PNVS send/check, password gate, leadership guard, anonymization, session revocation and atomic conflict handling).");
+  console.log("Account lifecycle tests: PASS (session binding, Turnstile, mocked PNVS send/check, password gate, leadership guard, encrypted archive, physical purge, Session revocation and atomic conflict handling).");
 } finally {
   globalThis.fetch = originalFetch;
 }
