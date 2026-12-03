@@ -933,6 +933,13 @@ async function route(request, env) {
       deletionStage="verify_password";
       const account=await env.DB.prepare("SELECT password_hash,auth_version FROM users WHERE id=? AND deleted_at=''").bind(user.id).first();
       if(!account || !(await verifyPassword(password,account.password_hash))) return response({error:"current_password_invalid"},401,origin,env);
+      deletionStage="check_team_leadership";
+      const leadership=await env.DB.prepare(`SELECT t.id,
+        (SELECT COUNT(*) FROM users member WHERE member.university_id=t.university_id AND member.deleted_at='' AND member.id<>?) AS other_members
+        FROM teams t WHERE t.leader_user_id=? LIMIT 1`).bind(user.id,user.id).first();
+      if(leadership && Number(leadership.other_members||0)>0) {
+        return response({error:"leader_transfer_required"},409,origin,env);
+      }
       deletionStage="verify_sms_code";
       await verifyCode(user.phone,d.code,"account_delete",env);
       deletionStage="archive_and_purge";
