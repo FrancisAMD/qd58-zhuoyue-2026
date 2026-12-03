@@ -184,6 +184,7 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
           }
           if (sql.startsWith("UPDATE users SET phone='deleted:'||id")) {
             state.scrubSql = sql;
+            if (!sql.includes("class_name=NULL")) throw new Error("account_deletion_requires_full_anonymization");
             if (!state.active || state.forceDeleteConflict) return { meta: { changes: 0 } };
             state.active = false;
             state.tombstone = true;
@@ -339,6 +340,7 @@ try {
   assert.equal(state.active, false);
   assert.equal(state.tombstone, true);
   assert.equal(state.profileFieldsCleared, true);
+  assert.ok(state.scrubSql.includes("class_name=NULL"), "account deletion must use SQL NULL for class_name to satisfy migration 0008");
   assert.equal(state.confirmationsDeleted, true,"account anonymization must remove historical group-chat confirmation rows");
 for (const field of [
   "gender='undisclosed'", "greeting=''", "major_group=''", "major_discipline_code=''",
