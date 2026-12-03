@@ -242,7 +242,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261203-mobile-edge-alignment-v1")&&html.includes("university-logo-wall.js?v=20261129-step-one-standalone-v7")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261203-mobile-edge-alignment-v2")&&html.includes("university-logo-wall.js?v=20261129-step-one-standalone-v7")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
