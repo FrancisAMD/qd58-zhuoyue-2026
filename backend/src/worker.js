@@ -951,13 +951,13 @@ async function route(request, env) {
       return response({ok:true,deleted:true,archived:true},200,origin,env,{"set-cookie":cookie("",0)});
     } catch(e) {
       const known=String(e.error||e.message||"account_delete_failed");
-      const conflict=["account_delete_conflict","leader_transfer_required",
+      const conflict=["account_delete_conflict","leader_transfer_required","account_archive_conflict",
         "account_deletion_requires_team_transfer","account_deletion_requires_no_pending_transfer"].find(code=>known.includes(code));
       const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":
         conflict==="account_deletion_requires_no_pending_transfer"?"account_delete_conflict":conflict||known;
       const expectedClientErrors=new Set([
         "invalid_code","current_password_invalid","account_delete_confirm_required",
-        "leader_transfer_required","account_delete_conflict"
+        "leader_transfer_required","account_delete_conflict","account_archive_conflict"
       ]);
       const unavailable=new Set([
         "account_archive_storage_unavailable","account_archive_corrupt",
@@ -1907,7 +1907,7 @@ if(path==="/api/teams/transfer" && method==="POST") {
       if(reason==="leader_transfer_required"||reason.includes("leader_must_transfer_team_first")) {
         return response({error:"team_leader_transfer_required"},409,origin,env);
       }
-      if(reason==="account_delete_conflict") return response({error:"admin_delete_conflict"},409,origin,env);
+      if(reason==="account_delete_conflict"||reason==="account_archive_conflict") return response({error:"admin_delete_conflict"},409,origin,env);
       const status=error.status||
         (reason==="account_archive_too_large"?413:
          ["account_archive_storage_unavailable","account_archive_corrupt","account_archive_authentication_failed",
