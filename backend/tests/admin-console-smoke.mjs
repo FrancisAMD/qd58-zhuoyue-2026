@@ -36,7 +36,7 @@ assert.match(js,/密码已被登录接口接受，但随后读取管理员会话
 assert.match(js,/已登录；部分面板加载失败/);
 assert.doesNotMatch(js,/DEMO_DATA|renderDemo|openDemo|dashboardDemo/,"admin JavaScript must not contain fictional demo datasets or renderers");
 assert.doesNotMatch(css,/\.admin-demo|\.demo-warning|\.demo-tabs/,"admin stylesheet must not retain the demo UI");
-assert.match(html,/style\.css\?v=20261203-mobile-edge-alignment-v1/,"admin must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261203-mobile-edge-alignment-v2/,"admin must load the latest shared stylesheet");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"admin must load the shared button design system");
 assert.match(html,/button-feedback\.js\?v=20261129-static-journey-buttons-v1/,"admin must load shared asynchronous button feedback");
 const formControls = readFileSync(new URL("form-controls.css",root),"utf8");
@@ -156,7 +156,7 @@ assert.doesNotMatch(js,/58ER · MEMBER/,"roster cards must not show the decorati
 assert.match(js,/class="admin-person-grade admin-person-info-box"><small>当前年级/,"roster card grade must have its own labeled block");
 assert.match(js,/class="admin-person-high-school admin-person-info-box"><small>高中/,"roster card high school must have its own labeled block");
 assert.match(css,/#peoplePanel \.admin-person-info-row\{\s*display:grid!important;\s*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)!important;/,"high school and grade blocks should appear side by side");
-assert.match(html,/style\.css\?v=20261203-mobile-edge-alignment-v1/,"admin must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261203-mobile-edge-alignment-v2/,"admin must load the latest shared stylesheet");
 assert.match(html,/admin\.js\?v=20261203-local-time-display-v1/,"admin must load the current admin script");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"admin must load the shared UTC to local time formatter");
 assert.ok(js.includes("formatLocalTime(item.createdAt") && js.includes("formatLocalTime(item.lastLoginAt"),"admin timestamps must render in Beijing time, not raw UTC");

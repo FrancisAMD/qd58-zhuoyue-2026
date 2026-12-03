@@ -766,18 +766,18 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   .directory-stage{padding-top:50px}
 }
 
-/* Mobile edge alignment (2026-12-03). Measured at 390px on production, the page
-   boxes used four different horizontal insets: the account card 16px, the
-   profile step cards 18px, the FAQ board 16px and the logo wall 18px on the
-   left but 33px on the right (auto margins inside a full-width slot). One
-   shared inset now drives all of them, so the left and right edges line up
-   from the first card to the footer. */
+/* Mobile edge alignment (2026-12-03, corrected). Measured at 390px while signed
+   in: every stage card (profile steps, directory, group chat, donations, the
+   account block) already renders at left 16 / right 31, because its container
+   carries the inset. The emblem wall, however, is moved by app.js into
+   #profileUniversityLogoWallSlot, which is already inset, and then its own side
+   margins were added on top — pushing it to left 34 and only 308px wide. The
+   wall now fills whatever slot holds it and never adds side margins; only the
+   homepage slot, which spans the full width, supplies the 16px inset itself. */
 @media(max-width:760px){
-  :root{--page-inset:18px}
-  .journey-steps{width:auto;margin:18px var(--page-inset) 0}
-  #homeUniversityLogoWallSlot>.university-logo-wall{width:auto;margin:18px var(--page-inset)}
-  main .home-faq{width:auto;margin:18px var(--page-inset)}
-  .account-bottom{width:auto;padding:0;margin:18px var(--page-inset) 28px}
+  .university-logo-wall{width:100%;margin:18px 0}
+  #homeUniversityLogoWallSlot{padding:0 16px}
+  main .home-faq{width:auto;margin:18px 16px}
 }
 
 /* Site footer: two-line identity at left, two actions at right. */
