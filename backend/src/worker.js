@@ -1,6 +1,6 @@
 import { buildXlsxWorkbook } from "./xlsx.js";
 import { backupManifestKey, getBackupMasterKey, verifyBackupManifest } from "./d1-backup-crypto.js";
-import { recordDeletionIntent } from "./account-deletion-ledger.js";
+import { archiveAndPurgeAccount } from "./account-deletion-service.js";
 import {
   stageCatalogImport,
   finalizeCatalogImport,
@@ -933,70 +933,43 @@ async function route(request, env) {
       deletionStage="verify_password";
       const account=await env.DB.prepare("SELECT password_hash,auth_version FROM users WHERE id=? AND deleted_at=''").bind(user.id).first();
       if(!account || !(await verifyPassword(password,account.password_hash))) return response({error:"current_password_invalid"},401,origin,env);
-      deletionStage="check_team_leadership";
-      const leadership=await env.DB.prepare(`SELECT t.id,
-        (SELECT COUNT(*) FROM users member WHERE member.university_id=t.university_id AND member.deleted_at='' AND member.id<>?) AS other_members
-        FROM teams t WHERE t.leader_user_id=? LIMIT 1`).bind(user.id,user.id).first();
-      if(leadership && Number(leadership.other_members||0)>0) return response({error:"leader_transfer_required"},409,origin,env);
       deletionStage="verify_sms_code";
       await verifyCode(user.phone,d.code,"account_delete",env);
-      const timestamp=new Date().toISOString();
-      deletionStage="write_deletion_ledger";
-      const deletionIntent=await recordDeletionIntent(env.DELETE_LEDGER,user.id,timestamp,randomHex(16));
-      deletionStage="derive_rate_limit_keys";
-      const phoneRateLimitKeys=await Promise.all([
-        rateLimitKey(env,"sms:cooldown",user.phone),
-        rateLimitKey(env,"sms:phone",user.phone),
-        rateLimitKey(env,"login:phone",user.phone)
-      ]);
-      const statements=[
-        env.DB.prepare("UPDATE leader_transfers SET status='expired',responded_at=? WHERE status='pending' AND (from_user_id=? OR to_user_id=?)").bind(timestamp,user.id,user.id),
-        env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id),
-        env.DB.prepare("DELETE FROM otp_challenges WHERE phone=?").bind(user.phone),
-        env.DB.prepare("DELETE FROM rate_limits WHERE bucket_key IN (?,?,?,?,?,?)").bind(...phoneRateLimitKeys,"sms:cooldown:"+user.phone,"sms:phone:"+user.phone,"login:phone:"+user.phone),
-        env.DB.prepare("UPDATE teams SET leader_user_id=NULL WHERE leader_user_id=? AND id=? AND NOT EXISTS (SELECT 1 FROM users member WHERE member.university_id=teams.university_id AND member.deleted_at='' AND member.id<>?)").bind(user.id,leadership?.id||"",user.id),
-        env.DB.prepare(`UPDATE users SET phone='deleted:'||id,password_hash=NULL,name=NULL,high_school=NULL,class_name=NULL,
-          university_id=NULL,grade=NULL,province=NULL,city=NULL,bio=NULL,greeting='',gender='undisclosed',major_group='',
-          major_discipline_code='',admission_category_id='',admission_type_id='',campus_id='',campus_name='',
-          campus_tag='',secondary_phone='',wechat_id='',profile_review_status='rejected',overseas_university_name='',
-          profile_review_submitted_at='',profile_reviewed_at='',phone_visible_to_team=0,
-          consent_at='',consent_given=0,consent_version='',account_consent_at='',account_consent_version='',
-          deleted_at=?,updated_at=? WHERE id=? AND deleted_at='' AND password_hash=? AND auth_version=?
-          AND NOT EXISTS(SELECT 1 FROM teams WHERE leader_user_id=users.id)
-          AND NOT EXISTS(SELECT 1 FROM leader_transfers WHERE status='pending' AND (from_user_id=users.id OR to_user_id=users.id))`).bind(timestamp,timestamp,user.id,account.password_hash,Number(account.auth_version)),
-        env.DB.prepare("INSERT INTO audit_logs(id,actor_type,actor_id,action,target_type,target_id,metadata_json) VALUES(?,'system',NULL,'account.deleted','user',?,?)")
-          .bind(deletionIntent.record.eventId,user.id,JSON.stringify({method:"password_and_sms_anonymization"})),
-        env.DB.prepare("DELETE FROM group_chat_confirmations WHERE user_id=?").bind(user.id)
-      ];
-      deletionStage="d1_anonymization_batch";
-      const results=await env.DB.batch(statements);
-      if((results[5]?.meta?.changes||0)!==1) return response({error:"account_delete_conflict"},409,origin,env);
-      return response({ok:true,anonymized:true},200,origin,env,{"set-cookie":cookie("",0)});
+      deletionStage="archive_and_purge";
+      await archiveAndPurgeAccount(env,{
+        userId:user.id,requestedAt:new Date().toISOString(),eventId:randomHex(16),
+        actorType:"system",reason:"self_service_account_deletion",
+        method:"password_and_sms_verification"
+      });
+      return response({ok:true,deleted:true,archived:true},200,origin,env,{"set-cookie":cookie("",0)});
     } catch(e) {
       const known=String(e.error||e.message||"account_delete_failed");
-      const conflict=["account_delete_conflict","account_deletion_requires_team_transfer","account_deletion_requires_no_pending_transfer"].find(code=>known.includes(code));
-      const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":conflict?"account_delete_conflict":known;
+      const conflict=["account_delete_conflict","leader_transfer_required",
+        "account_deletion_requires_team_transfer","account_deletion_requires_no_pending_transfer"].find(code=>known.includes(code));
+      const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":
+        conflict==="account_deletion_requires_no_pending_transfer"?"account_delete_conflict":conflict||known;
       const expectedClientErrors=new Set([
         "invalid_code","current_password_invalid","account_delete_confirm_required",
         "leader_transfer_required","account_delete_conflict"
       ]);
-      const ledgerErrors=new Set([
-        "deletion_ledger_binding_missing","deletion_ledger_unavailable",
-        "deletion_ledger_corrupt","deletion_ledger_conflict"
-      ]);
-      const internalFailure=!expectedClientErrors.has(error)&&!ledgerErrors.has(error)&&!e.status;
+      const internalFailure=!expectedClientErrors.has(error)&&!e.status;
       if(internalFailure){
         console.error("Account deletion failed",{
-          stage:deletionStage,
-          rayId:request.headers.get("cf-ray")||"",
+          stage:deletionStage,rayId:request.headers.get("cf-ray")||"",
           errorName:String(e?.name||"Error").slice(0,80),
           errorMessage:String(e?.message||"unknown").slice(0,300)
         });
       }
+      const unavailable=new Set([
+        "account_archive_storage_unavailable","account_archive_corrupt",
+        "account_archive_authentication_failed","account_archive_integrity_failed",
+        "deletion_ledger_unavailable","deletion_ledger_binding_missing","deletion_ledger_corrupt"
+      ]);
       const status=e.status||
-        (error==="deletion_ledger_unavailable"||error==="deletion_ledger_binding_missing"||error==="deletion_ledger_corrupt"?503:
-         error==="deletion_ledger_conflict"||conflict?409:
-         internalFailure?500:400);
+        (unavailable.has(error)?503:
+         error==="account_archive_too_large"?413:
+         error==="deletion_ledger_conflict"?409:
+         conflict?409:internalFailure?500:400);
       return response({error:internalFailure?"account_delete_failed":error},status,origin,env);
     }
   }
@@ -1907,66 +1880,36 @@ if(path==="/api/teams/transfer" && method==="POST") {
     }
     return response({counts:{total:Number(counts?.total||0),completed:Number(counts?.completed||0),consented:Number(counts?.consented||0)},teamCount:Number(teamCount?.total||0),teams},200,origin,env);
   }
-  const adminPersonDeleteMatch = path.match(/^\/api\/admin\/people\/([a-f0-9]{32})$/);
+  const adminPersonDeleteMatch = path.match(/^\\/api\\/admin\\/people\\/([a-f0-9]{32})$/);
   if (adminPersonDeleteMatch && method === "DELETE") {
     const admin = await currentAdmin(request,env);
     if (!admin) return response({error:"unauthorized"},401,origin,env);
     if (!hasAdminPermission(admin,"people:delete")) return response({error:"forbidden"},403,origin,env);
-    const targetUserId = adminPersonDeleteMatch[1];
+    const targetUserId=adminPersonDeleteMatch[1];
     try {
-      const target = await env.DB.prepare("SELECT id,phone,university_id,name FROM users WHERE id=? AND deleted_at=''")
-        .bind(targetUserId).first();
-      if (!target) return response({error:"person_not_found"},404,origin,env);
-      const leadership = await env.DB.prepare(`SELECT t.id,
-        (SELECT COUNT(*) FROM users member
-          WHERE member.university_id=t.university_id AND member.deleted_at='' AND member.id<>?) AS otherMembers
-        FROM teams t WHERE t.leader_user_id=? LIMIT 1`)
-        .bind(targetUserId,targetUserId).first();
-      if (leadership && Number(leadership.otherMembers||0)>0) {
-        return response({error:"team_leader_transfer_required"},409,origin,env);
-      }
-      const timestamp = new Date().toISOString();
-      const auditId = randomHex(16);
-      const statements = [
-        env.DB.prepare("UPDATE leader_transfers SET status='expired',responded_at=? WHERE status='pending' AND (from_user_id=? OR to_user_id=?)")
-          .bind(timestamp,targetUserId,targetUserId),
-        env.DB.prepare(`UPDATE teams SET leader_user_id=NULL
-          WHERE leader_user_id=?
-            AND NOT EXISTS(SELECT 1 FROM users member
-              WHERE member.university_id=teams.university_id AND member.deleted_at='' AND member.id<>?)`)
-          .bind(targetUserId,targetUserId),
-        env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(targetUserId),
-        env.DB.prepare("DELETE FROM otp_challenges WHERE phone=?").bind(target.phone),
-        env.DB.prepare(`UPDATE users SET
-          phone='deleted:'||id,password_hash=NULL,name=NULL,high_school=NULL,class_name=NULL,
-          university_id=NULL,grade=NULL,province=NULL,city=NULL,bio=NULL,greeting='',
-          gender='undisclosed',major_group='',major_discipline_code='',admission_category_id='',
-          admission_type_id='',campus_id='',campus_name='',campus_tag='',secondary_phone='',wechat_id='',
-          profile_review_status='rejected',overseas_university_name='',profile_review_submitted_at='',
-          profile_reviewed_at='',phone_visible_to_team=0,consent_at='',consent_given=0,
-          consent_version='',account_consent_at='',account_consent_version='',
-          auth_version=auth_version+1,deleted_at=?,updated_at=?
-          WHERE id=? AND deleted_at=''`)
-          .bind(timestamp,timestamp,targetUserId),
-        env.DB.prepare("INSERT INTO audit_logs(id,actor_type,actor_id,action,target_type,target_id,metadata_json) VALUES(?,'admin',?,'admin.user.deleted','user',?,?)")
-          .bind(auditId,admin.id,targetUserId,JSON.stringify({
-            reason:"admin_roster_cleanup",
-            transferHistoryPreserved:true,
-            previousUniversityId:target.university_id||null
-          })),
-        env.DB.prepare("DELETE FROM group_chat_confirmations WHERE user_id=?").bind(targetUserId)
-      ];
-      const results = await env.DB.batch(statements);
-      if (!results?.[4]?.meta || Number(results[4].meta.changes||0)!==1) {
-        return response({error:"admin_delete_conflict"},409,origin,env);
-      }
-      return response({ok:true,deleted:true,transferHistoryPreserved:true},200,origin,env);
+      await archiveAndPurgeAccount(env,{
+        userId:targetUserId,requestedAt:new Date().toISOString(),eventId:randomHex(16),
+        actorType:"admin",actorId:admin.id,reason:"admin_roster_cleanup",
+        method:"administrator_account_deletion"
+      });
+      return response({ok:true,deleted:true,archived:true,transferHistoryArchived:true},200,origin,env);
     } catch(error) {
       const reason=String(error?.message||"");
-      if(reason.includes("leader_must_transfer_team_first")) return response({error:"team_leader_transfer_required"},409,origin,env);
-      if(reason.includes("account_deletion_requires_no_pending_transfer")) return response({error:"admin_delete_conflict"},409,origin,env);
-      console.error("Admin roster deletion failed",reason||"unknown");
-      return response({error:"admin_person_delete_failed"},500,origin,env);
+      if(reason==="person_not_found") return response({error:"person_not_found"},404,origin,env);
+      if(reason==="leader_transfer_required"||reason.includes("leader_must_transfer_team_first")) {
+        return response({error:"team_leader_transfer_required"},409,origin,env);
+      }
+      if(reason==="account_delete_conflict") return response({error:"admin_delete_conflict"},409,origin,env);
+      const status=error.status||
+        (reason==="account_archive_too_large"?413:
+         ["account_archive_storage_unavailable","account_archive_corrupt","account_archive_authentication_failed",
+          "account_archive_integrity_failed","deletion_ledger_unavailable","deletion_ledger_binding_missing"].includes(reason)?503:500);
+      console.error("Admin account archive-and-purge failed",{
+        stage:"shared_archive_and_purge",rayId:request.headers.get("cf-ray")||"",
+        errorName:String(error?.name||"Error").slice(0,80),
+        errorMessage:reason.slice(0,300)
+      });
+      return response({error:"admin_person_delete_failed"},status,origin,env);
     }
   }
   if (path === "/api/admin/people" && method === "GET") {
