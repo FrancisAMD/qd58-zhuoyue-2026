@@ -55,7 +55,7 @@ flowchart TD
 | university-logo-wall.js、university-logo-wall.css | 首页 / 第一步的校徽长廊与预加载 |
 | admin.html、admin.js | 独立管理员后台 |
 | privacy.html | 面向用户的隐私说明 |
-| backend/src/ | Worker 入口、认证/API、备份加密、高校目录导入、XLSX 和账号删除台账 |
+| backend/src/ | Worker 入口、认证/API、备份加密、高校目录导入、XLSX、账号删除归档与物理清理服务 |
 | backend/migrations/ | 按编号递增的 D1 迁移；当前仓库包含 0001–0020 |
 | backend/tests/ | Worker、权限、认证、隐私、目录、备份等隔离测试 |
 | data/profile-sources/ | 登记页面使用的高校、专业门类和招生类型 JSON |
@@ -169,7 +169,7 @@ npx wrangler d1 migrations apply qd58-zhuoyue-db --remote --config backend/wrang
 
 - 每日 D1 加密备份由 [d1-backup.yml](.github/workflows/d1-backup.yml) 触发，计划时间为 18:05 UTC（日本时间次日 03:05）。
 - 备份写入私有 R2 Bucket，上传后会回读并验证密文与签名清单。
-- 技术保留期当前配置为 30 天；这不等同于已获组织方批准的个人信息保留政策。
+- D1 备份与加密账号归档默认保留 30 天；账号归档单独使用 `ACCOUNT_ARCHIVE_RETENTION_DAYS`（7–365 天）。这不等同于已获组织方批准的个人信息保留政策。
 - **生产恢复仍有删除隐私阻断项：** 用户 / 管理员删除现会将资料加密归档到 `account-archives/v1/` 并物理删除活动 D1 用户行；但旧 D1 快照可能重新带回删除前的数据。删除台账自动重放 / 对账与生产恢复演练尚未完成前，不得把较早备份直接恢复到生产。
 
 完整流程见 [docs/d1-backup-restore.md](docs/d1-backup-restore.md)。
