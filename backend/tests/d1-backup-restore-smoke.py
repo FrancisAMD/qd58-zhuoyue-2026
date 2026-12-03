@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix="qd58-backup-smoke-") as temporary:
     digest = hashlib.sha256(valid_path.read_bytes()).hexdigest()
     result = verifier.verify_sql_export(
         valid_path,
-        expected_migration="0014_university_catalog_import_staging.sql",
+        expected_migration="0020_account_archive_and_purge.sql",
         expected_sha256=digest,
     )
     assert result["ok"] is True
