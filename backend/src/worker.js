@@ -926,8 +926,6 @@ async function route(request, env) {
     let deletionStage="read_request";
     try {
       const d=await body(request);
-      deletionStage="validate_confirmation";
-      if(d.confirmText!=="DELETE") return response({error:"account_delete_confirm_required"},400,origin,env);
       const password=String(d.password||"");
       if(!password || password.length>128) return response({error:"current_password_invalid"},401,origin,env);
       deletionStage="verify_password";
@@ -956,7 +954,7 @@ async function route(request, env) {
       const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":
         conflict==="account_deletion_requires_no_pending_transfer"?"account_delete_conflict":conflict||known;
       const expectedClientErrors=new Set([
-        "invalid_code","current_password_invalid","account_delete_confirm_required",
+        "invalid_code","current_password_invalid",
         "leader_transfer_required","account_delete_conflict","account_archive_conflict"
       ]);
       const unavailable=new Set([
