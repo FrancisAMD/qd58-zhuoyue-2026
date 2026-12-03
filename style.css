@@ -1926,7 +1926,8 @@ body select option{
 #appStage>.section#groups{padding-bottom:22px!important}
 #appStage>#accountBottom{margin-top:4px!important}
 @media(max-width:760px){
-  #appStage>.section#groups{padding-bottom:18px!important}
+  #appStage>.section#groups,
+  #appStage>.section#join{padding-bottom:18px!important}
 }
 @media(max-width:760px){
   #appStage>.journey-steps,
