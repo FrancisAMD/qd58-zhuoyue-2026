@@ -153,7 +153,7 @@ New-Item -ItemType Directory -Force .private-backups
 $env:BACKUP_MASTER_KEY_V1 = Read-Host "输入离线保管的 BACKUP_MASTER_KEY_V1"
 node scripts/decrypt-d1-backup.mjs --manifest .private-backups/backup.manifest.json --input .private-backups/backup.qd58enc --output .private-backups/restore.sql
 Remove-Item Env:BACKUP_MASTER_KEY_V1
-python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migration 0019_donation_records.sql
+python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migration 0020_account_archive_and_purge.sql
 ```
 
 解密脚本会先校验清单 HMAC，再逐块验证 AES-GCM 标签、块长度和 SHA-256；遇到错误会删除未完成的明文输出。解密后的 SQL 仍属于高度敏感个人信息，需按受限临时文件管理。
@@ -177,7 +177,7 @@ npx wrangler d1 execute qd58-backup-restore-test --remote --file .private-backup
 - `PRAGMA integrity_check` 返回 `ok`。
 - `PRAGMA foreign_key_check` 不返回违规行。
 - D1 migrations 版本与导出时一致。
-- 用户（包括 tombstone）、高校、队伍、组长转让、管理员数量与导出数据一致。
+- 用户、account_deletion_guard、高校、队伍、组长转让、管理员数量与导出数据一致。
 - 使用合成账号测试登录、同校目录、组队/转让和后台权限。
 - 演练结束后按数据处理规范销毁测试数据库、明文 SQL 和临时副本。
 
