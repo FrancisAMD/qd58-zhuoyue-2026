@@ -53,13 +53,13 @@ export async function archiveAndPurgeAccount(env, {
 
   const [teams, transfers, confirmations, auditLogs] = await Promise.all([
     allRows(env.DB.prepare("SELECT * FROM teams WHERE leader_user_id=?").bind(userId)),
-    allRows(env.DB.prepare("SELECT * FROM leader_transfers WHERE from_user_id=? OR to_user_id=?").bind(userId,userId)),
-    allRows(env.DB.prepare("SELECT * FROM group_chat_confirmations WHERE user_id=?").bind(userId)),
+    allRows(env.DB.prepare("SELECT * FROM leader_transfers WHERE from_user_id=? OR to_user_id=? ORDER BY created_at,id").bind(userId,userId)),
+    allRows(env.DB.prepare("SELECT * FROM group_chat_confirmations WHERE user_id=? ORDER BY created_at,id").bind(userId)),
     allRows(env.DB.prepare(`SELECT * FROM audit_logs
       WHERE actor_id=? OR target_id=?
         OR instr(COALESCE(metadata_json,''),?)>0
         OR instr(COALESCE(metadata_json,''),?)>0
-      ORDER BY created_at LIMIT 5000`).bind(userId,userId,userId,String(account.phone || "")))
+      ORDER BY created_at,id LIMIT 5000`).bind(userId,userId,userId,String(account.phone || "")))
   ]);
   const auditCount = await env.DB.prepare(`SELECT COUNT(*) AS total FROM audit_logs
     WHERE actor_id=? OR target_id=?
