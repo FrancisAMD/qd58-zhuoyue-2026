@@ -923,20 +923,27 @@ async function route(request, env) {
   if(path==="/api/account/delete" && method==="POST") {
     const user=await currentUser(request,env);
     if(!user) return response({error:"unauthorized"},401,origin,env);
+    let deletionStage="read_request";
     try {
       const d=await body(request);
+      deletionStage="validate_confirmation";
       if(d.confirmText!=="DELETE") return response({error:"account_delete_confirm_required"},400,origin,env);
       const password=String(d.password||"");
       if(!password || password.length>128) return response({error:"current_password_invalid"},401,origin,env);
+      deletionStage="verify_password";
       const account=await env.DB.prepare("SELECT password_hash,auth_version FROM users WHERE id=? AND deleted_at=''").bind(user.id).first();
       if(!account || !(await verifyPassword(password,account.password_hash))) return response({error:"current_password_invalid"},401,origin,env);
+      deletionStage="check_team_leadership";
       const leadership=await env.DB.prepare(`SELECT t.id,
         (SELECT COUNT(*) FROM users member WHERE member.university_id=t.university_id AND member.deleted_at='' AND member.id<>?) AS other_members
         FROM teams t WHERE t.leader_user_id=? LIMIT 1`).bind(user.id,user.id).first();
       if(leadership && Number(leadership.other_members||0)>0) return response({error:"leader_transfer_required"},409,origin,env);
+      deletionStage="verify_sms_code";
       await verifyCode(user.phone,d.code,"account_delete",env);
       const timestamp=new Date().toISOString();
+      deletionStage="write_deletion_ledger";
       const deletionIntent=await recordDeletionIntent(env.DELETE_LEDGER,user.id,timestamp,randomHex(16));
+      deletionStage="derive_rate_limit_keys";
       const phoneRateLimitKeys=await Promise.all([
         rateLimitKey(env,"sms:cooldown",user.phone),
         rateLimitKey(env,"sms:phone",user.phone),
@@ -961,6 +968,7 @@ async function route(request, env) {
           .bind(deletionIntent.record.eventId,user.id,JSON.stringify({method:"password_and_sms_anonymization"})),
         env.DB.prepare("DELETE FROM group_chat_confirmations WHERE user_id=?").bind(user.id)
       ];
+      deletionStage="d1_anonymization_batch";
       const results=await env.DB.batch(statements);
       if((results[5]?.meta?.changes||0)!==1) return response({error:"account_delete_conflict"},409,origin,env);
       return response({ok:true,anonymized:true},200,origin,env,{"set-cookie":cookie("",0)});
@@ -968,8 +976,28 @@ async function route(request, env) {
       const known=String(e.error||e.message||"account_delete_failed");
       const conflict=["account_delete_conflict","account_deletion_requires_team_transfer","account_deletion_requires_no_pending_transfer"].find(code=>known.includes(code));
       const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":conflict?"account_delete_conflict":known;
-      const status=e.status||(error==="deletion_ledger_unavailable"?503:conflict?409:400);
-      return response({error},status,origin,env);
+      const expectedClientErrors=new Set([
+        "invalid_code","current_password_invalid","account_delete_confirm_required",
+        "leader_transfer_required","account_delete_conflict"
+      ]);
+      const ledgerErrors=new Set([
+        "deletion_ledger_binding_missing","deletion_ledger_unavailable",
+        "deletion_ledger_corrupt","deletion_ledger_conflict"
+      ]);
+      const internalFailure=!expectedClientErrors.has(error)&&!ledgerErrors.has(error)&&!e.status;
+      if(internalFailure){
+        console.error("Account deletion failed",{
+          stage:deletionStage,
+          rayId:request.headers.get("cf-ray")||"",
+          errorName:String(e?.name||"Error").slice(0,80),
+          errorMessage:String(e?.message||"unknown").slice(0,300)
+        });
+      }
+      const status=e.status||
+        (error==="deletion_ledger_unavailable"||error==="deletion_ledger_binding_missing"||error==="deletion_ledger_corrupt"?503:
+         error==="deletion_ledger_conflict"||conflict?409:
+         internalFailure?500:400);
+      return response({error:internalFailure?"account_delete_failed":error},status,origin,env);
     }
   }
   if(path==="/api/auth/logout" && method==="POST") {
