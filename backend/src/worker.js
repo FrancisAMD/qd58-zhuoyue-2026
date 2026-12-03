@@ -20,6 +20,7 @@ const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
 const OTP_SECONDS = 300;
 const COOLDOWN_SECONDS = 60;
+const SMS_PHONE_DAILY_LIMIT = 20;
 const ALI_HOST = "dypnsapi.aliyuncs.com";
 const ALI_VERSION = "2017-05-25";
 const PRIVACY_NOTICE_VERSION = "2026-11-27-v5";
@@ -490,7 +491,7 @@ async function sendCode(phone, purpose, token, request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const limits = await Promise.all([
     { keyScope: "sms:cooldown", identity: phone, limit: 1, window: Number(env.OTP_SEND_COOLDOWN_SECONDS || COOLDOWN_SECONDS), scope: "cooldown" },
-    { keyScope: "sms:phone", identity: phone, limit: 5, window: 86400, scope: "phone_daily" },
+    { keyScope: "sms:phone", identity: phone, limit: Number(env.SMS_PHONE_DAILY_LIMIT || SMS_PHONE_DAILY_LIMIT), window: 86400, scope: "phone_daily" },
     { keyScope: "sms:ip", identity: ip, limit: 20, window: 3600, scope: "ip_hourly" }
   ].map(async item => ({ ...item, key: await rateLimitKey(env, item.keyScope, item.identity) })));
   for (const item of limits) {
@@ -680,7 +681,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"account-delete-fix-20261203",
+    ok:true,service:"zhuoyue-2026-api",build:"sms-daily-limit-20261203",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -811,6 +812,7 @@ async function route(request, env) {
       const payload={error:e.error||e.message||"request_failed"};
       if(e.refreshTurnstile) payload.refreshTurnstile=true;
       if(Number.isFinite(e.retryAfter)) payload.retryAfter=e.retryAfter;
+      if(e.limitScope) payload.details={limitScope:e.limitScope};
       return response(payload,e.status||400,origin,env);
     }
   }
@@ -820,6 +822,7 @@ async function route(request, env) {
       const payload={error:e.error||e.message||"request_failed"};
       if(e.refreshTurnstile) payload.refreshTurnstile=true;
       if(Number.isFinite(e.retryAfter)) payload.retryAfter=e.retryAfter;
+      if(e.limitScope) payload.details={limitScope:e.limitScope};
       return response(payload,e.status||400,origin,env);
     }
   }
@@ -833,6 +836,7 @@ async function route(request, env) {
       const payload={error:e.error||e.message||"request_failed"};
       if(e.refreshTurnstile) payload.refreshTurnstile=true;
       if(Number.isFinite(e.retryAfter)) payload.retryAfter=e.retryAfter;
+      if(e.limitScope) payload.details={limitScope:e.limitScope};
       return response(payload,e.status||400,origin,env);
     }
   }

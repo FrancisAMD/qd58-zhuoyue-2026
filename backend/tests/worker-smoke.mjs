@@ -9,7 +9,7 @@ const derivedOtherSalt=await derivePassword("worker-smoke-password",new Uint8Arr
 if(derived.length!==32 || derived.some((v,i)=>v!==derivedAgain[i]) || derived.every((v,i)=>v===derivedOtherSalt[i])) throw new Error("PBKDF2 100000 smoke test failed");
 const ok=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),env);
 const health=await ok.json();
-if(ok.status!==200 || !health.ok || health.build!=="account-delete-fix-20261203" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
+if(ok.status!==200 || !health.ok || health.build!=="sms-daily-limit-20261203" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
 if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.deletionLedgerConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
 const configuredHealth=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),{
   APP_ORIGIN:"https://58er.eon21.space",
@@ -111,6 +111,34 @@ const limited=await worker.fetch(new Request("https://api.58er.eon21.space/api/a
 const limitedBody=await limited.json();
 
 if(limited.status!==429 || limitedBody.error!=="rate_limited" || limitedBody.refreshTurnstile===true || !(limitedBody.retryAfter>0)) throw new Error("SMS cooldown must not consume Turnstile token");
+
+// The per-phone daily SMS budget comes from SMS_PHONE_DAILY_LIMIT, so an operator can
+// raise it without a code change. A bucket at (limit - 1) still sends (it reaches the
+// provider readiness check), while a bucket at the limit is rejected as phone_daily.
+const dailyPhone="13812345679";
+const dailyKey=await createRateLimitKey(RATE_LIMIT_TEST_SECRET,"sms:phone",dailyPhone);
+const dailyDb=hitCount=>({
+  prepare(sql){
+    return {bind(...args){
+      return {
+        first:async()=>sql.startsWith("SELECT window_started_at,hit_count FROM rate_limits") && args[0]===dailyKey
+          ? {window_started_at:nowSeconds-60,hit_count:hitCount} : null,
+        run:async()=>({meta:{changes:1}})
+      };
+    }};
+  }
+});
+const dailyRequest=()=>new Request("https://api.58er.eon21.space/api/auth/register/request-code",{
+  method:"POST",
+  headers:{"content-type":"application/json",origin:"https://58er.eon21.space"},
+  body:JSON.stringify({phone:dailyPhone,turnstileToken:"unused-test-token",accountConsent:true})
+});
+const dailyEnv=hitCount=>({APP_ORIGIN:"https://58er.eon21.space",DB:dailyDb(hitCount),RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,SMS_PHONE_DAILY_LIMIT:"20"});
+const dailyAllowed=await worker.fetch(dailyRequest(),dailyEnv(19));
+if((await dailyAllowed.json()).error==="rate_limited") throw new Error("daily SMS budget must allow the 20th send when 19 are already counted");
+const dailyBlocked=await worker.fetch(dailyRequest(),dailyEnv(20));
+const dailyBlockedBody=await dailyBlocked.json();
+if(dailyBlocked.status!==429 || dailyBlockedBody.error!=="rate_limited" || dailyBlockedBody.details?.limitScope!=="phone_daily") throw new Error("daily SMS budget must reject the send once SMS_PHONE_DAILY_LIMIT is reached and report the phone_daily scope");
 
 // If PNVS explicitly rejects a send, all SMS quota reservations must be rolled back.
 const quotaRows=new Map();
