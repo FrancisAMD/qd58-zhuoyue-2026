@@ -14,7 +14,7 @@
 
 ## 首位 owner 账号引导
 
-1. 先在 Cloudflare D1 测试库应用所有迁移，确认包含 0001–0011 全部迁移，尤其是 0009_account_deletion_atomicity.sql 与 0011_password_session_version.sql。
+1. 先在 Cloudflare D1 测试库应用所有迁移，以 `wrangler d1 migrations list qd58-zhuoyue-db --remote` 的远程状态为准（当前仓库包含 0001–0020），尤其是 0009_account_deletion_atomicity.sql、0011_password_session_version.sql 与 0020_account_archive_and_purge.sql。
 2. 在本地 PowerShell 临时输入密码并生成 SQL（密码不会写入脚本或仓库）：
 
     $secure = Read-Host "输入至少14位管理员密码" -AsSecureString
@@ -81,6 +81,25 @@ Remove-Variable rateLimitSecret
 归档使用备份 R2 Bucket，不新增第三个 Bucket。归档对象按 `ACCOUNT_ARCHIVE_RETENTION_DAYS` 清理，默认 30 天（可设 7–365 天）；该技术保留期不是组织方正式的个人信息保留政策。归档主密钥复用 Worker 的 `BACKUP_MASTER_KEY_V1`，因此不能丢失或随意轮换；更换主密钥前必须设计并验证历史归档密钥版本迁移方案。
 
 生产恢复仍受删除隐私阻断：旧 D1 快照可能包含删除前的用户资料。虽然 `DELETE_LEDGER` 保存独立删除意图，生产恢复后自动重放 / 对账程序尚未实现，因此在完成删除台账重放与恢复演练之前，不得把旧快照直接恢复到生产。
+
+### 账号删除排障
+
+删除失败时先看 Worker 返回的错误码（前端已按这些码给出中文提示），再看 `/api/health` 的 `readiness`。`build` 字段（当前 `sms-daily-limit-20261203`）用于确认线上跑的是哪次构建。
+
+| 错误码 | HTTP | 判定依据 | 处理 |
+| --- | --- | --- | --- |
+| `deletion_ledger_binding_missing` | 503 | `env.DELETE_LEDGER` 未绑定 | 检查 wrangler.toml 的 `DELETE_LEDGER` 绑定并重新部署 |
+| `deletion_ledger_unavailable` / `deletion_ledger_corrupt` | 503 / 500 | R2 读写失败或台账对象校验失败 | 查 R2 桶状态与对象；台账对象是 create-once，损坏需人工核对 |
+| `account_archive_key_invalid` | 503 | `BACKUP_MASTER_KEY_V1` 不是 64 位十六进制或不可解码为 32 字节的 Base64 | 修正 Worker Secret，必须与 GitHub Actions 备份密钥完全一致 |
+| `account_archive_schema_unavailable` | 503 | D1 报 `no such table: account_deletion_guard` 或触发器 `account_deletion_archive_context_required` | 生产 D1 未应用 migration 0020，先 `d1 migrations apply` 再部署 Worker |
+| `account_archive_storage_unavailable` | 503 | `D1_BACKUPS` 绑定或 R2 写入失败 | 检查备份桶绑定与权限 |
+| `account_archive_too_large` | 413 | 审计记录超过 5000 行或归档超过 4 MiB | 需组织者人工处理 |
+| `account_delete_conflict` / `account_archive_conflict` | 409 | D1 事务冲突，或归档后资料又发生变化 | 重试；反复冲突需人工比对归档 |
+| `leader_transfer_required` | 409 | 仍是有多名有效队员的队长 | 先完成队长转让 |
+| `account_delete_failed` | 500 | 未归类错误（例如 SQL 列名与 schema 不一致） | 查 Worker 日志 `Account deletion failed` 的 stage 与 message |
+
+`account_deletion_guard` 只在同一个 D1 batch 内存在；migration 0020 的触发器 `users_delete_requires_archive_context` 保证没有 guard 就不能删除 `users` 行，`account_deletion_guard_requires_user_purged` 保证用户还在时不能移除 guard。因此任何"删除成功但没归档"或"归档成功但用户还在"的路径都被数据库层挡住。
+
 ## GitHub Actions 加密 D1 备份与恢复操作
 
 ### 自动备份架构
@@ -145,7 +164,7 @@ New-Item -ItemType Directory -Force .private-backups
 $env:BACKUP_MASTER_KEY_V1 = Read-Host "输入离线保管的 BACKUP_MASTER_KEY_V1"
 node scripts/decrypt-d1-backup.mjs --manifest .private-backups/backup.manifest.json --input .private-backups/backup.qd58enc --output .private-backups/restore.sql
 Remove-Item Env:BACKUP_MASTER_KEY_V1
-python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migration 0019_donation_records.sql
+python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migration 0020_account_archive_and_purge.sql
 ```
 
 之后只导入专用测试 D1（绝不能指向生产库），检查 `PRAGMA integrity_check`、外键、迁移版本和关键表数量，再用合成账号测试登录、同校目录和后台权限。演练后销毁测试库与明文 SQL。
@@ -154,7 +173,7 @@ python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migra
 
 **当前后台不提供生产数据库一键恢复。**
 
-账号删除可能发生在备份时间点之后；恢复较早的快照会重新带回删除前的手机号、姓名和个人资料。当前 `DELETE_LEDGER` Bucket 仍未绑定，删除意图自动重放与对账也未完成。该阻断项解决并演练之前，不得将较早快照恢复到生产。
+账号删除可能发生在备份时间点之后；恢复较早的快照会重新带回删除前的手机号、姓名和个人资料。`DELETE_LEDGER` Bucket（`qd58-account-deletion-ledger`）**已经绑定**，删除意图会先以 create-once 对象落盘；但恢复后的删除意图自动重放与对账仍未实现，该阻断项解决并演练之前，不得将较早快照恢复到生产。
 
 
 ## 当前边界
@@ -181,6 +200,21 @@ python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migra
 验证码由阿里云 PNVS 服务端生成和核验。Worker 使用 `TemplateParam={"code":"##code##","min":"5"}`、6 位数字、300 秒有效期、60 秒间隔、覆盖旧验证码，并显式关闭验证码回传。应用数据库只保存随机 OutId 关联、有效期和挑战用途，不保存明文验证码。
 
 发送前先持久化 challenge：D1 写入失败时不会调用阿里云；阿里云明确拒绝时删除挑战并释放限流预留；网络超时等结果不确定时保留挑战和限流额度，避免短信实际送达后无法核验或立即重复发送。真实模板变量名称、签名、模板 Code 与控制台审批状态仍需在生产环境核对。
+
+
+## 短信限流额度（2026-12-03）
+
+发码前按三个桶判定，桶键是 `rl:v1:<scope>:HMAC(标识)`，D1 不保存明文手机号或 IP：
+
+| 作用域（响应 `details.limitScope`） | 桶 | 额度 | 窗口 |
+| --- | --- | --- | --- |
+| `cooldown` | `sms:cooldown` | 1 次 | `OTP_SEND_COOLDOWN_SECONDS`（默认 60 秒） |
+| `phone_daily` | `sms:phone` | `SMS_PHONE_DAILY_LIMIT`（默认 **20**） | 86400 秒滚动窗口 |
+| `ip_hourly` | `sms:ip` | 20 次 | 3600 秒滚动窗口 |
+
+- `SMS_PHONE_DAILY_LIMIT` 是 backend/wrangler.toml `[vars]` 里的普通变量，调整额度改这里并重新部署 Worker 即可，不需要改代码；wrangler.toml 设了 `keep_vars = true`，控制台 Variables 也可临时调整。
+- 窗口是**滚动 24 小时**（按 `rate_limits.window_started_at + window` 计算），不是自然日；`rate_limited` 响应带 `retryAfter` 与 `details.limitScope`，前端据此显示"今日短信额度已用完"等具体文案。
+- 历史背景：手机号日额度原先硬编码 5 条，测试删除流程时不够用，2026-12-03 提高到 20 并改为可配置。
 
 
 ## PNVS 签名与模板启用前检查

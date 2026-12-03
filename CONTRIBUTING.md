@@ -17,6 +17,9 @@
 - **高校数据：** 区分 data/profile-sources/、data/university-catalog.* 和 data/university-logo-wall.json 三类数据。修改前先阅读各自 README。
 - **静态资源：** 保留字体来源 / 许可证说明；更换校徽或图片时同步更新展示清单和对应检查。
 - **文档：** 修改部署步骤、Secrets 名称、权限或数据保留规则时，同步更新对应运维手册。
+- **Worker 变量：** 新增或调整普通变量时，同步修改 backend/wrangler.toml 的 [vars] 与 README 的「Worker 普通 Variables」表；额度类改动（如 SMS_PHONE_DAILY_LIMIT）优先做成变量而不是硬编码。
+- **构建标记：** 每次改动 Worker 代码都要更新 /api/health 的 `build` 值，并同步 backend/tests/worker-smoke.mjs 中的断言；部署后用 https://api.58er.eon21.space/api/health 复核该值。
+- **换行：** 所有文本文件保持 LF（.gitattributes 已强制 eol=lf），不要提交 CRLF。Windows 本机若检出为 CRLF，按 README「环境要求」调整该仓库的 core.autocrlf / core.eol，否则部分按行比对的检查会假失败。
 - **依赖：** 尽量避免无必要的运行时依赖；如需新增依赖，说明用途和对 Worker 兼容性的影响。
 
 ## 提交前检查
@@ -29,6 +32,7 @@ npx wrangler deploy --dry-run --config backend/wrangler.toml
 npm run check:worker
 npm run test:worker
 npm run test:catalog
+npm run test:delete-error
 npm run validate:universities -- data/university-catalog.template.json
 npm run plan:universities -- --catalog data/university-catalog.template.json --existing data/university-catalog-existing.snapshot.template.json
 python scripts/check-frontend-html.py

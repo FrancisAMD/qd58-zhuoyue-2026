@@ -188,7 +188,7 @@ npx wrangler d1 execute qd58-backup-restore-test --remote --file .private-backup
 
 **当前不提供生产数据库一键恢复，也不能宣称生产恢复已经安全。**
 
-用户自助删除和管理员删除现在都先把完整资料与关联历史加密写入同一个备份 R2 Bucket 的 `account-archives/v1/` 前缀，再从活动 D1 物理删除用户行和相关引用。独立的 `DELETE_LEDGER` 保留最小删除意图（随机旧用户 ID、事件 ID、时间和摘要），不包含手机号或个人资料。
+用户自助删除和管理员删除现在都先把完整资料与关联历史加密写入同一个备份 R2 Bucket 的 `account-archives/v1/` 前缀，再从活动 D1 物理删除用户行和相关引用。独立的 `DELETE_LEDGER`（Bucket `qd58-account-deletion-ledger`）**已在 backend/wrangler.toml 绑定并在生产生效**，它保留最小删除意图（随机旧用户 ID、事件 ID、时间和摘要），不包含手机号或个人资料。归档写入失败时删除会 fail-closed，返回 503 的 `account_archive_storage_unavailable` / `account_archive_key_invalid` 或 `account_archive_schema_unavailable`（后者表示该环境未应用 migration 0020），账号不会被删除。
 
 但是，恢复较早的 D1 快照会重新带回删除前的数据；恢复后必须扫描删除台账，并按每条意图清理恢复库中的对应用户及所有引用。**当前自动重放 / 对账流程和生产恢复演练尚未完成。** 因此，在独立测试环境验证完整重放之前，不得将旧快照直接恢复到生产。此限制优先于恢复可用性。
 ## 10. 当前安全边界

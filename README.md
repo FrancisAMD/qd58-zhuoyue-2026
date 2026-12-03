@@ -83,6 +83,7 @@ flowchart TD
 - Node.js 22（与 GitHub Actions 的 Node 版本一致）
 - npm
 - Python 3
+- 文本文件统一 LF 换行：.gitattributes 已对 *.js / *.md / *.sql / *.py 等强制 `eol=lf`。Windows 上若 `core.autocrlf=true` 会把工作区检出成 CRLF，导致按 `\n` 比对的检查（如 scripts/check-profile-ui.mjs、backend/tests/schema-smoke.py）出现**假失败**；建议对该仓库设置 `git config --local core.autocrlf false` 与 `git config --local core.eol lf`。
 
 安装依赖：
 
@@ -96,6 +97,7 @@ npm ci
 npm run check:worker
 npm run test:worker
 npm run test:catalog
+npm run test:delete-error
 npm run validate:universities -- data/university-catalog.template.json
 npm run plan:universities -- --catalog data/university-catalog.template.json --existing data/university-catalog-existing.snapshot.template.json
 python scripts/check-frontend-html.py
@@ -126,6 +128,8 @@ npx wrangler deploy --config backend/wrangler.toml
 Invoke-RestMethod https://api.58er.eon21.space/api/health
 ~~~
 
+返回的 `build` 字段是**构建标记**，用来确认线上跑的是哪一次代码（当前 `sms-daily-limit-20261203`）。每次改动 Worker 都要同步三处：`backend/src/worker.js` 里 `/api/health` 的 `build` 值、`backend/tests/worker-smoke.mjs` 对该值的断言、以及本次 commit；部署后再用健康检查复核该值，否则无法区分"已部署"与"仍是旧版本"。
+
 ### D1 迁移
 
 只有在代码新增了尚未应用的 migration 时，才需要执行迁移。先检查远程状态，再应用待执行迁移；不要手动重复执行迁移 SQL：
@@ -140,6 +144,21 @@ npx wrangler d1 migrations apply qd58-zhuoyue-db --remote --config backend/wrang
 ## 配置与 Secrets
 
 配置文件：backend/wrangler.toml。普通变量放在 [vars]；敏感值只能通过 Wrangler Worker Secrets 或 GitHub Actions Secrets 设置。
+
+### Worker 普通 Variables
+
+| 名称 | 当前值 | 用途 |
+| --- | --- | --- |
+| APP_ORIGIN | https://58er.eon21.space | 请求 Origin 白名单与 Cookie 域 |
+| SESSION_TTL_SECONDS | 604800 | 用户 Session 有效期 |
+| OTP_TTL_SECONDS | 300 | 验证码有效期 |
+| OTP_MAX_ATTEMPTS | 5 | 单个验证码最多尝试次数 |
+| OTP_SEND_COOLDOWN_SECONDS | 60 | 同一手机号发送间隔 |
+| SMS_PHONE_DAILY_LIMIT | 20 | 同一手机号滚动 24 小时内的短信条数上限 |
+| TRANSFER_TTL_SECONDS | 604800 | 队长转让待响应有效期 |
+| ALIBABA_SIGN_NAME / ALIBABA_TEMPLATE_CODE | 恒创联众 / 100001 | 阿里云 PNVS 模板（非密钥） |
+
+`SMS_PHONE_DAILY_LIMIT` 等额度调整属于配置改动：改 backend/wrangler.toml 的 [vars] 后重新部署 Worker 即可（wrangler.toml 设了 `keep_vars = true`）。完整清单以 backend/wrangler.toml 为准，详见 [OPERATIONS-SECURITY.md](OPERATIONS-SECURITY.md) 的「短信限流额度」。
 
 ### Worker 必需 Secrets
 
