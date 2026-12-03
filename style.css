@@ -2611,6 +2611,7 @@ body #goDirectory{padding:11px 18px}
    scale(0.99) -> 1 and 31 -> 28px drift seen while the pointer stayed put.
    The step bar is persistent navigation, not a card, so it never re-animates. */
 #appStage>.journey-steps button,:is(.card-reveal-it,.card-reveal-pending,.card-reveal-hidden)>button,#appStage>.journey-steps>:is(button){animation:none!important;opacity:1!important;filter:none!important}
+#appStage>.journey-steps button.card-reveal-pending{transform:none!important;opacity:1!important}
 @media(prefers-reduced-motion:reduce){
   .journey-steps button,
   .journey-steps button:hover:not(:disabled),
