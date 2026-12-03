@@ -4,9 +4,9 @@
   isolation:isolate;
   width:min(1100px,calc(100% - 56px));
   margin:26px auto 46px;
-  padding:24px 28px;
+  padding:24px 26px;
   border:1px solid transparent;
-  border-radius:14px;
+  border-radius:12px;
   background:transparent;
   box-shadow:none;
 }
