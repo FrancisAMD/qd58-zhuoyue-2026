@@ -3,6 +3,8 @@
   const form = byId("deleteAccountForm");
   const modal = byId("modal");
   const status = byId("deletePreflightMsg");
+  const statusCard = byId("deleteEligibilityCard");
+  const statusTitle = byId("deletePreflightTitle");
   const challenge = byId("deleteCaptcha");
   const challengeHint = byId("deleteCaptchaHint");
   const cancel = byId("cancelDeleteAccount");
@@ -32,9 +34,20 @@
     form.dataset.preflight = locked ? "blocked" : "allowed";
   }
 
-  function setStatus(message, bad = false) {
+  function setStatus(message, state = "checking") {
     status.textContent = message;
-    status.classList.toggle("bad", bad);
+    if (statusCard) {
+      statusCard.dataset.state = state;
+      statusCard.setAttribute("aria-busy", state === "checking" ? "true" : "false");
+    }
+    if (statusTitle) {
+      statusTitle.textContent = ({
+        checking: "正在核实团队资格",
+        ready: "资格检查通过",
+        blocked: "暂不符合删除条件",
+        error: "暂时无法完成检查"
+      })[state] || "账号删除资格";
+    }
   }
 
   async function checkEligibility() {
@@ -42,7 +55,7 @@
     return window.call("/account/delete/preflight");
   }
 
-  function blockWithMessage(message) {
+  function blockWithMessage(message, state = "error") {
     setLocked(true);
     const sendControl = byId("deleteSend");
     if (sendControl) sendControl.dataset.buttonKeepDisabled = "true";
@@ -50,7 +63,7 @@
       challengeHint.hidden = false;
       challengeHint.textContent = "Cloudflare Challenge 暂不可用；短信验证码和密码输入已锁定。";
     }
-    setStatus(message, true);
+    setStatus(message, state);
   }
 
   async function openDeleteAccount(event) {
@@ -65,20 +78,20 @@
       challengeHint.hidden = false;
       challengeHint.textContent = "正在确认团队组长状态，确认通过后才会启用人机验证。";
     }
-    setStatus("正在检查你是否仍担任有其他成员的小组组长……");
+    setStatus("正在核实你是否仍担任有其他成员的小组组长。","checking");
 
     try {
       const result = await checkEligibility();
       if (result.canDelete !== true) {
-        blockWithMessage("暂不能删除账号：你目前仍是有其他成员的小组组长。请先将组长身份转让给其他队员，待对方接受后再回来操作。为避免消耗短信额度，本页的人机验证、获取验证码和密码输入均已禁用。");
+        blockWithMessage("你仍是有其他成员的小组组长。请先转让组长身份，并等待对方接受后再继续。","blocked");
         return;
       }
       setLocked(false);
       if (challengeHint) challengeHint.hidden = true;
-      setStatus("检查通过：当前账号不是有其他成员的小组组长。请继续完成身份验证和二次确认。");
+      setStatus("团队资格检查已通过。继续完成 Cloudflare 验证、短信验证码和当前密码验证即可提交删除。","ready");
       if (typeof window.auth === "function") window.auth("deleteAccount");
     } catch (error) {
-      blockWithMessage("暂时无法核实团队组长状态（" + (error.message || "网络错误") + "）。为避免误发验证码，删除流程已暂时锁定，请检查网络后重新打开。");
+      blockWithMessage("暂时无法核实团队资格。为避免误发验证码，删除流程已锁定，请稍后重新打开。","error");
     } finally {
       checking = false;
       await feedback?.();
@@ -100,13 +113,13 @@
     try {
       const result = await checkEligibility();
       if (result.canDelete !== true) {
-        blockWithMessage("账号暂不能删除：你仍是有其他成员的小组组长。请先转让组长身份；当前验证码和密码输入已禁用。");
+        blockWithMessage("你仍是有其他成员的小组组长。请先完成组长转让后再继续。","blocked");
         return;
       }
       setLocked(false);
       if (typeof window.sendCode === "function") await window.sendCode("deleteAccount");
     } catch (error) {
-      blockWithMessage("无法重新核实组长状态，出于安全考虑没有发送验证码。请稍后重新打开删除界面。");
+      blockWithMessage("无法重新核实团队资格，因此没有发送验证码。请稍后重新打开删除界面。","error");
     } finally {
       checking = false;
       await feedback?.();
