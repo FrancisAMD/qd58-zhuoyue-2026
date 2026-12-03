@@ -2591,4 +2591,24 @@ body #goDirectory{padding:11px 18px}
    unique value. Public form fields keep the 9px control radius used everywhere
    else; they were 6px, which read as a wrong corner next to the 12px panel. */
 #appStage>.section#join{padding-bottom:22px}
+
+/* Step bar press motion (2026-12-03). These buttons carry the shared .ghost /
+   .btn classes, and clicking swaps ghost -> active btn, so two different hover
+   rules competed: measured transform went scale(0.989) -> 0.997 -> 1 while the
+   box moved 31 -> 30 -> 29 -> 28px, which reads as a jump once the pointer is
+   still on the button. The step bar now owns one coherent response: lift 1px on
+   hover, settle back to the rest line while pressed, no scaling, and the same
+   easing in both directions. */
+.journey-steps button{
+  transform:translateY(0);
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .2s cubic-bezier(.22,.61,.36,1);
+}
+.journey-steps button:hover:not(:disabled),
+.journey-steps button.active:hover:not(:disabled){transform:translateY(-1px)}
+.journey-steps button:active:not(:disabled){transform:translateY(0);transition-duration:.09s}
+@media(prefers-reduced-motion:reduce){
+  .journey-steps button,
+  .journey-steps button:hover:not(:disabled),
+  .journey-steps button:active:not(:disabled){transform:none;transition:none}
+}
 .section input,.section select,.section textarea{border-radius:9px}
