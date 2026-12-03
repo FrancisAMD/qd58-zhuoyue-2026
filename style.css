@@ -156,7 +156,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 .admin-stats .stat b{display:block;font:600 27px Georgia;margin-top:7px}
 .admin-shell>section{margin:18px 0}
 .admin-heading h3,.admin-shell h3{margin:5px 0 12px;font:600 22px "LXGW WenKai Lite",serif}
-.admin-filters{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px 14px;align-items:end;margin:18px 0}
+.admin-filters{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px 14px;align-items:end;margin:14px 0}
 .admin-filters label{margin:0}
 .admin-filters input,.admin-filters select{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin-top:6px}
 .filter-actions{display:flex;gap:8px;padding-bottom:2px}
@@ -165,7 +165,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 .admin-table th,.admin-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line)}
 .admin-table th{color:var(--muted);font-weight:600;background:var(--paper)}
 .admin-table td{color:var(--ink)}
-.pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:18px;color:var(--muted);font-size:12px}.roster-pagination{padding:8px 0}.roster-pagination #pageLabel{min-width:250px;text-align:center;font-variant-numeric:tabular-nums}
+.pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:14px;color:var(--muted);font-size:12px}.roster-pagination{padding:4px 0}.roster-pagination #pageLabel{min-width:250px;text-align:center;font-variant-numeric:tabular-nums}
 .pagination button:disabled{opacity:.4;cursor:not-allowed}
 .admin-account-list{display:grid;gap:8px;margin-top:16px}
 .admin-account{padding:12px 14px;border:1px solid var(--line);border-radius:8px}
@@ -299,7 +299,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 
 /* Admin console: separate authentication state from panel availability. */
 .admin-toolbar-actions,.admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.admin-panel-status{min-height:18px;margin:5px 0 10px;color:var(--muted);font-size:11px}
+.admin-panel-status{min-height:18px;margin:8px 0 12px;color:var(--muted);font-size:11px}
 .admin-login button:disabled{opacity:.65;cursor:wait}
 
 .admin-toolbar-actions{width:100%;justify-content:flex-end}
@@ -576,9 +576,9 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 #dashboard>section.panel{margin:0!important}
 #dashboard>.admin-stats{gap:16px}
 #teamsGrid{column-gap:18px;row-gap:18px}
-#peoplePanel .admin-heading{margin-bottom:18px}
+#peoplePanel .admin-heading{margin-bottom:14px}
 #peoplePanel .table-wrap{margin-top:14px}
-#peoplePanel .pagination{margin-top:20px}
+#peoplePanel .pagination{margin-top:14px}
 .admin-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:88px}
 .admin-delete-button{border:1px solid #d7aaa2;border-radius:7px;background:#fff6f4;color:#a3483f;padding:8px 10px;font:650 11px "Source Han Sans CN",sans-serif;white-space:nowrap;cursor:pointer}
 .admin-delete-button:hover{background:#f9e8e5}
@@ -2501,3 +2501,15 @@ body.modal-scroll-locked{
 .admin-shell :is(.admin-account,.admin-review-card,.admin-stats .stat,.backup-card,.group-qr-asset-card){border-radius:10px}
 .admin-shell .filter-actions{gap:10px;padding-bottom:0}
 @media(max-width:460px){.admin-shell :is(button.btn,button.ghost,button.admin-delete-button){padding:10px 13px}.admin-shell :is(.pagination,.roster-pagination,.team-pagination) button{padding:9px 11px}}
+
+/* Console vertical rhythm: the same 14px step between a panel heading, its
+   status line, its controls and its list. Measured gaps were 0px (audit table,
+   QR asset list), -6px (backup status over the message) and 30-40px elsewhere. */
+.admin-shell .admin-heading{margin:0 0 14px}
+.admin-shell .admin-panel-status{margin:8px 0 12px}
+#auditPanel .table-wrap{margin-top:14px}
+#groupChatQrPanel .group-qr-asset-block{margin-top:14px}
+#backupPanel #backupConfigStatus{margin:0 0 12px}
+#backupPanel #backupAdminMsg{margin:14px 0 0}
+#donationManagementPanel .donation-admin-list,#universityReviewPanel .admin-review-list,#peoplePanel .admin-account-list{margin-top:14px}
+.admin-shell #peopleFilters,.admin-shell #teamFilters,.admin-shell #donationCreateForm,.admin-shell #createAdmin,.admin-shell .group-qr-upload-card{margin-top:14px}
