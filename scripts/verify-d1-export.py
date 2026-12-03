@@ -16,7 +16,7 @@ REQUIRED_TABLES = {
     "admin_users", "admin_sessions", "audit_logs", "rate_limits",
     "universities", "university_aliases", "university_tags",
     "university_campuses", "university_sources",
-    "university_catalog_imports", "university_catalog_import_staging",
+    "university_catalog_imports", "university_catalog_import_staging", "account_deletion_guard",
 }
 DANGEROUS_PRAGMAS = {
     "writable_schema", "journal_mode", "locking_mode", "temp_store",
