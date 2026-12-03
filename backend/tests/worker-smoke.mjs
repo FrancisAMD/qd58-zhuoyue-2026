@@ -10,7 +10,7 @@ if(derived.length!==32 || derived.some((v,i)=>v!==derivedAgain[i]) || derived.ev
 const ok=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),env);
 const health=await ok.json();
 if(ok.status!==200 || !health.ok || health.build!=="admin-team-directory-20261128" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
-if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
+if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.deletionLedgerConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
 const configuredHealth=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),{
   APP_ORIGIN:"https://58er.eon21.space",
   RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,
@@ -19,10 +19,20 @@ const configuredHealth=await worker.fetch(new Request("https://api.58er.eon21.sp
   ALIBABA_ACCESS_KEY_SECRET:"fake-secret",
   ALIBABA_SIGN_NAME:"fake-sign",
   ALIBABA_TEMPLATE_CODE:"fake-template",
-  GITHUB_BACKUP_DISPATCH_TOKEN:"fake-github-dispatch-token"
+  GITHUB_BACKUP_DISPATCH_TOKEN:"fake-github-dispatch-token",
+  D1_BACKUPS:{},DELETE_LEDGER:{},BACKUP_MASTER_KEY_V1:"ab".repeat(32)
 });
 const configuredReadiness=(await configuredHealth.json()).readiness;
-if(configuredReadiness.rateLimitConfigured!==true||configuredReadiness.turnstileConfigured!==true||configuredReadiness.smsCredentialsConfigured!==true||configuredReadiness.smsTemplateConfigured!==true||configuredReadiness.backupDispatchConfigured!==true) throw new Error("health readiness must recognize complete test configuration");
+const invalidKeyHealth=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),{
+  APP_ORIGIN:"https://58er.eon21.space",
+  BACKUP_MASTER_KEY_V1:"x".repeat(32),
+  D1_BACKUPS:{},
+  DELETE_LEDGER:{}
+});
+if((await invalidKeyHealth.json()).readiness.backupEncryptionConfigured!==false)
+  throw new Error("health must reject a string that is long enough but not a valid 32-byte backup key");
+
+if(configuredReadiness.rateLimitConfigured!==true||configuredReadiness.turnstileConfigured!==true||configuredReadiness.smsCredentialsConfigured!==true||configuredReadiness.smsTemplateConfigured!==true||configuredReadiness.backupDispatchConfigured!==true||configuredReadiness.backupStorageConfigured!==true||configuredReadiness.deletionLedgerConfigured!==true||configuredReadiness.backupEncryptionConfigured!==true) throw new Error("health readiness must recognize complete test configuration");
 const blocked=await worker.fetch(new Request("https://api.58er.eon21.space/api/auth/login",{method:"POST",headers:{"content-type":"application/json",origin:"https://evil.example"},body:JSON.stringify({phone:"13800000000",password:"test"})}),env);
 if(blocked.status!==403 || (await blocked.json()).error!=="origin_forbidden") throw new Error("foreign Origin must be rejected");
 for (const method of ["POST","PUT","DELETE"]) {
