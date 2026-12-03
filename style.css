@@ -2456,3 +2456,25 @@ body.modal-scroll-locked{
   #modal .dialog.auth-view-resizing{transition:none!important;will-change:auto}
   #modal .dialog .auth-form.auth-view-entering{animation:none!important}
 }
+
+/* Account deletion eligibility status card */
+.delete-eligibility-card{display:flex;align-items:flex-start;gap:13px;margin:13px 0 17px;padding:14px 15px;border:1px solid color-mix(in srgb,var(--green) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--mint) 42%,var(--paper));box-shadow:0 8px 22px rgba(25,47,32,.045);transition:background .22s ease,border-color .22s ease,box-shadow .22s ease}
+.delete-eligibility-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;margin-top:1px;border:1px solid color-mix(in srgb,var(--green) 24%,var(--line));border-radius:50%;background:var(--paper);color:var(--green);font-size:16px;font-weight:800}
+.delete-eligibility-icon::before{content:"";width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:delete-eligibility-spin .8s linear infinite}
+.delete-eligibility-copy{display:grid;gap:4px;min-width:0;padding-top:1px}
+.delete-eligibility-copy strong{color:var(--ink);font-size:13px;font-weight:750;line-height:1.5}
+.delete-eligibility-copy p{margin:0;color:var(--muted);font-size:11px;line-height:1.75;overflow-wrap:anywhere}
+.delete-eligibility-card[data-state="ready"]{border-color:color-mix(in srgb,#4d8b68 42%,var(--line));background:color-mix(in srgb,#dceee1 62%,var(--paper))}
+.delete-eligibility-card[data-state="ready"] .delete-eligibility-icon{border-color:#8ab99a;background:#e5f3e9;color:#39744f}
+.delete-eligibility-card[data-state="ready"] .delete-eligibility-icon::before{content:"✓";width:auto;height:auto;border:0;border-radius:0;animation:none}
+.delete-eligibility-card[data-state="blocked"],.delete-eligibility-card[data-state="error"]{border-color:color-mix(in srgb,#b45f52 38%,var(--line));background:color-mix(in srgb,#f8e9e5 68%,var(--paper))}
+.delete-eligibility-card[data-state="blocked"] .delete-eligibility-icon,.delete-eligibility-card[data-state="error"] .delete-eligibility-icon{border-color:#d8aaa2;background:#fff2ef;color:#a34e45}
+.delete-eligibility-card[data-state="blocked"] .delete-eligibility-icon::before,.delete-eligibility-card[data-state="error"] .delete-eligibility-icon::before{content:"!";width:auto;height:auto;border:0;border-radius:0;animation:none}
+:root[data-theme="dark"] body .delete-eligibility-card{background:color-mix(in srgb,#263a30 76%,var(--paper));border-color:color-mix(in srgb,#8eb79a 34%,var(--line))}
+:root[data-theme="dark"] body .delete-eligibility-card[data-state="ready"]{background:color-mix(in srgb,#264331 70%,var(--paper));border-color:#527c60}
+:root[data-theme="dark"] body .delete-eligibility-card[data-state="ready"] .delete-eligibility-icon{background:#294a36;border-color:#527c60;color:#b8d8c0}
+:root[data-theme="dark"] body .delete-eligibility-card[data-state="blocked"],:root[data-theme="dark"] body .delete-eligibility-card[data-state="error"]{background:color-mix(in srgb,#452e2b 72%,var(--paper));border-color:#80564f}
+:root[data-theme="dark"] body .delete-eligibility-card[data-state="blocked"] .delete-eligibility-icon,:root[data-theme="dark"] body .delete-eligibility-card[data-state="error"] .delete-eligibility-icon{background:#50332f;border-color:#80564f;color:#edc0b8}
+@keyframes delete-eligibility-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.delete-eligibility-card,.delete-eligibility-icon::before{transition:none!important;animation:none!important}}
+@media(max-width:600px){.delete-eligibility-card{gap:11px;padding:13px 12px;margin:11px 0 15px}.delete-eligibility-icon{flex-basis:29px;width:29px;height:29px}}
