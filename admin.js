@@ -359,10 +359,10 @@ function renderPersonDetails(item){
     profileDetailField("地区",[item.province,item.city].filter(Boolean).join(" · "))+profileDetailField("专业学科门类",item.majorDiscipline)+
     profileDetailField("招生大类",item.admissionCategory)+profileDetailField("校区",campus)+
     profileDetailField("群聊归属地区",item.groupChatRegionLabel)+profileDetailField("入群确认状态",item.groupChatStatusLabel)+
-    profileDetailField("入群确认时间",item.groupChatConfirmedAt)+
+    profileDetailField("入群确认时间",formatLocalTime(item.groupChatConfirmedAt))+
     profileDetailField("海外高校填写",item.overseasUniversityName)+profileDetailField("高校审核状态",profileReviewLabel(item))+
     profileDetailField("资料隐私版本",item.consentVersion)+profileDetailField("账号隐私版本",item.accountConsentVersion)+
-    profileDetailField("资料更新时间",item.updatedAt)+
+    profileDetailField("资料更新时间",formatLocalTime(item.updatedAt))+
     '<div class="admin-profile-field admin-profile-greeting"><small>寄语</small><p>'+safe(item.greeting||"未填写")+'</p></div>'+
     '</div></div>';
 }
@@ -397,7 +397,7 @@ async function loadPeople(){
         '<div><small>所在省份 / 地区</small><strong>'+safe(province)+'</strong></div>'+
         '<div><small>入群确认</small>'+groupChatStatusMarkup(item)+'</div>'+
         '<div><small>资料授权</small><strong class="admin-person-consent">'+safe(consent)+'</strong></div>'+
-        '<div><small>登记时间</small><strong>'+safe(item.createdAt||"未记录")+'</strong></div>'+
+        '<div><small>登记时间</small><strong>'+safe(formatLocalTime(item.createdAt,"未记录"))+'</strong></div>'+
       '</div>'+
       renderProfilePreview(item)+
       '<div class="admin-person-actions">'+
@@ -416,7 +416,7 @@ async function loadPeople(){
 async function loadAudit(){
   const data=await req("/admin/audit?page=1&pageSize=10");
   $("auditRows").innerHTML=(data.items||[]).slice(0,10).map(item=>
-    '<tr><td>'+safe(item.createdAt)+'</td><td>'+safe(item.actorUsername||item.actorType)+'</td><td>'+safe(item.action)+'</td><td>'+safe(item.targetType)+' / '+safe(item.targetId)+'</td><td>'+safe(item.metadata)+'</td></tr>'
+    '<tr><td>'+safe(formatLocalTime(item.createdAt))+'</td><td>'+safe(item.actorUsername||item.actorType)+'</td><td>'+safe(item.action)+'</td><td>'+safe(item.targetType)+' / '+safe(item.targetId)+'</td><td>'+safe(item.metadata)+'</td></tr>'
   ).join("")||'<tr><td colspan="5">暂无审计记录</td></tr>';
 }
 
@@ -450,9 +450,9 @@ async function loadBackups(){
     const deleteAction=item.status!=="running"?
       '<button type="button" class="admin-delete-button" data-backup-action="delete" data-backup-id="'+safe(item.backupId)+'">删除</button>':'';
 
-    return '<article class="backup-card"><div class="backup-card-heading"><div><b>'+safe(item.createdAt)+'</b><small>'+safe(item.source==="scheduled"?"每日自动备份":item.source==="manual"?"手动备份":"系统任务")+'</small></div><span class="'+statusClass+'">'+backupStatusLabel(item.status)+'</span></div>'+
+    return '<article class="backup-card"><div class="backup-card-heading"><div><b>'+safe(formatLocalTime(item.createdAt))+'</b><small>'+safe(item.source==="scheduled"?"每日自动备份":item.source==="manual"?"手动备份":"系统任务")+'</small></div><span class="'+statusClass+'">'+backupStatusLabel(item.status)+'</span></div>'+
       '<div class="backup-card-meta"><span>明文大小：'+formatBackupBytes(item.plaintextBytes)+'</span><span>加密大小：'+formatBackupBytes(item.ciphertextBytes)+'</span><span>加密分块：'+safe(item.partCount)+'</span></div>'+
-      '<div class="backup-card-verification">'+safe(verification)+(item.verifiedAt?" · "+safe(item.verifiedAt):"")+(item.errorCode?" · "+safe(item.errorCode):"")+'</div>'+
+      '<div class="backup-card-verification">'+safe(verification)+(item.verifiedAt?" · "+safe(formatLocalTime(item.verifiedAt)):"")+(item.errorCode?" · "+safe(item.errorCode):"")+'</div>'+
       '<div class="backup-card-actions">'+actions+deleteAction+'</div></article>';
   }).join("")||'<div class="muted">暂时没有备份记录。完成首次配置后，可以手动触发一次备份进行验证。</div>';
   if(data.unreadable)$("backupAdminMsg").textContent="有 "+data.unreadable+" 条备份清单无法通过签名验证，已从列表隐藏；请勿删除或覆盖相关 R2 对象。";
@@ -517,7 +517,7 @@ async function loadGroupQrAssets(){
   if(regions.some(item=>item.key===currentQrRegion))$("groupQrRegion").value=currentQrRegion;
   $("groupQrAssetList").innerHTML=regions.map(item=>
     '<article class="group-qr-asset-card"><div><b>'+safe(item.label)+'</b><span class="'+(item.configured?"group-qr-ready":"group-qr-missing")+'">'+(item.configured?"已上传":"未上传")+'</span></div>'+
-    (item.asset?'<small>'+safe(item.asset.fileName)+' · '+formatQrSize(item.asset.sizeBytes)+'</small><small>更新时间：'+safe(item.asset.uploadedAt||"")+'</small>':'<small>尚未配置该区域二维码</small>')+
+    (item.asset?'<small>'+safe(item.asset.fileName)+' · '+formatQrSize(item.asset.sizeBytes)+'</small><small>更新时间：'+safe(formatLocalTime(item.asset.uploadedAt))+'</small>':'<small>尚未配置该区域二维码</small>')+
     '<div class="group-qr-card-actions"><button type="button" class="ghost" data-qr-select="'+safe(item.key)+'">选择此区域</button>'+
     (item.configured?'<button type="button" class="admin-delete-button" data-qr-delete="'+safe(item.key)+'" data-qr-label="'+safe(item.label)+'">删除二维码</button>':'')+
     '</div></article>'
@@ -551,7 +551,7 @@ async function loadUniversityReviews(){
       '<div class="admin-review-summary"><div><b>'+safe(item.name||"未填写姓名")+'</b><small>'+safe(item.highSchool||"")+' · '+safe(item.grade||"")+'</small></div>'+
       '<span class="demo-status pending">待审核</span></div>'+
       '<p>学生填写：<strong>'+safe(item.submittedName||"")+'</strong></p>'+
-      '<small>提交时间：'+safe(item.submittedAt||item.createdAt||"")+'</small>'+
+      '<small>提交时间：'+safe(formatLocalTime(item.submittedAt||item.createdAt))+'</small>'+
       '<label>规范后的学校名称<input data-review-name="'+safe(item.id)+'" maxlength="160" value="'+safe(item.submittedName||"")+'" placeholder="核对后填写标准校名"></label>'+
       '<div class="admin-actions"><button type="button" class="btn" data-review-action="approve" data-review-id="'+safe(item.id)+'">审核通过并加入团队</button><button type="button" class="ghost" data-review-action="reject" data-review-id="'+safe(item.id)+'">拒绝</button></div>'+
     '</article>'
@@ -568,7 +568,7 @@ async function loadAdmins(){
           '<button type="button" class="ghost" data-admin-id="'+safe(item.id)+'" data-active="'+(!item.active)+'">'+(item.active?"停用":"重新启用")+'</button>'
           :"")+
         '<button type="button" class="admin-delete-button" data-admin-delete="'+safe(item.id)+'" data-admin-name="'+safe(item.username)+'">删除账号</button>';
-    return '<div class="admin-account"><div><b>'+safe(item.username)+'</b><small>'+roleLabel+' · '+(item.active?"启用":"停用")+' · 最近登录：'+safe(item.lastLoginAt||"从未")+'</small></div><div class="admin-actions">'+actions+'</div></div>';
+    return '<div class="admin-account"><div><b>'+safe(item.username)+'</b><small>'+roleLabel+' · '+(item.active?"启用":"停用")+' · 最近登录：'+safe(formatLocalTime(item.lastLoginAt,"从未"))+'</small></div><div class="admin-actions">'+actions+'</div></div>';
   }).join("");
 }
 

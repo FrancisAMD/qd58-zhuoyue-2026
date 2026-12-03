@@ -1008,7 +1008,7 @@ async function renderGroupChat(){
     $("groupChatQrPlaceholder").hidden=true;
     if(state.confirmed){
       $("groupChatStatusBadge").textContent="已确认加入";
-      $("groupChatStatusText").textContent="你已于 "+state.confirmedAt+" 确认加入该地区群聊。";
+      $("groupChatStatusText").textContent="你已于 "+formatLocalTime(state.confirmedAt)+" 确认加入该地区群聊。";
     }else{
       $("groupChatStatusBadge").textContent=state.needsReconfirm?"需要重新确认":"待确认";
       $("groupChatStatusText").textContent=state.needsReconfirm?"管理员更新了群聊二维码，请核对并重新加入后确认。":"请使用微信扫描上方二维码加入群聊，完成后点击下方按钮。";

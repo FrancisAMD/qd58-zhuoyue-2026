@@ -447,6 +447,27 @@ function csvCell(value) {
   if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
+// Storage and the API stay UTC ("2026-12-03T11:50:45.748Z"); exports are read by
+// people in China, so exported timestamps are rendered in Asia/Shanghai.
+const EXPORT_TIME_ZONE = "Asia/Shanghai";
+const EXPORT_TIME_FORMAT = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: EXPORT_TIME_ZONE,
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+});
+export function localTimeText(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const parts = {};
+  for (const part of EXPORT_TIME_FORMAT.formatToParts(date)) parts[part.type] = part.value;
+  return parts.year + "-" + parts.month + "-" + parts.day + " " + parts.hour + ":" + parts.minute + ":" + parts.second;
+}
+function exportCellValue(item, key) {
+  if (key === "consentGiven") return item[key] ? "已同意" : "未同意";
+  if (key === "createdAt" || key === "updatedAt" || key === "groupChatConfirmedAt") return localTimeText(item[key]);
+  return item[key];
+}
 function adminPage(value, fallback, max) {
   const n = Number.parseInt(value || "", 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, max) : fallback;
@@ -681,7 +702,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"sms-daily-limit-20261203",
+    ok:true,service:"zhuoyue-2026-api",build:"local-time-display-20261203",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -1948,16 +1969,16 @@ if(path==="/api/teams/transfer" && method==="POST") {
     const sql = select + detailJoins + " ORDER BY u.created_at DESC LIMIT ? OFFSET ?";
     const rows = await env.DB.prepare(sql).bind(...filters.bindings,isExport?5000:pageSize,isExport?0:(page-1)*pageSize).all();
     const items = await attachAdminGroupChatStatus(env,rows.results || []);
-    const header = ["用户编号","姓名","高中学校","大学","高校类别","年级","省份","城市","群聊归属地区","入群确认状态","入群确认时间","资料同意状态","创建时间","更新时间"];
+    const header = ["用户编号","姓名","高中学校","大学","高校类别","年级","省份","城市","群聊归属地区","入群确认状态","入群确认时间(UTC+8)","资料同意状态","创建时间(UTC+8)","更新时间(UTC+8)"];
     const keys = ["id","name","highSchool","university","universityCategory","grade","province","city","groupChatRegionLabel","groupChatStatusLabel","groupChatConfirmedAt","consentGiven","createdAt","updatedAt"];
     if (format === "csv") {
       const lines = [header.map(csvCell).join(",")];
-      for (const item of items) lines.push(keys.map(key => csvCell(key==="consentGiven"?(item[key]?"已同意":"未同意"):item[key])).join(","));
+      for (const item of items) lines.push(keys.map(key => csvCell(exportCellValue(item,key))).join(","));
       await writeAudit(env.DB,"admin",admin.id,"admin.people.exported","user_collection",null,{format:"csv",rowCount:items.length,filterCount:filters.filterCount});
       return new Response(String.fromCharCode(65279) + lines.join(String.fromCharCode(13,10)),{status:200,headers:{...corsHeaders(origin,env),"content-type":"text/csv; charset=utf-8","content-disposition":'attachment; filename="zhuoyue-2026-roster.csv"',"cache-control":"no-store","x-content-type-options":"nosniff"}});
     }
     if (format === "xlsx") {
-      const exportRows = items.map(item => keys.map(key => key === "consentGiven" ? (item[key] ? "已同意" : "未同意") : item[key]));
+      const exportRows = items.map(item => keys.map(key => exportCellValue(item,key)));
       const workbook = buildXlsxWorkbook(header,exportRows);
       await writeAudit(env.DB,"admin",admin.id,"admin.people.exported","user_collection",null,{format:"xlsx",rowCount:items.length,filterCount:filters.filterCount});
       return new Response(workbook,{status:200,headers:{...corsHeaders(origin,env),"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","content-disposition":'attachment; filename="zhuoyue-2026-roster.xlsx"',"cache-control":"no-store","x-content-type-options":"nosniff"}});

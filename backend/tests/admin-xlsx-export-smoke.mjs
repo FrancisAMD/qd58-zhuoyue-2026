@@ -72,8 +72,16 @@ assert.ok(audit,"XLSX export must be audited");
 assert.equal(audit.values[3],"admin.people.exported");
 assert.deepEqual(JSON.parse(audit.values[6]),{format:"xlsx",rowCount:1,filterCount:1});
 
-const viewerDb=makeDb({role:"viewer",total:1,rows:[sample]});
-assert.equal((await callExport(viewerDb)).status,403,"viewer cannot export");
+// Timestamps are stored in UTC but people read exports in Beijing time (UTC+8).
+const csvResponse=await callExport(makeDb({role:"owner",total:1,rows:[sample]}),"format=csv&province=%E5%B1%B1%E4%B8%9C%E7%9C%81");
+assert.equal(csvResponse.status,200);
+const csvText=await csvResponse.text();
+assert.ok(csvText.includes("创建时间(UTC+8)"),"CSV header must label exported timestamps as UTC+8");
+assert.ok(csvText.includes("2026-11-16 15:00:00"),"createdAt 07:00Z must be exported as 15:00 Beijing time");
+assert.ok(csvText.includes("2026-11-16 15:01:00"),"updatedAt 07:01Z must be exported as 15:01 Beijing time");
+assert.ok(!csvText.includes("2026-11-16T07:00"),"raw UTC ISO timestamps must not be exported");
+
+const viewerDb=makeDb({role:"viewer",total:1,rows:[sample]});assert.equal((await callExport(viewerDb)).status,403,"viewer cannot export");
 assert.equal(viewerDb.trace.some(x=>x.kind==="all"),false,"viewer must not fetch roster rows");
 const anonymousDb=makeDb({role:null});
 assert.equal((await callExport(anonymousDb,"format=xlsx","")).status,401,"anonymous user cannot export");

@@ -217,6 +217,18 @@ python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migra
 - 历史背景：手机号日额度原先硬编码 5 条，测试删除流程时不够用，2026-12-03 提高到 20 并改为可配置。
 
 
+## 时间存储与显示（2026-12-03）
+
+D1 与 API 一律存 **UTC ISO**（`2026-12-03T11:50:45.748Z`），SQL 里的 `strftime('%Y-%m-%dT%H:%M:%fZ','now')` 也是 UTC；这一层不要改，否则迁移、备份、审计与 Cron 过期判断都会错位。
+
+显示层统一换算成北京时间（Asia/Shanghai，UTC+8）：
+
+- 前端共享 `time-format.js`（`formatLocalTime` / `formatLocalDate` / `formatLocalClock`），index.html 与 admin.html 都在 `app.js` / `admin.js` 之前以 `?v=20261203-local-time-display-v1` 加载；新增任何时间展示都必须走这个函数，不要直接插原始 ISO 字符串。
+- 管理端已覆盖：登记时间、入群确认时间、资料更新时间、审计时间、备份时间与校验时间、二维码更新时间、高校审核提交时间、管理员最近登录；用户端已覆盖群聊确认时间。
+- 导出（CSV/XLSX）由 Worker 的 `localTimeText()` 渲染，表头标注 `(UTC+8)`，例如 `创建时间(UTC+8)`。
+- 排障时看到的原始时间戳（日志、`audit_logs`、D1 值）仍是 UTC，比对页面上的北京时间需 +8 小时。
+
+
 ## PNVS 签名与模板启用前检查
 
 `ALIBABA_SIGN_NAME` 和 `ALIBABA_TEMPLATE_CODE` 是非密钥配置，但必须使用号码认证服务控制台中已获批、适用于当前业务场景的实际值。文档中的“恒创联众”和“100001”只是接口示例，不应直接作为生产默认值。请确认模板变量名与 Worker 发送的 `code`、`min` 一致后，再写入 `backend/wrangler.toml` 的 `[vars]`。任一值缺失时 Worker 会拒绝发送；不要通过聊天传递 AccessKey Secret。
