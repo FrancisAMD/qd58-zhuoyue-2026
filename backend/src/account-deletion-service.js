@@ -54,7 +54,8 @@ export async function archiveAndPurgeAccount(env, {
   const [teams, transfers, confirmations, auditLogs] = await Promise.all([
     allRows(env.DB.prepare("SELECT * FROM teams WHERE leader_user_id=?").bind(userId)),
     allRows(env.DB.prepare("SELECT * FROM leader_transfers WHERE from_user_id=? OR to_user_id=? ORDER BY created_at,id").bind(userId,userId)),
-    allRows(env.DB.prepare("SELECT * FROM group_chat_confirmations WHERE user_id=? ORDER BY created_at,id").bind(userId)),
+    // group_chat_confirmations has a composite PRIMARY KEY(user_id,region_key) and no id column.
+    allRows(env.DB.prepare("SELECT * FROM group_chat_confirmations WHERE user_id=? ORDER BY created_at,region_key").bind(userId)),
     allRows(env.DB.prepare(`SELECT * FROM audit_logs
       WHERE actor_id=? OR target_id=?
         OR instr(COALESCE(metadata_json,''),?)>0

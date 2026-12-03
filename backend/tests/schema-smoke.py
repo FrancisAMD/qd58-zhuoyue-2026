@@ -455,4 +455,21 @@ db.execute("RELEASE SAVEPOINT account_archive_purge_test")
 assert db.execute("SELECT COUNT(*) FROM users WHERE id='legacy-consent'").fetchone()[0] == 0
 assert db.execute("SELECT COUNT(*) FROM account_deletion_guard WHERE user_id='legacy-consent'").fetchone()[0] == 0
 
-print("D1 schema tests: PASS (all migrations, legacy compatibility, catalog constraints, team/transfer invariants, RBAC, archive-guarded physical account purge and group-chat confirmations).")
+# The archive read queries run before any R2 write, so a missing column aborts the whole
+# delete request with an opaque 500. Replay every archive read against the real schema.
+archive_reads = [
+    ("SELECT * FROM teams WHERE leader_user_id=?", 1),
+    ("SELECT * FROM leader_transfers WHERE from_user_id=? OR to_user_id=? ORDER BY created_at,id", 2),
+    ("SELECT * FROM group_chat_confirmations WHERE user_id=? ORDER BY created_at,region_key", 1),
+    ("SELECT * FROM audit_logs WHERE actor_id=? OR target_id=? OR instr(COALESCE(metadata_json,''),?)>0 OR instr(COALESCE(metadata_json,''),?)>0 ORDER BY created_at,id LIMIT 5000", 4),
+]
+service_sql = (Path(__file__).parents[1] / "src" / "account-deletion-service.js").read_text(encoding="utf-8")
+service_flat = " ".join(service_sql.split())
+for read, placeholders in archive_reads:
+    assert read in service_flat, f"account-deletion-service.js no longer runs: {read}"
+    db.execute(read, ("legacy-transfer-recipient",) * placeholders).fetchall()
+assert "ORDER BY created_at,region_key" in service_sql.split("FROM group_chat_confirmations")[1][:80], (
+    "group_chat_confirmations has no id column; order its archive read by region_key"
+)
+
+print("D1 schema tests: PASS (all migrations, legacy compatibility, catalog constraints, team/transfer invariants, RBAC, archive-guarded physical account purge, group-chat confirmations and archive read queries).")
