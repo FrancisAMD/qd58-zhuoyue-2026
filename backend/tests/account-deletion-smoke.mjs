@@ -337,7 +337,8 @@ try {
   const hash = await passwordHash(PASSWORD);
   const { db, state } = makeDb({ hash });
   const ledger = fakeR2Bucket();
-  const env = envFor(db,ledger);
+  const backups = fakeR2Bucket();
+  const env = envFor(db,ledger,backups);
 
   turnstileMode = "reject";
   const rejected = await worker.fetch(request("/api/account/delete/request-code", {
@@ -376,36 +377,45 @@ try {
     confirmText: "DELETE", password: PASSWORD, code: "246810"
   }), env);
   assert.equal(deleted.status, 200);
-  assert.deepEqual(await deleted.json(), { ok: true, anonymized: true });
+  assert.deepEqual(await deleted.json(), { ok: true, deleted: true, archived: true });
   assert.match(deleted.headers.get("set-cookie") || "", /Max-Age=0/);
   assert.equal(state.active, false);
-  assert.equal(state.tombstone, true);
-  assert.equal(state.profileFieldsCleared, true);
-  assert.ok(state.scrubSql.includes("class_name=NULL"), "account deletion must use SQL NULL for class_name to satisfy migration 0008");
-  assert.equal(state.confirmationsDeleted, true,"account anonymization must remove historical group-chat confirmation rows");
-for (const field of [
-  "gender='undisclosed'", "greeting=''", "major_group=''", "major_discipline_code=''",
-  "admission_category_id=''", "admission_type_id=''", "campus_id=''",
-  "campus_name=''", "campus_tag=''", "secondary_phone=''", "wechat_id=''",
-  "overseas_university_name=''", "profile_review_submitted_at=''", "profile_reviewed_at=''"
-]) assert.ok(state.scrubSql.includes(field), "account deletion must scrub new profile field: " + field);
-assert.ok(state.scrubSql.includes("profile_review_status='rejected'"), "deleted accounts must leave the overseas review queue");
+  assert.equal(state.tombstone, false, "the users row must be physically removed rather than retained as a tombstone");
+  assert.equal(state.userRowDeleted, true);
+  assert.equal(state.phone, null, "the deleted phone must no longer be occupied in the active users table");
+  assert.equal(state.passwordHash, null);
+  assert.equal(state.transfersDeleted, true, "all old user-ID transfer rows must leave the live database");
+  assert.equal(state.auditLogsDeleted, true, "audit rows linked to the old user ID or phone must leave the live database");
+  assert.equal(state.confirmationsDeleted, true);
   assert.equal(state.sessionsRevoked, true);
-  assert.equal(state.leaderReleased, true);
   assert.equal(state.challengeDeleted, true);
+  assert.equal(state.archiveGuard, null, "transaction-scoped deletion guard must be removed after successful purge");
   for (const scope of ["sms:cooldown","sms:phone","login:phone"]) {
     const key = await createRateLimitKey(env.RATE_LIMIT_HMAC_SECRET,scope,PHONE);
-    assert.equal(state.rateLimits.has(key),false,"account deletion must clear phone-scoped pseudonymous rate-limit keys");
+    assert.equal(state.rateLimits.has(key),false,"account deletion must clear phone-scoped rate-limit keys");
   }
-  assert.equal(state.audit?.targetId, USER_ID);
-  assert.equal(state.audit?.metadata.includes(PHONE), false);
   const deletionIntent = JSON.parse(ledger.objects.get("account-deletion-intents/v1/"+USER_ID+".json"));
   assert.equal(deletionIntent.userId,USER_ID);
   assert.equal(deletionIntent.schemaVersion,1);
-  assert.equal(state.audit?.id,deletionIntent.eventId,"D1 audit ID must correlate with the independent R2 intent event ID");
-  assert.equal(JSON.stringify(deletionIntent).includes(PHONE),false);
-  assert.equal(JSON.stringify(deletionIntent).includes("Example Student"),false);
-  assert.equal(state.audit?.metadata.includes("Example Student"), false);
+  assert.equal(state.audit?.id,deletionIntent.eventId,"audit event must correlate with the deletion ledger");
+  assert.equal(state.audit?.action,"account.self.purged");
+  assert.equal(state.audit?.targetType,"account_archive");
+  assert.equal(state.audit?.targetId,deletionIntent.eventId);
+  assert.equal(state.audit?.metadata.includes(PHONE),false);
+  const archiveKey="account-archives/v1/"+deletionIntent.eventId+".json.enc";
+  const archiveRaw=backups.objects.get(archiveKey);
+  assert.ok(archiveRaw,"complete profile archive must be written before the D1 purge");
+  assert.equal(archiveRaw.includes(PHONE),false,"R2 archive object must not expose phone in plaintext");
+  assert.equal(archiveRaw.includes("Example Student"),false,"R2 archive object must not expose profile data in plaintext");
+  const archiveBundle=await decryptAccountArchive(env.BACKUP_MASTER_KEY_V1,JSON.parse(archiveRaw));
+  assert.equal(archiveBundle.account.id,USER_ID);
+  assert.equal(archiveBundle.account.phone,PHONE);
+  assert.equal(archiveBundle.account.name,"Example Student");
+  assert.equal(Object.hasOwn(archiveBundle.account,"password_hash"),false,"password hashes must never enter the archive");
+  assert.equal(Object.hasOwn(archiveBundle.account,"auth_version"),false,"authentication version must never enter the archive");
+  assert.ok(archiveBundle.leaderTransfers.length>0,"historical transfers must be preserved in the encrypted archive");
+  assert.ok(archiveBundle.groupChatConfirmations.length>0,"group-chat confirmations must be preserved in the archive");
+  assert.ok(archiveBundle.auditLogs.length>0,"associated audit records must be preserved in the archive");
 
   const afterDeleteProfile = await worker.fetch(new Request(API + "/api/profile", {
     headers: { origin: ORIGIN, cookie: COOKIE }
@@ -438,7 +448,8 @@ assert.ok(state.scrubSql.includes("profile_review_status='rejected'"), "deleted 
   // final audit insert fail; D1 batch then rolls back all earlier cleanup.
   const conflictDb = makeDb({ hash, forceDeleteConflict: true });
   const conflictLedger = fakeR2Bucket();
-  const conflictEnv = envFor(conflictDb.db,conflictLedger);
+  const conflictBackups = fakeR2Bucket();
+  const conflictEnv = envFor(conflictDb.db,conflictLedger,conflictBackups);
   const conflictCode = await worker.fetch(request("/api/account/delete/request-code", {
     turnstileToken: "turnstile-valid"
   }), conflictEnv);
@@ -453,10 +464,14 @@ assert.ok(state.scrubSql.includes("profile_review_status='rejected'"), "deleted 
   assert.equal(conflictDb.state.leaderReleased, false);
   assert.equal(conflictDb.state.pendingTransfersExpired, false);
   assert.equal(conflictDb.state.audit, null);
+  assert.equal(conflictDb.state.transfersDeleted, false);
+  assert.equal(conflictDb.state.userRowDeleted, false);
+  assert.equal(conflictDb.state.archiveGuard, null);
   assert.equal(conflictLedger.objects.has("account-deletion-intents/v1/"+USER_ID+".json"),true,
     "the independent deletion intent survives a D1 transaction conflict");
   const conflictIntent = JSON.parse(conflictLedger.objects.get("account-deletion-intents/v1/"+USER_ID+".json"));
   assert.equal(conflictDb.state.audit,null,"failed D1 transaction must not leave a deletion audit row");
+  assert.equal(conflictBackups.objects.size,1,"encrypted archive remains available after D1 transaction rollback");
   conflictDb.state.forceDeleteConflict = false;
 
   // The first delete request already sent an SMS and consumed this account's
@@ -481,9 +496,10 @@ assert.ok(state.scrubSql.includes("profile_review_status='rejected'"), "deleted 
   assert.equal(conflictDb.state.audit?.id,conflictIntent.eventId,
     "the retry must correlate its D1 audit row with the original create-once R2 event");
   assert.equal(conflictLedger.objects.size,1,"retry must reuse, not replace, the create-once intent");
+  assert.equal(conflictBackups.objects.size,1,"retry must reuse the same encrypted archive object");
 
   const ledgerFailureDb = makeDb({ hash });
-  const ledgerFailureEnv = envFor(ledgerFailureDb.db,fakeR2Bucket({failPut:true}));
+  const ledgerFailureEnv = envFor(ledgerFailureDb.db,fakeR2Bucket({failPut:true}),fakeR2Bucket());
   const ledgerFailureCode = await worker.fetch(request("/api/account/delete/request-code", {
     turnstileToken: "turnstile-valid"
   }), ledgerFailureEnv);
@@ -493,8 +509,22 @@ assert.ok(state.scrubSql.includes("profile_review_status='rejected'"), "deleted 
   }), ledgerFailureEnv);
   assert.equal(ledgerFailure.status,503);
   assert.equal((await ledgerFailure.json()).error,"deletion_ledger_unavailable");
-  assert.equal(ledgerFailureDb.state.batchCount,0,"D1 anonymization must not start when the external ledger write fails");
+  assert.equal(ledgerFailureDb.state.batchCount,0,"D1 purge must not start when the external ledger write fails");
   assert.equal(ledgerFailureDb.state.active,true);
+
+  const archiveFailureDb = makeDb({ hash });
+  const archiveFailureEnv = envFor(archiveFailureDb.db,fakeR2Bucket(),fakeR2Bucket({failPut:true}));
+  const archiveFailureCode = await worker.fetch(request("/api/account/delete/request-code", {
+    turnstileToken: "turnstile-valid"
+  }), archiveFailureEnv);
+  assert.equal(archiveFailureCode.status,200);
+  const archiveFailure = await worker.fetch(request("/api/account/delete", {
+    confirmText: "DELETE", password: PASSWORD, code: "246810"
+  }), archiveFailureEnv);
+  assert.equal(archiveFailure.status,503);
+  assert.equal((await archiveFailure.json()).error,"account_archive_storage_unavailable");
+  assert.equal(archiveFailureDb.state.batchCount,0,"D1 purge must not start if encrypted archive storage fails");
+  assert.equal(archiveFailureDb.state.active,true);
 
   console.log("Account lifecycle tests: PASS (session binding, Turnstile, mocked PNVS send/check, password gate, leadership guard, anonymization, session revocation and atomic conflict handling).");
 } finally {
