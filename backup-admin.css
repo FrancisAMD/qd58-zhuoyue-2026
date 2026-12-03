@@ -6,7 +6,7 @@
   color:var(--ink);
   background:var(--paper);
   border:1px solid var(--line);
-  border-radius:12px;
+  border-radius:10px;
   box-shadow:0 8px 24px rgba(24,44,32,.07);
 }
 .backup-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}

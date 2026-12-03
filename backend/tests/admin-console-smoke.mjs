@@ -16,7 +16,7 @@ assert.match(css,/\.admin-shell \.admin-table :is\(th,td\)\{font-size:13\.5px!im
 assert.match(css,/\.admin-shell :is\(\.admin-review-card,\.admin-team-card,\.group-qr-asset-card,\.admin-person-card,\.admin-account,\.donation-admin-row\)\{border-radius:10px\}/,"console cards must share one radius");
 assert.match(css,/animation:admin-view-enter \.22s cubic-bezier/,"console view switching must use the polished easing curve");
 assert.match(css,/prefers-reduced-motion:reduce\)\{\s*\.admin-main-content>\[data-admin-view\]:not\(\[hidden\]\)\{animation:none\}/,"the console view animation must be disabled for reduced motion");
-assert.match(backupCss,/\.backup-card\{[\s\S]*?border-radius:12px/,"backup cards follow the panel radius instead of a one-off 14px");
+assert.match(backupCss,/\.backup-card\{[\s\S]*?border-radius:10px/,"backup cards follow the shared console card radius instead of a one-off 14px");
 assert.match(backupCss,/\.backup-card-actions button\{[^}]*border-radius:9px/,"backup action buttons follow the shared button radius");
 
 for(const id of ["adminLogin","adminMsg","dashboard","adminPanelStatus","universityReviewPanel","universityReviewRows","refreshUniversityReviews","teamsPanel","teamsGrid","teamFilters","teamRegion","teamLevel","teamMinMembers","teamMaxMembers","teamPageLabel","adminFooter"]) {
