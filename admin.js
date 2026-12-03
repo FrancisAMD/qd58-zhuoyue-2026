@@ -713,14 +713,14 @@ $("peopleRows").addEventListener("click",async event=>{
   if(deleteButton){
     const userId=deleteButton.dataset.personDelete;
     const name=deleteButton.dataset.personName||"该同学";
-    const confirmed=confirm("确定删除「"+name+"」的报名及账号？\\n\\n此操作会永久注销账号、清除个人资料并撤销登录；历史组长转让记录会保留。若该同学仍是有其他成员的团队组长，需要先转让组长身份。此操作不可撤销。");
+    const confirmed=confirm("确定删除「"+name+"」的报名及账号？\\n\\n此操作会先将资料与关联记录加密归档到备份 R2，再从活动数据库彻底删除；历史组长转让记录也会归档。若该同学仍是有其他成员的团队组长，需要先转让组长身份。此操作不可撤销。");
     if(!confirmed)return;
     const feedback=window.ButtonFeedback?.start(deleteButton);
     if(!feedback)return;
     deleteButton.disabled=true;
     try{
       await req("/admin/people/"+encodeURIComponent(userId),null,"DELETE");
-      $("adminPanelStatus").textContent="已删除「"+name+"」的报名及账号，历史组长转让记录已保留。";
+      $("adminPanelStatus").textContent="已删除「"+name+"」的报名及账号；资料与历史关联记录已加密归档。";
       await Promise.all([loadPeople(),loadOverview(),loadTeams()]);
     }catch(error){
       $("adminPanelStatus").textContent=errorMessage(error);
