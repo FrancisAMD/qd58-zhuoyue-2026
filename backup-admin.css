@@ -6,7 +6,7 @@
   color:var(--ink);
   background:var(--paper);
   border:1px solid var(--line);
-  border-radius:14px;
+  border-radius:12px;
   box-shadow:0 8px 24px rgba(24,44,32,.07);
 }
 .backup-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
@@ -20,9 +20,9 @@
 .backup-state-failed{color:#a12e2e;background:#fae5e3}
 .backup-state-running{color:#8c6411;background:#f8efcf}
 .backup-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
-.backup-card-actions button{min-height:40px;padding:10px 14px;font-size:13px}
+.backup-card-actions button{min-height:40px;padding:10px 14px;border-radius:9px;font-size:13px}
 .backup-card-actions .ghost{background:var(--mint);color:var(--green)}
-.backup-card-actions .admin-delete-button{background:#f6e5e2;color:#984a42;border:1px solid #e9c9c3;border-radius:7px;padding:10px 14px}
+.backup-card-actions .admin-delete-button{background:#f6e5e2;color:#984a42;border:1px solid #e9c9c3;border-radius:9px;padding:10px 14px}
 .backup-card-actions button:disabled{opacity:.55;cursor:not-allowed}
 :root[data-theme="dark"] body .backup-card{background:#27372f;border-color:#405248;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 :root[data-theme="dark"] body .backup-card-actions .ghost{background:#dce9df;color:#31513f}

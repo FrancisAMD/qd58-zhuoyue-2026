@@ -2513,3 +2513,21 @@ body.modal-scroll-locked{
 #backupPanel #backupAdminMsg{margin:14px 0 0}
 #donationManagementPanel .donation-admin-list,#universityReviewPanel .admin-review-list,#peoplePanel .admin-account-list{margin-top:14px}
 .admin-shell #peopleFilters,.admin-shell #teamFilters,.admin-shell #donationCreateForm,.admin-shell #createAdmin,.admin-shell .group-qr-upload-card{margin-top:14px}
+
+/* Console card and motion polish (2026-12-03).
+   Cards carried four different radii (10 / 11 / 12 / 14) depending on which
+   stylesheet last touched them, hover feedback existed only on the public site,
+   and the panel switch animation was a flat .16s fade with no reduced-motion
+   guard. One scale now: 12px for panels, 10px for the cards inside them. */
+.admin-shell :is(.admin-review-card,.admin-team-card,.group-qr-asset-card,.admin-person-card,.admin-account,.donation-admin-row){border-radius:10px}
+.admin-shell .panel,.admin-shell .group-qr-upload-card{border-radius:12px}
+.admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card){transition:border-color .18s ease,box-shadow .18s ease}
+.admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card):hover{border-color:#c3d5c8;box-shadow:0 6px 18px rgba(38,76,54,.07)}
+:root[data-theme="dark"] body .admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card):hover{border-color:#597361;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.admin-main-content>[data-admin-view]:not([hidden]){animation:admin-view-enter .22s cubic-bezier(.22,.61,.36,1)}
+@keyframes admin-view-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+  .admin-main-content>[data-admin-view]:not([hidden]){animation:none}
+  .admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card){transition:none}
+  .admin-shell :is(.admin-team-card,.admin-review-card,.group-qr-asset-card,.backup-card,.admin-person-card):hover{box-shadow:none}
+}
