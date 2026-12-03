@@ -122,7 +122,8 @@ export async function writeEncryptedAccountArchive(bucket, masterSecret, archive
   try { stored = JSON.parse(await existing.text()); }
   catch { fail("account_archive_corrupt"); }
   const restored = await decryptAccountArchive(masterSecret, stored);
-  if (restored.archiveId !== archiveId || restored.account.id !== bundle.account.id) {
+  if (restored.archiveId !== archiveId || restored.account.id !== bundle.account.id ||
+      stored.plaintextSha256 !== envelope.plaintextSha256) {
     fail("account_archive_conflict");
   }
   return { key, created: false, plaintextSha256: stored.plaintextSha256 };
