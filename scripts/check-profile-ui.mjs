@@ -123,7 +123,7 @@ assert.ok(uiSections.includes(".donation-amount-options{\n  display:grid;\n  gri
 assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame must match the supplied PNG aspect ratio");
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
-assert.ok(html.includes("ui-sections.css?v=20261203-public-panel-rhythm-v5"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
+assert.ok(html.includes("ui-sections.css?v=20261203-public-panel-rhythm-v7"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
 assert.match(html,/app\.js\?v=20261203-local-time-display-v1/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
@@ -189,7 +189,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261203-public-panel-rhythm-v5/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261203-public-panel-rhythm-v7/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
 for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
 assert.match(html,/account-deletion-ui\.js\?v=20261203-delete-eligibility-card-v2/,"the deletion eligibility card script must use a refreshed cache version");
@@ -205,7 +205,7 @@ assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-te
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.auth-secondary-action\{[\s\S]*?margin:0!important/,"secondary actions must use the same inter-row spacing as other modal controls");
 assert.match(buttonSystem,/#modal \.dialog>\.x\{[\s\S]*?top:18px;[\s\S]*?right:30px/,"the modal close button must align with the form's inner content edges");
-assert.match(html,/ui-sections\.css\?v=20261203-public-panel-rhythm-v5/,"homepage must load the synchronized FAQ surface stylesheet");
+assert.match(html,/ui-sections\.css\?v=20261203-public-panel-rhythm-v7/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
 assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");

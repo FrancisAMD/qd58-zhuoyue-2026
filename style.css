@@ -2543,9 +2543,15 @@ body.modal-scroll-locked{
 body .panel{border-radius:12px;padding:24px}
 body .site-footer-button{border-radius:9px}
 body #goDirectory{padding:11px 18px}
+
+/* Console spacing follow-up: the console blocks are grid/flex boxes, so their
+   vertical margins do not collapse — a 14px margin on each side of a pair
+   rendered as a 28-30px step. Keep the leading element's 14px and zero the
+   follower's top margin so one step really is one step. */
+.admin-shell :is(#filters,#teamFilters,#universityReviewMsg,#backupPanel .muted,.pagination){margin-top:0}
 #backupPanel #backupAdminMsg{margin:14px 0 0}
 #donationManagementPanel .donation-admin-list,#universityReviewPanel .admin-review-list,#peoplePanel .admin-account-list{margin-top:14px}
-.admin-shell #peopleFilters,.admin-shell #teamFilters,.admin-shell #donationCreateForm,.admin-shell #createAdmin,.admin-shell .group-qr-upload-card{margin-top:14px}
+.admin-shell #filters,.admin-shell #teamFilters,.admin-shell #donationCreateForm,.admin-shell #createAdmin,.admin-shell .group-qr-upload-card{margin-top:14px}
 
 /* Console card and motion polish (2026-12-03).
    Cards carried four different radii (10 / 11 / 12 / 14) depending on which
