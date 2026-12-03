@@ -41,6 +41,15 @@ assert.deepEqual(opened, bundle);
 const second = await writeEncryptedAccountArchive(bucket, master, archiveId, requestedAt, bundle);
 assert.equal(second.created, false, "retry must reuse the original immutable archive");
 assert.equal(bucket.objects.size, 1);
+const changedBundle = {
+  ...bundle,
+  account: { ...bundle.account, name: "Changed after failed deletion attempt" }
+};
+await assert.rejects(
+  () => writeEncryptedAccountArchive(bucket, master, archiveId, requestedAt, changedBundle),
+  /account_archive_conflict/,
+  "a retry must not delete a changed profile using an outdated archive"
+);
 
 const tampered = { ...envelope, ciphertext: envelope.ciphertext.slice(0, -4) + "AAAA" };
 await assert.rejects(() => decryptAccountArchive(master, tampered), /account_archive_/);
