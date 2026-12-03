@@ -588,8 +588,8 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 #groups{display:flex;flex-direction:column;gap:22px}
 #groups[hidden]{display:none!important}
 #groups>.directory-school,#groups>#teamSummary,#groups>#directory{width:100%;margin:0!important}
-#groups>.directory-school{padding:20px 22px}
-#groups>#teamSummary{padding:22px}
+#groups>.directory-school{padding:24px}
+#groups>#teamSummary{padding:24px}
 #teamSummary>.directory-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
 #teamSummary>.directory-team-grid>div{padding:15px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:grid;gap:7px}
 #teamSummary>#leaderTransferPanel,#teamSummary>#transferInbox{margin-top:20px!important;padding-top:17px;border-top:1px solid var(--line)}
@@ -2541,8 +2541,6 @@ body.modal-scroll-locked{
    were 8px against the 9px used by every other control. Panels now share the
    console scale: 12px radius, 24px padding. */
 body .panel{border-radius:12px;padding:24px}
-body .panel.directory-school{padding:22px}
-body #teamSummary,body #groupChatPanel,body #donationModule{padding:24px}
 body .site-footer-button{border-radius:9px}
 body #goDirectory{padding:11px 18px}
 #backupPanel #backupAdminMsg{margin:14px 0 0}
