@@ -775,9 +775,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
    wall now fills whatever slot holds it and never adds side margins; only the
    homepage slot, which spans the full width, supplies the 16px inset itself. */
 @media(max-width:760px){
-  .university-logo-wall{width:100%;margin:18px 0}
   #homeUniversityLogoWallSlot{padding:0 16px}
-  main .home-faq{width:auto;margin:18px 16px}
 }
 
 /* Site footer: two-line identity at left, two actions at right. */
