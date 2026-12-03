@@ -1880,7 +1880,7 @@ if(path==="/api/teams/transfer" && method==="POST") {
     }
     return response({counts:{total:Number(counts?.total||0),completed:Number(counts?.completed||0),consented:Number(counts?.consented||0)},teamCount:Number(teamCount?.total||0),teams},200,origin,env);
   }
-  const adminPersonDeleteMatch = path.match(/^\\/api\\/admin\\/people\\/([a-f0-9]{32})$/);
+  const adminPersonDeleteMatch = path.match(/^\/api\/admin\/people\/([a-f0-9]{32})$/);
   if (adminPersonDeleteMatch && method === "DELETE") {
     const admin = await currentAdmin(request,env);
     if (!admin) return response({error:"unauthorized"},401,origin,env);
