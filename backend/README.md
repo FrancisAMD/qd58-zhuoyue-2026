@@ -25,7 +25,9 @@ Cloudflare Worker
 | src/account-deletion-preflight.js | 账号删除前置资格检查与请求包装 |
 | src/worker.js | API 路由、认证、业务逻辑和定时维护任务 |
 | src/university-catalog-import.js | 高校目录导入暂存、校验与提交 |
-| src/account-deletion-ledger.js | 账号删除意图台账逻辑 |
+| src/account-deletion-ledger.js | 独立 R2 删除意图台账，防止旧备份复活已删除账号 |
+| src/account-archive.js | 使用 HKDF 派生子密钥与 AES-256-GCM 加密个人资料及关联记录，存入备份 R2 |
+| src/account-deletion-service.js | 用户自助与管理员共用的加密归档、D1 物理删除和审计事务 |
 | src/d1-backup-crypto.js | 备份清单签名、密钥派生与校验 |
 | src/d1-backup-export.js | D1 备份导出辅助逻辑 |
 | src/xlsx.js | Worker 兼容的 XLSX 生成 |
@@ -96,8 +98,9 @@ Secrets 名称、管理员首位 owner 初始化、账号删除与匿名化、�
 - GitHub Actions Workflow：.github/workflows/d1-backup.yml。
 - 计划任务：每天 18:05 UTC（日本时间次日 03:05）。
 - 加密与恢复操作：[docs/d1-backup-restore.md](../docs/d1-backup-restore.md)。
+- 加密账号归档位于同一备份 Bucket 的 `account-archives/v1/` 前缀，默认保留 30 天；可通过 `ACCOUNT_ARCHIVE_RETENTION_DAYS` 设置 7–365 天。
 - 技术保留期不等同于正式个人信息保留政策。
-- 生产恢复存在删除隐私阻断项：删除台账 R2 绑定和恢复后删除意图重放 / 对账完成前，不得将旧快照恢复到生产。
+- 生产恢复存在删除隐私阻断项：删除台账已绑定，但恢复后删除意图自动重放 / 对账和生产恢复演练尚未完成，不得将旧快照恢复到生产。
 
 ---
 
