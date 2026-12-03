@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import worker, { createRateLimitKey, derivePassword, PBKDF2_ITERATIONS } from "../src/worker.js";
+import { decryptAccountArchive } from "../src/account-archive.js";
 
 const ORIGIN = "https://58er.eon21.space";
 const API = "https://api.58er.eon21.space";
@@ -38,13 +39,14 @@ async function passwordHash(password) {
 
 function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
   const state = {
-    active: true, tombstone: false, phone: PHONE, passwordHash: hash,
+    active: true, tombstone: false, phone: PHONE, passwordHash: hash, userId: USER_ID,
     leadership: otherMembers === null ? null : { id: TEAM_ID, other_members: otherMembers },
     forceDeleteConflict, rateLimits: new Map(), challenge: null,
     challengeDeleted: false, challengeConsumed: false, sessionsRevoked: false,
     leaderReleased: false, pendingTransfersExpired: false, profileFieldsCleared: false,
-    confirmationsDeleted: false,
-    audit: null, batchCount: 0, scrubSql: ""
+    confirmationsDeleted: false, transfersDeleted: false, auditLogsDeleted: false,
+    userRowDeleted: false, archiveGuard: null,
+    audit: null, batchCount: 0
   };
   const db = {
     prepare(sql) {
@@ -53,6 +55,17 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
         bind(...args) { this.args = args; return this; },
         async first() {
           const a = this.args;
+          if (sql.startsWith("SELECT * FROM users WHERE id=? AND deleted_at=''")) {
+            if (!state.active || a[0] !== state.userId) return null;
+            return { id: state.userId, phone: state.phone, password_hash: state.passwordHash, auth_version: 1,
+              name: "Example Student", high_school: "青岛五十八中", class_name: "高三(1)班",
+              university_id: "uni-test", grade: "大一", province: "山东省", city: "青岛", bio: "private note",
+              greeting: "hello", gender: "undisclosed", major_group: "理学", major_discipline_code: "07",
+              secondary_phone: "13900000000", wechat_id: "private-wechat", phone_visible_to_team: 0,
+              consent_given: 1, consent_at: "2026-11-14T00:00:00Z", consent_version: "test-v1",
+              account_consent_at: "2026-11-14T00:00:00Z", account_consent_version: "test-v1", deleted_at: "" };
+          }
+          if (sql.startsWith("SELECT COUNT(*) AS total FROM audit_logs")) return { total: 1 };
           if (sql.startsWith("SELECT u.id,u.phone")) {
             if (!state.active) return null;
             return {
@@ -106,6 +119,23 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
           }
           return null;
         },
+        async all() {
+          if (sql.startsWith("SELECT * FROM teams WHERE leader_user_id=?")) {
+            return { results: state.leadership ? [{ id: state.leadership.id, university_id: "uni-test", leader_user_id: USER_ID }] : [] };
+          }
+          if (sql.startsWith("SELECT * FROM leader_transfers WHERE from_user_id=?")) {
+            return { results: [{ id: "transfer-test", from_user_id: USER_ID, to_user_id: "b".repeat(32), status: "accepted",
+              from_name_snapshot: "Example Student", to_name_snapshot: "Another Student" }] };
+          }
+          if (sql.startsWith("SELECT * FROM group_chat_confirmations WHERE user_id=?")) {
+            return { results: [{ user_id: USER_ID, region_key: "shanghai", confirmed_at: "2026-11-25T00:00:00Z" }] };
+          }
+          if (sql.startsWith("SELECT * FROM audit_logs")) {
+            return { results: [{ id: "prior-audit", actor_id: USER_ID, target_id: "team-test",
+              action: "team.transfer.created", metadata_json: JSON.stringify({ userId: USER_ID, phone: PHONE }) }] };
+          }
+          return { results: [] };
+        },
         async run() {
           const a = this.args;
           if (sql.startsWith("INSERT INTO rate_limits(")) {
@@ -154,9 +184,13 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
             state.challengeConsumed = true;
             return { meta: { changes: 1 } };
           }
-          if (sql.startsWith("UPDATE leader_transfers SET status='expired'")) {
-            state.pendingTransfersExpired = true;
-            return { meta: { changes: 0 } };
+          if (sql.startsWith("INSERT INTO account_deletion_guard")) {
+            state.archiveGuard = { userId: a[0], archiveId: a[1] };
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith("DELETE FROM leader_transfers")) {
+            state.transfersDeleted = true;
+            return { meta: { changes: 1 } };
           }
           if (sql.startsWith("DELETE FROM sessions")) {
             state.sessionsRevoked = true;
@@ -171,6 +205,23 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
             state.confirmationsDeleted = true;
             return { meta: { changes: 1 } };
           }
+          if (sql.startsWith("DELETE FROM audit_logs")) {
+            state.auditLogsDeleted = true;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith("DELETE FROM users WHERE id=?")) {
+            if (!state.active || state.forceDeleteConflict) return { meta: { changes: 0 } };
+            state.active = false;
+            state.userRowDeleted = true;
+            state.phone = null;
+            state.passwordHash = null;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith("DELETE FROM account_deletion_guard")) {
+            if (state.active) throw new Error("account_delete_conflict");
+            state.archiveGuard = null;
+            return { meta: { changes: 1 } };
+          }
           if (sql.startsWith("DELETE FROM rate_limits")) {
             for (const key of a) state.rateLimits.delete(key);
             return { meta: { changes: 1 } };
@@ -182,21 +233,9 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
             }
             return { meta: { changes: 1 } };
           }
-          if (sql.startsWith("UPDATE users SET phone='deleted:'||id")) {
-            state.scrubSql = sql;
-            if (!sql.includes("class_name=NULL")) throw new Error("account_deletion_requires_full_anonymization");
-            if (!state.active || state.forceDeleteConflict) return { meta: { changes: 0 } };
-            state.active = false;
-            state.tombstone = true;
-            state.phone = "deleted:" + USER_ID;
-            state.passwordHash = null;
-            state.profileFieldsCleared = true;
-            return { meta: { changes: 1 } };
-          }
           if (sql.startsWith("INSERT INTO audit_logs")) {
-            // Mirror migration 0009: audit only succeeds after the tombstone.
-            if (!state.tombstone) throw new Error("account_delete_conflict");
-            state.audit = { id: a[0], targetId: a[1], metadata: a[2] };
+            state.audit = { id: a[0], actorType: a[1], actorId: a[2], action: a[3],
+              targetType: a[4], targetId: a[5], metadata: a[6] };
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 1 } };
@@ -204,7 +243,7 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
       };
     },
     async batch(statements) {
-      if (statements.some(statement => statement.sql.startsWith("UPDATE users SET phone='deleted:'||id"))) {
+      if (statements.some(statement => statement.sql.startsWith("DELETE FROM users WHERE id=?"))) {
         state.batchCount += 1;
       }
       const snapshot = {
@@ -215,7 +254,9 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
         challenge: state.challenge ? { ...state.challenge } : null,
         challengeDeleted: state.challengeDeleted, sessionsRevoked: state.sessionsRevoked,
         leaderReleased: state.leaderReleased, pendingTransfersExpired: state.pendingTransfersExpired,
-        profileFieldsCleared: state.profileFieldsCleared, confirmationsDeleted: state.confirmationsDeleted, audit: state.audit
+        profileFieldsCleared: state.profileFieldsCleared, confirmationsDeleted: state.confirmationsDeleted,
+        transfersDeleted: state.transfersDeleted, auditLogsDeleted: state.auditLogsDeleted,
+        userRowDeleted: state.userRowDeleted, archiveGuard: state.archiveGuard ? { ...state.archiveGuard } : null, audit: state.audit
       };
       try {
         const results = [];
@@ -230,9 +271,9 @@ function makeDb({ hash, otherMembers = 0, forceDeleteConflict = false } = {}) {
   return { db, state };
 }
 
-function envFor(DB, DELETE_LEDGER = fakeR2Bucket()) {
+function envFor(DB, DELETE_LEDGER = fakeR2Bucket(), D1_BACKUPS = fakeR2Bucket()) {
   return {
-    APP_ORIGIN: ORIGIN, DB, DELETE_LEDGER,
+    APP_ORIGIN: ORIGIN, DB, DELETE_LEDGER, D1_BACKUPS, BACKUP_MASTER_KEY_V1: "01".repeat(32),
     RATE_LIMIT_HMAC_SECRET: "account-delete-rate-limit-secret-0123456789abcdef",
     TURNSTILE_SECRET_KEY: "turnstile-test-secret",
     ALIBABA_ACCESS_KEY_ID: "test-access-key-id",
