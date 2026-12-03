@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const root=new URL("../",import.meta.url);
 const html=readFileSync(new URL("index.html",root),"utf8");
+const deletionUi=readFileSync(new URL("account-deletion-ui.js",root),"utf8");
 const js=readFileSync(new URL("app.js",root),"utf8");
 const css=readFileSync(new URL("style.css",root),"utf8");
 const theme=readFileSync(new URL("theme.js",root),"utf8");
@@ -50,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261203-account-purge-archive-v6/,"the homepage must load the account purge archive frontend");
+assert.match(html,/app\.js\?v=20261203-account-purge-archive-v7/,"the homepage must load the account purge archive frontend");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
 assert.match(html,/id="regGoLogin"/,"a verified existing account must have a direct login action");
@@ -122,7 +123,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261129-faq-backboard-synchronized-v1"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261203-account-purge-archive-v6/,"the page must load account deletion archive and purge messages");
+assert.match(html,/app\.js\?v=20261203-account-purge-archive-v7/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -187,9 +188,17 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261129-auth-dialog-height-transition-v1/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261203-account-delete-eligibility-card-v1/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
 for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
+assert.match(html,/account-deletion-ui\.js\?v=20261203-delete-eligibility-card-v2/,"the deletion eligibility card script must use a refreshed cache version");
+assert.ok(html.includes('id="deleteEligibilityCard" class="delete-eligibility-card"'),"account deletion must show a dedicated eligibility status card");
+const deletionStart=html.indexOf('<form id="deleteAccountForm"');
+const deletionForm=html.slice(deletionStart,html.indexOf("</form>",deletionStart)+7);
+assert.ok(!deletionForm.includes("deleteConfirm")&&!deletionForm.includes("输入 DELETE"),"self-service deletion must not require typing DELETE");
+assert.ok(deletionForm.includes('id="deletePassword"')&&deletionForm.includes('id="deleteCode"'),"self-service deletion must retain password and SMS verification");
+assert.ok(deletionUi.includes('ready: "资格检查通过"')&&deletionUi.includes('blocked: "暂不符合删除条件"')&&deletionUi.includes('error: "暂时无法完成检查"'),"eligibility card must expose its checked, blocked and error states");
+assert.ok(css.includes('.delete-eligibility-card[data-state="ready"]')&&css.includes(".delete-eligibility-card[data-state=\"error\"]"),"eligibility card must style successful and failed states");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form\{[\s\S]*?display:flex;[\s\S]*?gap:16px/,"all authentication forms must use the same vertical rhythm");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(118px,132px\)/,"SMS verification fields and send buttons must use a shared aligned grid");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
