@@ -25,9 +25,11 @@ try:
         assert cells["I2"] == "山东省"
         assert cells["J1"] == "入群确认状态"
         assert cells["J2"] == "二维码服务暂不可用"
-        assert cells["K1"] == "入群确认时间"
+        assert cells["K1"] == "入群确认时间(UTC+8)"
         assert cells["L1"] == "资料同意状态"
         assert cells["L2"] == "已同意"
+        assert cells["M1"] == "创建时间(UTC+8)"
+        assert cells["N1"] == "更新时间(UTC+8)"
         assert not sheet.findall(".//x:f", ns), "all cells must be strings, never formulas"
         pane = sheet.find(".//x:pane", ns)
         assert pane is not None and pane.attrib.get("state") == "frozen"
