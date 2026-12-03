@@ -1,5 +1,5 @@
 import { buildXlsxWorkbook } from "./xlsx.js";
-import { backupManifestKey, getBackupMasterKey, verifyBackupManifest } from "./d1-backup-crypto.js";
+import { backupManifestKey, getBackupMasterKey, parseBackupMasterKey, verifyBackupManifest } from "./d1-backup-crypto.js";
 import { archiveAndPurgeAccount } from "./account-deletion-service.js";
 import {
   stageCatalogImport,
@@ -688,8 +688,9 @@ async function route(request, env) {
       smsCredentialsConfigured:!!env.ALIBABA_ACCESS_KEY_ID&&!!env.ALIBABA_ACCESS_KEY_SECRET,
       smsTemplateConfigured:!!env.ALIBABA_SIGN_NAME&&!!env.ALIBABA_TEMPLATE_CODE,
       backupStorageConfigured:!!env.D1_BACKUPS,
+      deletionLedgerConfigured:!!env.DELETE_LEDGER,
       backupDispatchConfigured:typeof env.GITHUB_BACKUP_DISPATCH_TOKEN==="string"&&env.GITHUB_BACKUP_DISPATCH_TOKEN.length>=20,
-      backupEncryptionConfigured:typeof env.BACKUP_MASTER_KEY_V1==="string"&&env.BACKUP_MASTER_KEY_V1.length>=32
+      backupEncryptionConfigured:(()=>{try{parseBackupMasterKey(env.BACKUP_MASTER_KEY_V1);return true}catch{return false}})()
     }
   },200,origin,env);
   if(path==="/api/donations" && method==="GET") {
@@ -951,14 +952,19 @@ async function route(request, env) {
       const known=String(e.error||e.message||"account_delete_failed");
       const conflict=["account_delete_conflict","leader_transfer_required","account_archive_conflict",
         "account_deletion_requires_team_transfer","account_deletion_requires_no_pending_transfer"].find(code=>known.includes(code));
+      const backupKeyInvalid=["backup_key_not_configured","backup_key_invalid"].includes(known);
+      const deletionSchemaUnavailable=/no such table:\s*account_deletion_guard|account_deletion_archive_context_required/i.test(known);
       const error=conflict==="account_deletion_requires_team_transfer"?"leader_transfer_required":
-        conflict==="account_deletion_requires_no_pending_transfer"?"account_delete_conflict":conflict||known;
+        conflict==="account_deletion_requires_no_pending_transfer"?"account_delete_conflict":
+        backupKeyInvalid?"account_archive_key_invalid":
+        deletionSchemaUnavailable?"account_archive_schema_unavailable":conflict||known;
       const expectedClientErrors=new Set([
         "invalid_code","current_password_invalid",
         "leader_transfer_required","account_delete_conflict","account_archive_conflict"
       ]);
       const unavailable=new Set([
-        "account_archive_storage_unavailable","account_archive_corrupt",
+        "account_archive_storage_unavailable","account_archive_key_invalid","account_archive_schema_unavailable",
+        "backup_key_not_configured","backup_key_invalid","rate_limit_secret_not_configured","account_archive_corrupt",
         "account_archive_authentication_failed","account_archive_integrity_failed",
         "deletion_ledger_unavailable","deletion_ledger_binding_missing","deletion_ledger_corrupt"
       ]);
