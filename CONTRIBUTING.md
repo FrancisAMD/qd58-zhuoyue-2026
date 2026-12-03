@@ -21,6 +21,7 @@
 - **构建标记：** 每次改动 Worker 代码都要更新 /api/health 的 `build` 值，并同步 backend/tests/worker-smoke.mjs 中的断言；部署后用 https://api.58er.eon21.space/api/health 复核该值。
 - **换行：** 所有文本文件保持 LF（.gitattributes 已强制 eol=lf），不要提交 CRLF。Windows 本机若检出为 CRLF，按 README「环境要求」调整该仓库的 core.autocrlf / core.eol，否则部分按行比对的检查会假失败。
 - **依赖：** 尽量避免无必要的运行时依赖；如需新增依赖，说明用途和对 Worker 兼容性的影响。
+- **UI 尺寸刻度：** 全站统一为——面板 12px 圆角 / 24px padding，面板内的卡片 10px，控件（按钮、输入框、select、file）9px 圆角；后台操作按钮 44px、分页与侧栏按钮 40px、输入控件 44px；面板内相邻块之间固定 14px。新增组件请套用这套刻度，不要新造圆角或内边距档位；改动后用浏览器实测量一遍（computed style），并在 `backend/tests/admin-console-smoke.mjs` 或 `scripts/check-profile-ui.mjs` 里补一条断言钉住，防止后续 style.css 编辑把刻度改回去。
 
 ## 提交前检查
 

@@ -327,3 +327,13 @@
 - Added operator instructions for read-only inspection of `admin_users`, first-owner bootstrap, and checking Worker Secret names. No passwords, SQL files, cookie values, or secret values are stored in the repository.
 - Remote Cloudflare D1 and Worker Secrets remain unverified because no Cloudflare runtime/authorization is available in this session. No password reset, remote SQL, secret change, or deployment was performed.
 - CI verification is pending for the latest test corrections.
+
+
+## 2026-12-03 会话记录
+
+- 账号删除报“服务器内部错误”已修复：`backend/src/account-deletion-service.js` 里归档读取语句按 `ORDER BY created_at,id` 排序，而 `group_chat_confirmations` 的主键是 `(user_id, region_key)`、没有 `id` 列，改为 `ORDER BY created_at,region_key`。`backend/tests/schema-smoke.py` 新增回归防护，把归档读取 SQL 在 migrations 构建的真实 schema 上执行，并比对源码 SQL 文本。
+- 手机号短信日额度由硬编码 5 提升到 20，且改为可配置：`SMS_PHONE_DAILY_LIMIT`（`backend/wrangler.toml [vars]`），滚动 24 小时窗口；`rate_limited` 响应现在透传 `details.limitScope`，前端按 `phone_daily` / `ip_hourly` / `cooldown` 显示不同文案。
+- 时间显示：存储与 API 保持 UTC ISO，前端新增 `time-format.js`（`Asia/Shanghai`），admin 7 处与 index 1 处时间全部转北京时间；CSV/XLSX 导出由 Worker 的 `localTimeText()` 渲染，表头标注 `(UTC+8)`。
+- 前端尺寸刻度统一（浏览器实测驱动）：后台按钮 44px（分页与侧栏 40px）、所有输入控件 44px / 9px 圆角（含 select 与 file）、面板 12px 圆角 24px padding、面板内卡片 10px、面板内竖向节奏 14px；名单表头 12px、单元格 13.5px。后台登录卡改为居中 460px 卡片，小屏下名单信息框单列。
+- 文档校正：`OPERATIONS-SECURITY.md` 三处与线上矛盾的表述（迁移范围 0001–0011、`--expected-migration 0019`、`DELETE_LEDGER` 未绑定）已更正，并新增删除排障错误码表、短信额度小节、时间存储与显示小节；`docs/account-deletion-ledger-setup.md` 去掉过时的 anonymization 措辞。
+- Worker 部署版本标记：`local-time-display-20261203`；`npx wrangler d1 migrations list --remote` 显示 0020 已应用，无待应用迁移。
