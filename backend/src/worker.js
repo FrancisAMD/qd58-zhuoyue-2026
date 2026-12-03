@@ -959,7 +959,13 @@ async function route(request, env) {
         "invalid_code","current_password_invalid","account_delete_confirm_required",
         "leader_transfer_required","account_delete_conflict"
       ]);
-      const internalFailure=!expectedClientErrors.has(error)&&!e.status;
+      const unavailable=new Set([
+        "account_archive_storage_unavailable","account_archive_corrupt",
+        "account_archive_authentication_failed","account_archive_integrity_failed",
+        "deletion_ledger_unavailable","deletion_ledger_binding_missing","deletion_ledger_corrupt"
+      ]);
+      const internalFailure=!expectedClientErrors.has(error)&&!unavailable.has(error)&&
+        error!=="account_archive_too_large"&&!e.status;
       if(internalFailure){
         console.error("Account deletion failed",{
           stage:deletionStage,rayId:request.headers.get("cf-ray")||"",
@@ -967,11 +973,6 @@ async function route(request, env) {
           errorMessage:String(e?.message||"unknown").slice(0,300)
         });
       }
-      const unavailable=new Set([
-        "account_archive_storage_unavailable","account_archive_corrupt",
-        "account_archive_authentication_failed","account_archive_integrity_failed",
-        "deletion_ledger_unavailable","deletion_ledger_binding_missing","deletion_ledger_corrupt"
-      ]);
       const status=e.status||
         (unavailable.has(error)?503:
          error==="account_archive_too_large"?413:
