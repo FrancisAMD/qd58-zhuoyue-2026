@@ -766,6 +766,20 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   .directory-stage{padding-top:50px}
 }
 
+/* Mobile edge alignment (2026-12-03). Measured at 390px on production, the page
+   boxes used four different horizontal insets: the account card 16px, the
+   profile step cards 18px, the FAQ board 16px and the logo wall 18px on the
+   left but 33px on the right (auto margins inside a full-width slot). One
+   shared inset now drives all of them, so the left and right edges line up
+   from the first card to the footer. */
+@media(max-width:760px){
+  :root{--page-inset:18px}
+  .journey-steps{width:auto;margin:18px var(--page-inset) 0}
+  #homeUniversityLogoWallSlot>.university-logo-wall{width:auto;margin:18px var(--page-inset)}
+  main .home-faq{width:auto;margin:18px var(--page-inset)}
+  .account-bottom{width:auto;padding:0;margin:18px var(--page-inset) 28px}
+}
+
 /* Site footer: two-line identity at left, two actions at right. */
 .site-footer{
   box-sizing:border-box;
