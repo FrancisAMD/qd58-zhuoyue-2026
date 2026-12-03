@@ -13,7 +13,9 @@ bucket_name = "qd58-account-deletion-ledger"`));
 assert.match(worker, /deletionStage="verify_sms_code"[\s\S]*?deletionStage="write_deletion_ledger"[\s\S]*?deletionStage="d1_anonymization_batch"/);
 assert.match(worker, /internalFailure\?500/);
 assert.match(worker, /Account deletion failed/);
-assert.match(worker,/const adminPersonDeleteMatch[\\s\\S]*?hasAdminPermission\\(admin,"people:delete"\\)[\\s\\S]*?archiveAndPurgeAccount\\(env/,"administrator deletion must be authorized and use the shared archive-and-purge service");
+const adminRouteStart=worker.indexOf("const adminPersonDeleteMatch");
+const adminRoute=worker.slice(adminRouteStart,adminRouteStart+2400);
+assert.ok(adminRouteStart>=0&&adminRoute.includes('hasAdminPermission(admin,"people:delete")')&&adminRoute.includes("archiveAndPurgeAccount(env"),"administrator deletion must be authorized and use the shared archive-and-purge service");
 assert.match(worker,/actorType:"system"/,"self-service deletion must use the shared purge service");
 assert.match(worker,/actorType:"admin"/,"administrator deletion must use the shared purge service");
 
