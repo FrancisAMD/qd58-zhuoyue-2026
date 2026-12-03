@@ -747,7 +747,6 @@ function setJourneyStep(step){
 const journeyEntranceAnimations=new WeakMap();
 function replayJourneyEntrance(step){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
-  const navButton=document.querySelector('[data-journey-step="'+step+'"]');
   const intro=(step==="directory"?$("groups"):$("join")).querySelector(".journey-section-intro");
   let stageNodes=[];
   if(step==="university"){
@@ -763,18 +762,16 @@ function replayJourneyEntrance(step){
       $("donationModule")
     ];
   }
-  const targets=[navButton,intro,...stageNodes].filter((node,index,array)=>
+  const targets=[intro,...stageNodes].filter((node,index,array)=>
     node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getClientRects().length>0
   );
   targets.forEach((target,index)=>{
     const previous=journeyEntranceAnimations.get(target);
     if(previous)previous.cancel();
-    const from=index===0
-      ?{opacity:.55,transform:"translateY(4px) scale(.96)"}
-      :{opacity:0,transform:"translateY(14px) scale(.992)"};
+    const from={opacity:0,transform:"translateY(14px) scale(.992)"};
     const animation=target.animate(
       [from,{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:index===0?420:520,delay:index===0?0:65*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+      {duration:520,delay:index===0?0:65*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
