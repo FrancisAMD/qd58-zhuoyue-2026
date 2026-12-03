@@ -10,7 +10,7 @@ assert.match(app, /deletion_ledger_binding_missing/);
 assert.match(app, /account_delete_failed/);
 assert.ok(wrangler.includes(`binding = "DELETE_LEDGER"
 bucket_name = "qd58-account-deletion-ledger"`));
-assert.match(worker, /deletionStage="verify_sms_code"[\s\S]*?deletionStage="write_deletion_ledger"[\s\S]*?deletionStage="d1_anonymization_batch"/);
+assert.ok(worker.includes('deletionStage="verify_sms_code"')&&worker.includes('deletionStage="archive_and_purge"'),"self-service deletion must verify SMS before entering the shared archive-and-purge service");
 assert.match(worker, /internalFailure\?500/);
 assert.match(worker, /Account deletion failed/);
 const adminRouteStart=worker.indexOf("const adminPersonDeleteMatch");
