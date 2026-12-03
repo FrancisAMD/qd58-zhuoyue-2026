@@ -18,6 +18,9 @@ assert.match(css,/animation:admin-view-enter \.22s cubic-bezier/,"console view s
 assert.match(css,/prefers-reduced-motion:reduce\)\{\s*\.admin-main-content>\[data-admin-view\]:not\(\[hidden\]\)\{animation:none\}/,"the console view animation must be disabled for reduced motion");
 assert.match(backupCss,/\.backup-card\{[\s\S]*?border-radius:10px/,"backup cards follow the shared console card radius instead of a one-off 14px");
 assert.match(backupCss,/\.backup-card-actions button\{[^}]*border-radius:9px/,"backup action buttons follow the shared button radius");
+assert.match(css,/\.admin-shell form\.admin-login\{width:min\(100%,460px\);max-width:460px/,"the sign-in card must stay a narrow centred card, not a full-width panel");
+assert.match(css,/\.admin-shell form\.admin-login>button\.btn\{width:100%;height:47px/,"the sign-in button must match the site-wide full-width auth action");
+assert.match(css,/max-width:620px\)\{\s*#peoplePanel \.admin-person-info-row\{grid-template-columns:minmax\(0,1fr\)/,"roster info boxes must stack on small screens");
 
 for(const id of ["adminLogin","adminMsg","dashboard","adminPanelStatus","universityReviewPanel","universityReviewRows","refreshUniversityReviews","teamsPanel","teamsGrid","teamFilters","teamRegion","teamLevel","teamMinMembers","teamMaxMembers","teamPageLabel","adminFooter"]) {
   assert.match(html,new RegExp('id="'+id+'"'),"admin.html must contain #"+id);
@@ -33,7 +36,7 @@ assert.match(js,/密码已被登录接口接受，但随后读取管理员会话
 assert.match(js,/已登录；部分面板加载失败/);
 assert.doesNotMatch(js,/DEMO_DATA|renderDemo|openDemo|dashboardDemo/,"admin JavaScript must not contain fictional demo datasets or renderers");
 assert.doesNotMatch(css,/\.admin-demo|\.demo-warning|\.demo-tabs/,"admin stylesheet must not retain the demo UI");
-assert.match(html,/style\.css\?v=20261203-admin-card-motion-v1/,"admin must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261203-admin-login-rhythm-v1/,"admin must load the latest shared stylesheet");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"admin must load the shared button design system");
 assert.match(html,/button-feedback\.js\?v=20261129-static-journey-buttons-v1/,"admin must load shared asynchronous button feedback");
 const formControls = readFileSync(new URL("form-controls.css",root),"utf8");
@@ -153,7 +156,7 @@ assert.doesNotMatch(js,/58ER · MEMBER/,"roster cards must not show the decorati
 assert.match(js,/class="admin-person-grade admin-person-info-box"><small>当前年级/,"roster card grade must have its own labeled block");
 assert.match(js,/class="admin-person-high-school admin-person-info-box"><small>高中/,"roster card high school must have its own labeled block");
 assert.match(css,/#peoplePanel \.admin-person-info-row\{\s*display:grid!important;\s*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)!important;/,"high school and grade blocks should appear side by side");
-assert.match(html,/style\.css\?v=20261203-admin-card-motion-v1/,"admin must load the latest shared stylesheet");
+assert.match(html,/style\.css\?v=20261203-admin-login-rhythm-v1/,"admin must load the latest shared stylesheet");
 assert.match(html,/admin\.js\?v=20261203-local-time-display-v1/,"admin must load the current admin script");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"admin must load the shared UTC to local time formatter");
 assert.ok(js.includes("formatLocalTime(item.createdAt") && js.includes("formatLocalTime(item.lastLoginAt"),"admin timestamps must render in Beijing time, not raw UTC");
