@@ -437,4 +437,22 @@ must_fail(
     "INSERT INTO group_chat_confirmations(user_id,region_key,university_id_snapshot,qr_uploaded_at_snapshot,confirmed_at) VALUES(?,?,?,?,?)",
     ("missing-user","heilongjiang","university-1","2026-11-27T00:00:00Z","2026-11-27T00:01:00Z")
 )
-print("D1 schema tests: PASS (all migrations, legacy compatibility, catalog constraints, team/transfer invariants, RBAC, account anonymization and group-chat confirmations).")
+# Physical account deletion requires a transaction-scoped archive guard.
+guard_columns = {row[1] for row in db.execute("PRAGMA table_info(account_deletion_guard)")}
+assert {"user_id","archive_id","actor_type","actor_id","created_at"} <= guard_columns
+assert db.execute("SELECT COUNT(*) FROM users WHERE id='legacy-consent'").fetchone()[0] == 1
+must_fail("DELETE FROM users WHERE id=?", ("legacy-consent",))
+archive_id = "d" * 32
+db.execute(
+    "INSERT INTO account_deletion_guard(user_id,archive_id,actor_type,actor_id,created_at) VALUES(?,?,?,?,?)",
+    ("legacy-consent", archive_id, "system", None, "2026-12-03T00:00:00Z"),
+)
+must_fail("DELETE FROM account_deletion_guard WHERE user_id=?", ("legacy-consent",))
+db.execute("SAVEPOINT account_archive_purge_test")
+db.execute("DELETE FROM users WHERE id=?", ("legacy-consent",))
+db.execute("DELETE FROM account_deletion_guard WHERE user_id=?", ("legacy-consent",))
+db.execute("RELEASE SAVEPOINT account_archive_purge_test")
+assert db.execute("SELECT COUNT(*) FROM users WHERE id='legacy-consent'").fetchone()[0] == 0
+assert db.execute("SELECT COUNT(*) FROM account_deletion_guard WHERE user_id='legacy-consent'").fetchone()[0] == 0
+
+print("D1 schema tests: PASS (all migrations, legacy compatibility, catalog constraints, team/transfer invariants, RBAC, archive-guarded physical account purge and group-chat confirmations).")
