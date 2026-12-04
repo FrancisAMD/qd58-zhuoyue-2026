@@ -2592,27 +2592,31 @@ body #goDirectory{padding:11px 18px}
    else; they were 6px, which read as a wrong corner next to the 12px panel. */
 #appStage>.section#join{padding-bottom:22px}
 
-/* Step bar press motion (2026-12-03). These buttons carry the shared .ghost /
-   .btn classes, and clicking swaps ghost -> active btn, so two different hover
-   rules competed: measured transform went scale(0.989) -> 0.997 -> 1 while the
-   box moved 31 -> 30 -> 29 -> 28px, which reads as a jump once the pointer is
-   still on the button. The step bar now owns one coherent response: lift 1px on
-   hover, settle back to the rest line while pressed, no scaling, and the same
-   easing in both directions. */
+/* Step bar motion (2026-12-04). The springy feel of the original is kept, but
+   the activation pop now ends exactly on the hover transform (-1px, scale 1):
+   the earlier jump was the animation finishing at translateY(0) scale(1) while
+   hover still wanted -1px, so the button snapped once the motion was over.
+   Overshoot mid-flight plus a soft cubic-bezier give the bounce back without a
+   trailing snap. Pressing compresses slightly and recovers with the same ease. */
 .journey-steps button{
   transform:translateY(0);
-  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .2s cubic-bezier(.22,.61,.36,1);
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .26s cubic-bezier(.18,.86,.24,1.08);
 }
 .journey-steps button:hover:not(:disabled),
-.journey-steps button.active:hover:not(:disabled){transform:translateY(-1px)}
-.journey-steps button:active:not(:disabled){transform:translateY(0);transition-duration:.09s}
-/* The remaining source of the jump: re-activating a step re-runs the scroll
-   reveal pop (translateY(12px) scale(.96) -> scale(1)), whose tail is the
-   scale(0.99) -> 1 and 31 -> 28px drift seen while the pointer stayed put.
-   The step bar is persistent navigation, not a card, so it never re-animates. */
-#appStage>.journey-steps button,:is(.card-reveal-it,.card-reveal-pending,.card-reveal-hidden)>button,#appStage>.journey-steps>:is(button){animation:none!important;opacity:1!important;filter:none!important}
-#appStage>.journey-steps button.card-reveal-pending{transform:none!important;opacity:1!important}
+.journey-steps button.active:hover:not(:disabled){transform:translateY(-1px) scale(1)}
+.journey-steps button:active:not(:disabled){transform:translateY(0) scale(.985);transition-duration:.12s}
+.journey-steps button.active{animation:journey-step-activate .46s cubic-bezier(.18,.86,.24,1.06)}
+@keyframes journey-step-activate{
+  0%{transform:translateY(5px) scale(.955)}
+  58%{transform:translateY(-2.5px) scale(1.018)}
+  100%{transform:translateY(-1px) scale(1)}
+}
+/* The scroll reveal must not replay on this persistent navigation; its own
+   offset (translateY(12px) scale(.96)) would fight the activation pop. */
+#appStage>.journey-steps button:is(.card-reveal-item,.card-reveal-pending,.card-reveal-visible){animation:none;opacity:1;filter:none}
+#appStage>.journey-steps button.card-reveal-pending{transform:none}
 @media(prefers-reduced-motion:reduce){
+  .journey-steps button.active{animation:none}
   .journey-steps button,
   .journey-steps button:hover:not(:disabled),
   .journey-steps button:active:not(:disabled){transform:none;transition:none}
