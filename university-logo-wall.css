@@ -119,6 +119,20 @@
 .logo-lightbox-name:hover:not(:disabled){background:#355c49;box-shadow:0 7px 18px rgba(38,76,54,.19);translate:0 -1px}
 .logo-lightbox-name:active:not(:disabled){translate:0 0;transition-duration:.12s}
 .logo-lightbox-note{margin:0;color:var(--muted);font-size:11px;line-height:1.7}
+/* The member-count panel unfolds with the same height transition the
+   authentication modal uses when switching tabs. */
+.logo-lightbox-dialog.logo-lightbox-resizing{overflow-anchor:none;transition:height 380ms cubic-bezier(.2,.75,.25,1)!important;will-change:height}
+.logo-lightbox-detail{
+  width:100%;min-height:44px;padding:12px 14px;
+  border:1px solid var(--line);border-radius:10px;
+  background:color-mix(in srgb,var(--bg) 62%,var(--paper));
+  color:var(--ink);font:600 13px/1.6 "Source Han Sans CN",sans-serif;
+  animation:logo-lightbox-detail-in 280ms cubic-bezier(.2,.75,.25,1) both;
+}
+.logo-lightbox-detail[hidden]{display:none}
+.logo-lightbox-detail.is-loading{color:var(--muted);font-weight:500}
+.logo-lightbox-detail.is-error{color:#9d3b2f;border-color:rgba(157,59,47,.32)}
+@keyframes logo-lightbox-detail-in{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){
   .logo-lightbox-dialog{padding:22px 18px 18px;gap:14px}
   .logo-lightbox-crest{width:126px;height:126px;padding:12px}
@@ -126,4 +140,6 @@
 @media(prefers-reduced-motion:reduce){
   .logo-lightbox-name{transition:none}
   .logo-lightbox-name:hover:not(:disabled){translate:none}
+  .logo-lightbox-dialog.logo-lightbox-resizing{transition:none!important;will-change:auto}
+  .logo-lightbox-detail{animation:none}
 }

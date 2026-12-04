@@ -1,4 +1,6 @@
 import worker, { createRateLimitKey, derivePassword, PBKDF2_ITERATIONS } from "../src/worker.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 const RATE_LIMIT_TEST_SECRET="smoke-rate-limit-secret-0123456789abcdef";
 const env={APP_ORIGIN:"https://58er.eon21.space",RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET};
 if(PBKDF2_ITERATIONS!==100000) throw new Error("PBKDF2 iteration count must stay within Workers production limit");
@@ -9,8 +11,10 @@ const derivedOtherSalt=await derivePassword("worker-smoke-password",new Uint8Arr
 if(derived.length!==32 || derived.some((v,i)=>v!==derivedAgain[i]) || derived.every((v,i)=>v===derivedOtherSalt[i])) throw new Error("PBKDF2 100000 smoke test failed");
 const ok=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),env);
 const health=await ok.json();
-if(ok.status!==200 || !health.ok || health.build!=="local-time-display-20261203" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
+if(ok.status!==200 || !health.ok || health.build!=="university-member-counts-20261204" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
 if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.deletionLedgerConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
+const workerSource=readFileSync(fileURLToPath(new URL("../src/worker.js",import.meta.url)),"utf8");
+if(!/SELECT COUNT\(\*\) FROM users m WHERE m\.university_id=u\.id AND m\.deleted_at=''/.test(workerSource)||!/memberCount:Number\(row\.member_count\|\|0\)/.test(workerSource)) throw new Error("the public catalog must expose an aggregate memberCount joined on universities.id for the emblem lightbox");
 const configuredHealth=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),{
   APP_ORIGIN:"https://58er.eon21.space",
   RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,

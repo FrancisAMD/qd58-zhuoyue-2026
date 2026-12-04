@@ -702,7 +702,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"local-time-display-20261203",
+    ok:true,service:"zhuoyue-2026-api",build:"university-member-counts-20261204",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -793,7 +793,8 @@ async function route(request, env) {
     const sql=[
       "SELECT u.catalog_id,u.canonical_name,u.name_en,u.category,",
       "u.country_code,u.country_name_zh,u.country_name_en,u.province_code,u.province_name_zh,",
-      "u.city_name_zh,u.official_school_code,u.degree_levels_json,u.ownership,u.verified_at",
+      "u.city_name_zh,u.official_school_code,u.degree_levels_json,u.ownership,u.verified_at,",
+      "(SELECT COUNT(*) FROM users m WHERE m.university_id=u.id AND m.deleted_at='') AS member_count",
       "FROM universities u",
       "WHERE "+where.join(" AND "),
       "ORDER BY u.category,u.canonical_name,u.catalog_id",
@@ -822,7 +823,9 @@ async function route(request, env) {
         schoolCode:row.official_school_code||null,
         degreeLevels,
         ownership:row.ownership,
-        verifiedAt:row.verified_at
+        verifiedAt:row.verified_at,
+        // Aggregate only: how many active accounts chose this university.
+        memberCount:Number(row.member_count||0)
       };
     });
     return response({universities,pagination:{limit,offset,hasMore}},200,origin,env);

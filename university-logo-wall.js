@@ -123,6 +123,8 @@
   }
 
   let lightbox=null,lightboxScrollY=0,lightboxReturnFocus=null;
+  const memberCountCache=new Map();
+  let lightboxResizeTimer=null,lightboxResizeHandler=null;
 
   function ensureLightbox(){
     if(lightbox)return lightbox;
@@ -136,14 +138,81 @@
       '<button class="x" data-close aria-label="关闭">×</button>'+
       '<div class="logo-lightbox-crest" id="logoLightboxCrest"></div>'+
       '<p class="logo-lightbox-kicker">UNIVERSITY EMBLEM</p>'+
-      '<button type="button" class="logo-lightbox-name" id="logoLightboxName"></button>'+
-      '<p class="logo-lightbox-note">点击学校名字可在名单中筛选该校同学。</p>'+
+      '<button type="button" class="logo-lightbox-name" id="logoLightboxName" aria-expanded="false"></button>'+
+      '<div class="logo-lightbox-detail" id="logoLightboxDetail" hidden></div>'+
+      '<p class="logo-lightbox-note">点击学校名字查看该校小队人数。</p>'+
       '</section>';
     document.body.append(host);
     host.addEventListener("click",event=>{
-      if(event.target instanceof Element&&event.target.matches("[data-close]"))closeLogoLightbox();
+      const target=event.target instanceof Element?event.target:null;
+      if(target?.matches("[data-close]"))closeLogoLightbox();
+      else if(target?.closest("#logoLightboxName"))revealLogoLightboxDetail();
     });
     return lightbox=host;
+  }
+
+  function finishLightboxResize(dialog){
+    if(lightboxResizeTimer!==null){window.clearTimeout(lightboxResizeTimer);lightboxResizeTimer=null;}
+    if(lightboxResizeHandler){dialog.removeEventListener("transitionend",lightboxResizeHandler);lightboxResizeHandler=null;}
+    dialog.classList.remove("logo-lightbox-resizing");
+    dialog.style.height="";
+    dialog.style.overflowY="";
+  }
+
+  // Grow the dialog with the same height transition the authentication modal
+  // uses when switching between its tabs, so the detail panel unfolds instead of
+  // appearing in a single frame.
+  function growLightbox(dialog,mutate){
+    if(useReducedMotion()){mutate();return;}
+    const startHeight=dialog.getBoundingClientRect().height;
+    finishLightboxResize(dialog);
+    dialog.style.height=startHeight+"px";
+    dialog.style.overflowY="hidden";
+    mutate();
+    dialog.style.height="auto";
+    const targetHeight=dialog.getBoundingClientRect().height;
+    dialog.style.height=startHeight+"px";
+    void dialog.offsetHeight;
+    lightboxResizeHandler=event=>{
+      if(event.target!==dialog||event.propertyName!=="height")return;
+      finishLightboxResize(dialog);
+    };
+    dialog.addEventListener("transitionend",lightboxResizeHandler);
+    dialog.classList.add("logo-lightbox-resizing");
+    dialog.style.height=targetHeight+"px";
+    lightboxResizeTimer=window.setTimeout(finishLightboxResize.bind(null,dialog),700);
+  }
+
+  async function fetchMemberCount(name){
+    if(memberCountCache.has(name))return memberCountCache.get(name);
+    const response=await fetch(`/api/universities?q=${encodeURIComponent(name)}&limit=5`,{headers:{accept:"application/json"}});
+    if(!response.ok)throw Error("lookup_failed");
+    const payload=await response.json();
+    const match=(payload.universities||[]).find(row=>row.name===name)||(payload.universities||[])[0];
+    const count=Number(match?.memberCount||0);
+    memberCountCache.set(name,count);
+    return count;
+  }
+
+  async function revealLogoLightboxDetail(){
+    if(!lightbox)return;
+    const dialog=lightbox.querySelector(".dialog");
+    const button=lightbox.querySelector("#logoLightboxName");
+    const detail=lightbox.querySelector("#logoLightboxDetail");
+    if(!detail)return;
+    if(!detail.hidden){growLightbox(dialog,()=>{detail.hidden=true;});button.setAttribute("aria-expanded","false");return;}
+    const name=button.dataset.universityName||"";
+    growLightbox(dialog,()=>{detail.hidden=false;detail.textContent="正在查询…";detail.classList.add("is-loading");});
+    button.setAttribute("aria-expanded","true");
+    try{
+      const count=await fetchMemberCount(name);
+      detail.classList.remove("is-loading");
+      detail.textContent=count>0?`该校小队已有 ${count} 人加入`:"该校还没有同学加入，你可以做第一个。";
+    }catch(error){
+      detail.classList.remove("is-loading");
+      detail.classList.add("is-error");
+      detail.textContent="人数暂时查询失败，请稍后再试。";
+    }
   }
 
   function openLogoLightbox(tile){
@@ -166,7 +235,14 @@
     }
     const nameButton=host.querySelector("#logoLightboxName");
     nameButton.textContent=name;
+    nameButton.dataset.universityName=name;
     nameButton.dataset.universityLabel=tile.dataset.universityLabel||name;
+    nameButton.setAttribute("aria-expanded","false");
+    const detail=host.querySelector("#logoLightboxDetail");
+    finishLightboxResize(host.querySelector(".dialog"));
+    detail.hidden=true;
+    detail.classList.remove("is-loading","is-error");
+    detail.textContent="";
     lightboxScrollY=window.scrollY||window.pageYOffset||0;
     const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
     document.documentElement.style.setProperty("--modal-scrollbar-width",`${scrollbarWidth}px`);
@@ -186,6 +262,10 @@
     document.documentElement.classList.remove("modal-scroll-locked");
     document.body.classList.remove("modal-scroll-locked");
     document.body.style.removeProperty("--modal-scroll-y");
+    document.documentElement.style.removeProperty("--modal-scrollbar-width");
+    // While open the body is shifted by --modal-scroll-y, so removing the lock
+    // alone leaves the window at the top. Restore the position we came from.
+    window.scrollTo(0,lightboxScrollY);
     if(lightboxReturnFocus instanceof HTMLElement)lightboxReturnFocus.focus({preventScroll:true});
     lightboxReturnFocus=null;
   }
