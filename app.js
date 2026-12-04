@@ -742,6 +742,15 @@ function setJourneyStep(step){
     button.classList.toggle("ghost",!active);
     if(active)button.setAttribute("aria-current","step");
     else button.removeAttribute("aria-current");
+    // The pop lives on its own class so clicking the step that is already
+    // current replays it, the way the old entrance animation did.
+    if(active){
+      button.classList.remove("step-pop");
+      void button.offsetWidth;
+      button.classList.add("step-pop");
+    }else{
+      button.classList.remove("step-pop");
+    }
   });
 }
 const journeyEntranceAnimations=new WeakMap();
