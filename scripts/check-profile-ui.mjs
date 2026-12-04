@@ -195,6 +195,11 @@ const wallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 for(const sel of ["\\.university-logo-wall\\{width:100%;margin:18px 0;padding:15px\\}"]){
   assert.match(wallCss,new RegExp(sel),"the emblem wall must fill its slot so its edges match the stage cards on mobile");
 }
+const wallJs=readFileSync(new URL("university-logo-wall.js",root),"utf8");
+assert.match(wallCss,/\.university-logo-wall-tile:hover\{z-index:1;translate:0 -2px;scale:1\.035/,"the emblem hover must use translate/scale so the click pulse cannot discard the lift");
+assert.match(wallJs,/openLogoLightbox\(tile\);/,"clicking an emblem must open the emblem lightbox");
+assert.match(wallCss,/\.logo-lightbox-name\{/,"the lightbox must show the school name as an action below the crest");
+assert.match(css,/#appStage>\.section#join\{padding-bottom:22px\}/,"the journey stages must share the page three tail");
 assert.match(css,/#homeUniversityLogoWallSlot\{padding:0 16px\}/,"the full-width homepage wall slot must carry the mobile inset itself");
 assert.match(uiSections,/\.home-faq\{width:auto;margin:18px 16px;padding:18px 15px\}/,"the FAQ backboard must share the mobile edge inset");
 assert.match(css,/\.journey-steps button\{[^}]*transform \.26s cubic-bezier\(\.18,\.86,\.24,1\.08\)/,"the step bar must keep the soft spring easing on its transform");
@@ -246,7 +251,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261203-mobile-edge-alignment-v2")&&html.includes("university-logo-wall.js?v=20261129-step-one-standalone-v7")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261204-emblem-lightbox-v1")&&html.includes("university-logo-wall.js?v=20261204-emblem-lightbox-v1")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -257,7 +262,7 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall\.js\?v=20261129-step-one-standalone-v7/,"the homepage must load the startup-preloaded 985/211 crest loader");
+assert.match(html,/university-logo-wall\.js\?v=20261204-emblem-lightbox-v1/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=17.5"),"the marquee should run at half of its previous 35px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");

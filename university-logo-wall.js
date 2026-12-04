@@ -104,6 +104,8 @@
     tile.title=item.label;
     tile.setAttribute("role","img");
     tile.setAttribute("aria-label",item.label);
+    tile.dataset.universityName=item.name||item.label||"高校";
+    tile.dataset.universityLabel=item.label||item.name||"高校";
     if(imageSource){
       // The first sequence receives the already-decoded image node itself.
       // The seamless clone reuses its URL from the browser's decoded image cache.
@@ -119,6 +121,81 @@
     }
     return tile;
   }
+
+  let lightbox=null,lightboxScrollY=0,lightboxReturnFocus=null;
+
+  function ensureLightbox(){
+    if(lightbox)return lightbox;
+    const host=document.createElement("div");
+    host.id="logoLightbox";
+    host.className="modal";
+    host.setAttribute("aria-hidden","true");
+    host.innerHTML=
+      '<div class="shade" data-close></div>'+
+      '<section class="dialog logo-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="logoLightboxName">'+
+      '<button class="x" data-close aria-label="关闭">×</button>'+
+      '<div class="logo-lightbox-crest" id="logoLightboxCrest"></div>'+
+      '<p class="logo-lightbox-kicker">UNIVERSITY EMBLEM</p>'+
+      '<button type="button" class="logo-lightbox-name" id="logoLightboxName"></button>'+
+      '<p class="logo-lightbox-note">点击学校名字可在名单中筛选该校同学。</p>'+
+      '</section>';
+    document.body.append(host);
+    host.addEventListener("click",event=>{
+      if(event.target instanceof Element&&event.target.matches("[data-close]"))closeLogoLightbox();
+    });
+    return lightbox=host;
+  }
+
+  function openLogoLightbox(tile){
+    const host=ensureLightbox();
+    if(host.classList.contains("show"))return;
+    const name=tile.dataset.universityName||"高校";
+    const crest=host.querySelector("#logoLightboxCrest");
+    crest.replaceChildren();
+    const image=tile.querySelector("img");
+    if(image?.src){
+      const copy=document.createElement("img");
+      copy.src=image.src;
+      copy.alt=name+"校徽";
+      copy.decoding="async";
+      crest.append(copy);
+    }else{
+      const fallback=document.createElement("span");
+      fallback.textContent=name.slice(0,2);
+      crest.append(fallback);
+    }
+    const nameButton=host.querySelector("#logoLightboxName");
+    nameButton.textContent=name;
+    nameButton.dataset.universityLabel=tile.dataset.universityLabel||name;
+    lightboxScrollY=window.scrollY||window.pageYOffset||0;
+    const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+    document.documentElement.style.setProperty("--modal-scrollbar-width",`${scrollbarWidth}px`);
+    document.documentElement.classList.add("modal-scroll-locked");
+    document.body.style.setProperty("--modal-scroll-y",`-${lightboxScrollY}px`);
+    document.body.classList.add("modal-scroll-locked");
+    lightboxReturnFocus=document.activeElement;
+    host.classList.add("show");
+    host.setAttribute("aria-hidden","false");
+    nameButton.focus({preventScroll:true});
+  }
+
+  function closeLogoLightbox(){
+    if(!lightbox||!lightbox.classList.contains("show"))return;
+    lightbox.classList.remove("show");
+    lightbox.setAttribute("aria-hidden","true");
+    document.documentElement.classList.remove("modal-scroll-locked");
+    document.body.classList.remove("modal-scroll-locked");
+    document.body.style.removeProperty("--modal-scroll-y");
+    if(lightboxReturnFocus instanceof HTMLElement)lightboxReturnFocus.focus({preventScroll:true});
+    lightboxReturnFocus=null;
+  }
+
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&lightbox?.classList.contains("show")){
+      event.preventDefault();
+      closeLogoLightbox();
+    }
+  });
 
   function createSequence(items,images,duplicate=false){
     const sequence=document.createElement("div");
@@ -164,16 +241,21 @@
       const tile=target?.closest(".university-logo-wall-tile");
       const row=target?.closest(".university-logo-wall-row");
       if(row&&document.activeElement!==row)row.focus({preventScroll:true});
-      if(!tile||useReducedMotion()||typeof tile.animate!=="function")return;
-      tile.animate(
-        [
-          {transform:"scale(1) rotate(0deg)"},
-          {transform:"scale(.9) rotate(-2deg)",offset:.36},
-          {transform:"scale(1.045) rotate(1deg)",offset:.72},
-          {transform:"scale(1) rotate(0deg)"}
-        ],
-        {duration:360,easing:"cubic-bezier(.2,.75,.25,1)",fill:"none"}
-      );
+      if(!tile)return;
+      if(!useReducedMotion()&&typeof tile.animate==="function"){
+        // The press pulse animates transform while hover drives translate/scale,
+        // so the two compose instead of the pulse discarding the hover lift.
+        tile.animate(
+          [
+            {transform:"scale(1) rotate(0deg)"},
+            {transform:"scale(.92) rotate(-1.4deg)",offset:.34},
+            {transform:"scale(1.03) rotate(.8deg)",offset:.7},
+            {transform:"scale(1) rotate(0deg)"}
+          ],
+          {duration:300,easing:"cubic-bezier(.18,.86,.24,1.08)",fill:"none"}
+        );
+      }
+      openLogoLightbox(tile);
     });
 
     preloadedImages=images;

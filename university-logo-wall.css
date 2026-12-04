@@ -18,11 +18,16 @@
   display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;padding:6px;overflow:hidden;
   border:1px solid var(--line);border-radius:10px;background:var(--paper);
   box-shadow:0 2px 7px rgba(20,45,30,.045);cursor:pointer;
-  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,translate .18s ease,scale .18s ease;
   -webkit-tap-highlight-color:transparent;
 }
 .university-logo-wall-tile img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
-.university-logo-wall-tile:hover{z-index:1;transform:translateY(-2px) scale(1.035);border-color:color-mix(in srgb,var(--green) 44%,var(--line));background:var(--paper);box-shadow:0 6px 15px rgba(20,45,30,.12)}
+/* Hover uses the independent translate/scale properties instead of transform so
+   it composes with the click animation, which animates transform. Writing both
+   to transform made the tile drop the 2px hover lift the instant it was
+   pressed, which read as a jump. */
+.university-logo-wall-tile:hover{z-index:1;translate:0 -2px;scale:1.035;border-color:color-mix(in srgb,var(--green) 44%,var(--line));background:var(--paper);box-shadow:0 6px 15px rgba(20,45,30,.12)}
+.university-logo-wall-tile:focus-visible{outline:2px solid rgba(128,165,139,.58);outline-offset:2px}
 .university-logo-wall-tile.is-missing{color:var(--green);font:700 14px/1 "Source Han Sans CN",sans-serif}
 .university-logo-wall-status{margin:12px 0 0;color:var(--muted);font-size:12px}
 .university-logo-wall-status[hidden]{display:none!important}
@@ -44,7 +49,7 @@
 @media(prefers-reduced-motion:reduce){
   .university-logo-wall-track{animation:none!important;transform:none!important;will-change:auto}
   .university-logo-wall-tile{transition:none}
-  .university-logo-wall-tile:hover{transform:none}
+  .university-logo-wall-tile:hover{translate:none;scale:none}
 }
 
 /* The homepage wall follows the FAQ directly; keep the two sections visually connected. */
@@ -82,4 +87,43 @@
 }
 #profile>#profileUniversityLogoWallSlot>.university-logo-wall{
   margin:18px auto 0;
+}
+
+/* Emblem lightbox. It reuses the shared .modal / .shade / .dialog behaviour, so
+   the backdrop blur and the soft pop match the authentication dialog, and adds
+   only the crest plate and the school name action below it. */
+.logo-lightbox-dialog{
+  width:min(100%,420px);
+  display:grid;
+  justify-items:center;
+  gap:16px;
+  padding:26px 24px 22px;
+  text-align:center;
+}
+.logo-lightbox-crest{
+  display:grid;place-items:center;
+  width:148px;height:148px;padding:14px;
+  border:1px solid var(--line);border-radius:16px;
+  background:color-mix(in srgb,var(--bg) 62%,var(--paper));
+  box-shadow:0 10px 26px rgba(20,45,30,.10);
+}
+.logo-lightbox-crest img{display:block;width:100%;height:100%;object-fit:contain}
+.logo-lightbox-crest span{color:var(--green);font:700 34px/1 "Source Han Sans CN",sans-serif}
+.logo-lightbox-kicker{margin:0;color:var(--muted);font-size:11px;letter-spacing:1.6px;font-weight:700}
+.logo-lightbox-name{
+  width:100%;min-height:46px;padding:12px 16px;
+  border:0;border-radius:9px;background:var(--green);color:#fff;
+  font:650 14px/1.5 "Source Han Sans CN",sans-serif;cursor:pointer;
+  transition:background-color .18s ease,box-shadow .18s ease,translate .18s cubic-bezier(.18,.86,.24,1.08);
+}
+.logo-lightbox-name:hover:not(:disabled){background:#355c49;box-shadow:0 7px 18px rgba(38,76,54,.19);translate:0 -1px}
+.logo-lightbox-name:active:not(:disabled){translate:0 0;transition-duration:.12s}
+.logo-lightbox-note{margin:0;color:var(--muted);font-size:11px;line-height:1.7}
+@media(max-width:620px){
+  .logo-lightbox-dialog{padding:22px 18px 18px;gap:14px}
+  .logo-lightbox-crest{width:126px;height:126px;padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .logo-lightbox-name{transition:none}
+  .logo-lightbox-name:hover:not(:disabled){translate:none}
 }
