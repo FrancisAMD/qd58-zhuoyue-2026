@@ -27,6 +27,11 @@
    to transform made the tile drop the 2px hover lift the instant it was
    pressed, which read as a jump. */
 .university-logo-wall-tile:hover{z-index:1;translate:0 -2px;scale:1.035;border-color:color-mix(in srgb,var(--green) 44%,var(--line));background:var(--paper);box-shadow:0 6px 15px rgba(20,45,30,.12)}
+/* A tile that is moving can sit under the pointer without ever matching :hover,
+   so the script mirrors the pointer position onto .is-hovered and pauses the
+   row, which is also what makes the tile reliably clickable. */
+.university-logo-wall-tile.is-hovered{z-index:1;translate:0 -2px;scale:1.035;border-color:color-mix(in srgb,var(--green) 44%,var(--line));background:var(--paper);box-shadow:0 6px 15px rgba(20,45,30,.12)}
+.university-logo-wall-row.is-paused .university-logo-wall-track{animation-play-state:paused!important}
 .university-logo-wall-tile:focus-visible{outline:2px solid rgba(128,165,139,.58);outline-offset:2px}
 .university-logo-wall-tile.is-missing{color:var(--green);font:700 14px/1 "Source Han Sans CN",sans-serif}
 .university-logo-wall-status{margin:12px 0 0;color:var(--muted);font-size:12px}
@@ -50,6 +55,7 @@
   .university-logo-wall-track{animation:none!important;transform:none!important;will-change:auto}
   .university-logo-wall-tile{transition:none}
   .university-logo-wall-tile:hover{translate:none;scale:none}
+  .university-logo-wall-tile.is-hovered{translate:none;scale:none}
 }
 
 /* The homepage wall follows the FAQ directly; keep the two sections visually connected. */

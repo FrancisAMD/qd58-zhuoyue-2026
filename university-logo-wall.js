@@ -1,7 +1,7 @@
 /* Preloaded AVIF university crest marquee. All selected crests are decoded before first entry. */
 (() => {
   "use strict";
-  const ROW_COUNT=5,ITEM_WIDTH=58,ITEM_GAP=10,PIXELS_PER_SECOND=17.5,IMAGE_PRELOAD_CONCURRENCY=8;
+  const ROW_COUNT=5,ITEM_WIDTH=58,ITEM_GAP=10,PIXELS_PER_SECOND=8.75,IMAGE_PRELOAD_CONCURRENCY=8;
   const wall=document.getElementById("universityLogoWall");
   const rowsHost=document.getElementById("universityLogoWallRows");
   const status=document.getElementById("universityLogoWallStatus");
@@ -336,6 +336,29 @@
         );
       }
       openLogoLightbox(tile);
+    });
+    // A moving tile can sit under the cursor without matching :hover, which is
+    // why the lift sometimes did not appear and the click landed on nothing.
+    // Pointer events give us the tile that is actually under the pointer, and
+    // pausing the row keeps it there.
+    rowsHost.addEventListener("pointerover",event=>{
+      const target=event.target instanceof Element?event.target:null;
+      const tile=target?.closest(".university-logo-wall-tile");
+      if(!tile)return;
+      tile.classList.add("is-hovered");
+      tile.closest(".university-logo-wall-row")?.classList.add("is-paused");
+    });
+    rowsHost.addEventListener("pointerout",event=>{
+      const target=event.target instanceof Element?event.target:null;
+      const tile=target?.closest(".university-logo-wall-tile");
+      if(!tile||tile.contains(event.relatedTarget))return;
+      tile.classList.remove("is-hovered");
+      const row=tile.closest(".university-logo-wall-row");
+      if(row&&!row.contains(event.relatedTarget))row.classList.remove("is-paused");
+    });
+    rowsHost.addEventListener("pointerleave",()=>{
+      rowsHost.querySelectorAll(".university-logo-wall-tile.is-hovered").forEach(tile=>tile.classList.remove("is-hovered"));
+      rowsHost.querySelectorAll(".university-logo-wall-row.is-paused").forEach(row=>row.classList.remove("is-paused"));
     });
 
     preloadedImages=images;
