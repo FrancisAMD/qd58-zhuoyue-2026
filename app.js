@@ -779,6 +779,17 @@ function journeyStageNodes(step){
 // Leaving a stage fades the cards out in place; the replacement stage then uses
 // the same entrance as clicking the journey bar. Scrolling instead would wait
 // for the new page to render and then jump upwards, which reads as a glitch.
+// Park the viewport at the top of the new stage before its cards animate in.
+// This is an instant move, not a smooth scroll: scrolling after the new page has
+// rendered is what showed the bottom of the page and then crawled back up.
+function positionStageAtTop(step){
+  const first=journeyStageNodes(step)[0];
+  const current=window.scrollY||window.pageYOffset||0;
+  if(!first)return;
+  const top=Math.max(0,Math.round(first.getBoundingClientRect().top+current)-16);
+  if(Math.abs(current-top)<=2)return;
+  window.scrollTo({top,behavior:"auto"});
+}
 function fadeOutStage(step,swap){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){swap();return;}
   const nodes=journeyStageNodes(step).filter(node=>typeof node.animate==="function");
@@ -787,7 +798,7 @@ function fadeOutStage(step,swap){
     const previous=journeyEntranceAnimations.get(node);
     if(previous)previous.cancel();
     return node.animate(
-      [{opacity:1,transform:"translateY(0) scale(1)"},{opacity:0,transform:"translateY(-10px) scale(.994)"}],
+      [{opacity:1,transform:"translateY(0) scale(1)"},{opacity:0,transform:"translateY(8px) scale(.996)"}],
       {duration:190,easing:"cubic-bezier(.4,0,.6,1)",fill:"both"}
     );
   });
@@ -836,7 +847,7 @@ function hasUniversitySelection(){
   return !!$("profileUniversityId").value || (category==="overseas"&&!!$("overseasUniversityName").value.trim()) ||
     (!!$("universityName").value.trim()&&!!$("universityCategoryField").value);
 }
-let currentJourneyStep=null;
+let currentJourneyStep=null,replayStageAfterSave=false;
 function showRegistrationStep(step,{replay=false}={}){
   if(step==="directory")return showDirectoryStage({replay});
   if(step==="profile"&&!hasUniversitySelection()){
@@ -850,7 +861,7 @@ function showRegistrationStep(step,{replay=false}={}){
     syncProfileStageActions();
     setJourneyStep(step);
     currentJourneyStep=step;
-    if(replay)replayJourneyEntrance(step);
+    if(replay){positionStageAtTop(step);replayJourneyEntrance(step);}
   };
   // Leave the old cards first, then let the new stage play its usual entrance.
   if(replay&&currentJourneyStep&&currentJourneyStep!==step)fadeOutStage(currentJourneyStep,swap);
@@ -872,7 +883,7 @@ function showDirectoryStage({replay=false}={}){
     setJourneyStep("directory");
     currentJourneyStep="directory";
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
-    if(replay)replayJourneyEntrance("directory");
+    if(replay){positionStageAtTop("directory");replayJourneyEntrance("directory");}
     return loadDirectory();
   };
   if(replay&&currentJourneyStep&&currentJourneyStep!=="directory")fadeOutStage(currentJourneyStep,swap);
@@ -896,7 +907,10 @@ function showAppStage(profile={}){
     return;
   }
   if(profile.university&&profile.consentGiven===true&&!$("goDirectory").hidden){
-    showDirectoryStage();
+    // Saving the profile lands on stage three: replay the stage motion only for
+    // that hand-over, never when the page first loads.
+    showDirectoryStage({replay:replayStageAfterSave});
+    replayStageAfterSave=false;
   }else if(profile.university){
     showRegistrationStep("profile");
   }else{
@@ -1251,6 +1265,7 @@ $("profile").onsubmit=async event=>{
     const response=await fetch(API+"/profile",{method:"PUT",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     let result={};try{result=await response.json()}catch{}
     if(!response.ok)throw Error(result.error||"profile_save_failed");
+    replayStageAfterSave=true;
     await load();
     if(result.reviewStatus==="pending")return;
     msg("profileMsg","资料保存成功");
