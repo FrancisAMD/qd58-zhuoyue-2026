@@ -843,12 +843,34 @@ function endStageMotion(){
   document.body.classList.remove("stage-motion");
   document.dispatchEvent(new CustomEvent("qd58:stage-motion-end"));
 }
+function clearStageNodes(nodes){
+  // Every arrival starts from the same cleared state: whatever is still moving
+  // is stopped, and the scroll-reveal classes are stripped so a card cannot be
+  // half-revealed from a previous visit.
+  nodes.forEach(node=>{
+    const previous=journeyEntranceAnimations.get(node);
+    if(previous)previous.cancel();
+    journeyEntranceAnimations.delete(node);
+    node.getAnimations?.().forEach(animation=>{
+      try{animation.cancel()}catch{}
+    });
+    node.classList.remove("card-reveal-item","card-reveal-pending","card-reveal-visible");
+    node.style.removeProperty("opacity");
+    node.style.removeProperty("transform");
+  });
+}
 function replayJourneyEntrance(step){
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){endStageMotion();return;}
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    clearStageNodes(journeyStageNodes(step));
+    endStageMotion();
+    return;
+  }
   const targets=journeyStageNodes(step);
-  // The entrance is a sequence from the top of the page: cards already on screen
-  // animate in order now, and anything further down is handed back to the scroll
-  // reveal so it animates when the reader reaches it.
+  clearStageNodes(targets);
+  // The entrance is one fixed order, whether this is the first arrival or the
+  // fifth, and whether it came from the journey bar or a step button: clear
+  // everything, then cards already on screen rise in document order, and
+  // anything further down is handed back to the scroll reveal.
   const viewportBottom=(window.innerHeight||document.documentElement.clientHeight)*0.9;
   const deferred=[];
   let lastIndex=-1;
@@ -857,10 +879,7 @@ function replayJourneyEntrance(step){
     lastIndex=index;
     // The scroll-reveal system also watches these panels; claim them here so a
     // pending reveal cannot start halfway through the stage entrance.
-    target.classList.remove("card-reveal-pending");
     target.classList.add("card-reveal-visible");
-    const previous=journeyEntranceAnimations.get(target);
-    if(previous)previous.cancel();
     const from={opacity:0,transform:"translateY(16px) scale(.985)"};
     // Three stops instead of one straight glide: it rises quickly, passes a
     // little high, and settles — shorter overall and less mechanical than a
@@ -964,15 +983,17 @@ function showAppStage(profile={}){
     msg("reviewMsg","审核完成后，刷新本页即可进入同校团队。");
     return;
   }
+  // Inside a live session every hand-over is a stage change and takes the same
+  // clear-then-load entrance; only the very first arrival stays still, because
+  // that one is played by the crest flight instead.
+  const handover=!!currentJourneyStep;
   if(profile.university&&profile.consentGiven===true&&!$("goDirectory").hidden){
-    // Saving the profile lands on stage three: replay the stage motion only for
-    // that hand-over, never when the page first loads.
-    showDirectoryStage({replay:replayStageAfterSave});
+    showDirectoryStage({replay:replayStageAfterSave||(handover&&currentJourneyStep!=="directory")});
     replayStageAfterSave=false;
   }else if(profile.university){
-    showRegistrationStep("profile");
+    showRegistrationStep("profile",{replay:handover&&currentJourneyStep!=="profile"});
   }else{
-    showRegistrationStep("university");
+    showRegistrationStep("university",{replay:handover&&currentJourneyStep!=="university"});
   }
 }
 async function load({initial=false}={}){

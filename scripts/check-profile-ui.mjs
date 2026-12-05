@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v8/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v9/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -124,7 +124,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v6"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v8/,"the page must load account deletion archive and purge messages");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v9/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -155,7 +155,7 @@ assert.match(initialRestore,/await preloadInitialBootAssets\(\);[\s\S]*?beginIni
 assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelcome"\)\.hidden=false;[\s\S]*?welcome\.animate\(/,"boot screen must reveal the welcome copy with a small upward entrance motion");
 assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
 assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must still wait for welcome transition and the three-second minimum");
-assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?journeyEntranceAnimations[\s\S]*?target\.animate\(/,"each journey page should have a replayable entrance animation");
+assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?target\.animate\([\s\S]{0,400}journeyEntranceAnimations\.set\(target,animation\)/,"each journey page should have a replayable entrance animation");
 assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\(step\);\}/,"registration stage changes should replay the animation when requested");
 assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"directory navigation should replay the third-page animation");
 assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
@@ -217,11 +217,13 @@ assert.match(js,/function positionStageAtTop\(\)\{[\s\S]{0,400}window\.scrollTo\
 assert.match(js,/if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"stage three must start at its top and load downward");
 assert.match(js,/\$\("continueToDetails"\)\.onclick=\(\)=>showRegistrationStep\("profile",\{replay:true\}\)/,"the continue button must run the stage fade and entrance, not just swap the panel");
 assert.match(js,/\$\("backToUniversityStep"\)\.onclick=\(\)=>showRegistrationStep\("university",\{replay:true\}\)/,"the back button must run the stage fade and entrance too");
-assert.match(js,/showDirectoryStage\(\{replay:replayStageAfterSave\}\)/,"saving the profile must hand over to stage three with the stage motion, unlike a page load");
+assert.match(js,/function clearStageNodes\(nodes\)\{[\s\S]{0,600}node\.classList\.remove\("card-reveal-item","card-reveal-pending","card-reveal-visible"\)/,"every arrival must clear the previous visit's motion state before anything loads");
+assert.match(js,/const targets=journeyStageNodes\(step\);\s*clearStageNodes\(targets\);/,"the entrance must always start from a cleared stage, first visit or fifth");
+assert.match(js,/showDirectoryStage\(\{replay:replayStageAfterSave\|\|\(handover&&currentJourneyStep!=="directory"\)\}\)/,"saving the profile must hand over to stage three with the stage motion, unlike a page load");
 assert.doesNotMatch(js,/window\.scrollTo\(\{top:0,behavior:"smooth"\}\)/,"a stage swap must never scroll to the top after the new page renders");
 assert.match(js,/setJourneyStep\(step\);\s*currentJourneyStep=step;\s*fadeOutStage\(leaving,swap\);/,"the journey bar must pop at once, in parallel with the cards fading out");
 assert.match(html,/class="site-footer-button site-footer-contact" href="https:\/\/blog\.eon21\.space\/about\/"/,"the footer must offer a contact link to the left of GitHub");
-assert.match(js,/target\.classList\.remove\("card-reveal-pending"\);[\s\S]{0,120}target\.classList\.add\("card-reveal-visible"\);/,"the stage entrance must claim the panels so the scroll reveal cannot replay them mid-entrance");
+assert.match(js,/clearStageNodes\(targets\);[\s\S]{0,900}target\.classList\.add\("card-reveal-visible"\);/,"the stage entrance must claim the panels so the scroll reveal cannot replay them mid-entrance");
 assert.match(css,/#appStage>\.section#join\{padding-bottom:22px\}/,"the journey stages must share the page three tail");
 assert.match(css,/#homeUniversityLogoWallSlot\{padding:0 16px\}/,"the full-width homepage wall slot must carry the mobile inset itself");
 assert.match(uiSections,/\.home-faq\{width:auto;margin:18px 16px;padding:18px 15px\}/,"the FAQ backboard must share the mobile edge inset");
