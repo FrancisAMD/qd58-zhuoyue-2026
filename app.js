@@ -753,19 +753,10 @@ function setJourneyStep(step){
     }
   });
 }
-// Every stage change uses the same, gentle return to the top of the stage.
-// The journey bar stays visible, so scroll only when there is something to
-// scroll and never when the page is already parked there.
-function scrollStageIntoView(){
-  const anchor=$("journeySteps");
-  const current=window.scrollY||window.pageYOffset||0;
-  const top=anchor?Math.max(0,Math.round(anchor.getBoundingClientRect().top+current)-12):0;
-  if(Math.abs(current-top)<=8)return;
-  window.scrollTo({top,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth"});
-}
 const journeyEntranceAnimations=new WeakMap();
-function replayJourneyEntrance(step){
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
+// One definition of "the cards that make up a stage", used both for the way in
+// and for the way out, so leaving and entering always move the same nodes.
+function journeyStageNodes(step){
   const intro=(step==="directory"?$("groups"):$("join")).querySelector(".journey-section-intro");
   let stageNodes=[];
   if(step==="university"){
@@ -781,9 +772,38 @@ function replayJourneyEntrance(step){
       $("donationModule")
     ];
   }
-  const targets=[intro,...stageNodes].filter((node,index,array)=>
+  return [intro,...stageNodes].filter((node,index,array)=>
     node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getClientRects().length>0
   );
+}
+// Leaving a stage fades the cards out in place; the replacement stage then uses
+// the same entrance as clicking the journey bar. Scrolling instead would wait
+// for the new page to render and then jump upwards, which reads as a glitch.
+function fadeOutStage(step,swap){
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){swap();return;}
+  const nodes=journeyStageNodes(step).filter(node=>typeof node.animate==="function");
+  if(!nodes.length){swap();return;}
+  const animations=nodes.map(node=>{
+    const previous=journeyEntranceAnimations.get(node);
+    if(previous)previous.cancel();
+    return node.animate(
+      [{opacity:1,transform:"translateY(0) scale(1)"},{opacity:0,transform:"translateY(-10px) scale(.994)"}],
+      {duration:190,easing:"cubic-bezier(.4,0,.6,1)",fill:"both"}
+    );
+  });
+  let settled=false;
+  const finish=()=>{
+    if(settled)return;
+    settled=true;
+    animations.forEach(animation=>animation.cancel());
+    swap();
+  };
+  Promise.all(animations.map(animation=>animation.finished.catch(()=>{}))).then(finish);
+  window.setTimeout(finish,260);
+}
+function replayJourneyEntrance(step){
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
+  const targets=journeyStageNodes(step);
   targets.forEach((target,index)=>{
     // The scroll-reveal system also watches these panels; claim them here so a
     // pending reveal cannot start halfway through the stage entrance.
@@ -816,36 +836,47 @@ function hasUniversitySelection(){
   return !!$("profileUniversityId").value || (category==="overseas"&&!!$("overseasUniversityName").value.trim()) ||
     (!!$("universityName").value.trim()&&!!$("universityCategoryField").value);
 }
+let currentJourneyStep=null;
 function showRegistrationStep(step,{replay=false}={}){
   if(step==="directory")return showDirectoryStage({replay});
   if(step==="profile"&&!hasUniversitySelection()){
     msg("universityCategoryMsg","请先选择高校和校区，再填写个人资料。",true);
     step="university";
   }
-  $("join").hidden=false;$("groups").hidden=true;$("reviewPending").hidden=true;
-  $("registrationUniversityPanel").hidden=step!=="university";
-  $("registrationDetailsPanel").hidden=step!=="profile";
-  syncProfileStageActions();
-  setJourneyStep(step);
-  if(replay)replayJourneyEntrance(step);
-  scrollStageIntoView();
+  const swap=()=>{
+    $("join").hidden=false;$("groups").hidden=true;$("reviewPending").hidden=true;
+    $("registrationUniversityPanel").hidden=step!=="university";
+    $("registrationDetailsPanel").hidden=step!=="profile";
+    syncProfileStageActions();
+    setJourneyStep(step);
+    currentJourneyStep=step;
+    if(replay)replayJourneyEntrance(step);
+  };
+  // Leave the old cards first, then let the new stage play its usual entrance.
+  if(replay&&currentJourneyStep&&currentJourneyStep!==step)fadeOutStage(currentJourneyStep,swap);
+  else swap();
 }
-function showUniversityStage(){showRegistrationStep("university");}
-function showProfileStage(){showRegistrationStep("profile");}
+function showUniversityStage(){showRegistrationStep("university",{replay:true});}
+function showProfileStage(){showRegistrationStep("profile",{replay:true});}
 function showDirectoryStage({replay=false}={}){
   if($("goDirectory").hidden){
     msg("profileMsg","请先完成资料并保存，再进入同校同学页面。",true);
-    showRegistrationStep(hasUniversitySelection()?"profile":"university");
+    showRegistrationStep(hasUniversitySelection()?"profile":"university",{replay:true});
     return;
   }
-  $("join").hidden=true;$("groups").hidden=false;$("reviewPending").hidden=true;
-  $("registrationUniversityPanel").hidden=true;
-  $("registrationDetailsPanel").hidden=true;
-  syncProfileStageActions();
-  setJourneyStep("directory");
-  $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
-  if(replay)replayJourneyEntrance("directory");
-  scrollStageIntoView();return loadDirectory();
+  const swap=()=>{
+    $("join").hidden=true;$("groups").hidden=false;$("reviewPending").hidden=true;
+    $("registrationUniversityPanel").hidden=true;
+    $("registrationDetailsPanel").hidden=true;
+    syncProfileStageActions();
+    setJourneyStep("directory");
+    currentJourneyStep="directory";
+    $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
+    if(replay)replayJourneyEntrance("directory");
+    return loadDirectory();
+  };
+  if(replay&&currentJourneyStep&&currentJourneyStep!=="directory")fadeOutStage(currentJourneyStep,swap);
+  else swap();
 }
 function showAppStage(profile={}){
   document.body.classList.remove("session-checking");$("bootScreen").hidden=true;$("mainContent").hidden=false;
@@ -1178,7 +1209,7 @@ $("universitySearchResults").addEventListener("click",event=>{
 $("regPhone").addEventListener("input",()=>{$("regExistingAccount").hidden=true});
 $("regGoLogin").onclick=()=>{$("loginPhone").value=$("regPhone").value.trim();auth("login")};
 ["authStageLogin","gateLogin"].forEach(x=>$(x).onclick=()=>auth("login"));$("authStageRegister").onclick=()=>auth("register");
-$("goDirectory").onclick=showDirectoryStage;$("backToProfile").onclick=showProfileStage;
+$("goDirectory").onclick=()=>showDirectoryStage({replay:true});$("backToProfile").onclick=showProfileStage;
 document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=()=>{
   const step=button.dataset.journeyStep;
   if(step==="directory")return showDirectoryStage({replay:true});
