@@ -281,8 +281,11 @@
     const sequence=document.createElement("div");
     sequence.className="university-logo-wall-sequence";
     if(duplicate){
+      // Hidden from assistive tech so the wrap is not read twice, but it must
+      // stay interactive: right-direction rows begin at translateX(-50%), so
+      // the copy is what sits on screen first, and marking it inert made those
+      // emblems impossible to hover or click.
       sequence.setAttribute("aria-hidden","true");
-      sequence.inert=true;
     }
     const fragment=document.createDocumentFragment();
     items.forEach(item=>fragment.append(createTile(item,images.get(item.src),duplicate)));
