@@ -2602,11 +2602,10 @@ body #goDirectory{padding:11px 18px}
    trailing snap. Pressing compresses slightly and recovers with the same ease. */
 .journey-steps button{
   transform:translateY(0);
-  /* The fill of the active step must be there on the very first frame of the
-     activation pop: colour transitions left the button springing up uncoloured
-     for 180ms, which read as the green fill disappearing on click. Only the
-     movement and the shadow are eased. */
-  transition:box-shadow .18s ease,transform .26s cubic-bezier(.18,.86,.24,1.08);
+  /* The fill has to be under way on the first frame of the pop, but a short
+     120ms ease makes it arrive as a soft wash instead of a hard flash. It stays
+     well inside the fade-out, so the incoming cards still begin after it. */
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease,box-shadow .18s ease,transform .26s cubic-bezier(.18,.86,.24,1.08);
 }
 .journey-steps button:hover:not(:disabled),
 .journey-steps button.active:hover:not(:disabled){transform:translateY(-1px) scale(1)}

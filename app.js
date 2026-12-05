@@ -822,7 +822,7 @@ function replayJourneyEntrance(step){
     const from={opacity:0,transform:"translateY(14px) scale(.992)"};
     const animation=target.animate(
       [from,{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:380,delay:index===0?0:45*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+      {duration:380,delay:(index===0?0:45*(index-1))+90,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
@@ -857,6 +857,10 @@ function showRegistrationStep(step,{replay=false}={}){
     $("registrationUniversityPanel").hidden=step!=="university";
     $("registrationDetailsPanel").hidden=step!=="profile";
     syncProfileStageActions();
+    // Every path has to leave the bar in sync: the fade branch already did it at
+    // click time, but validation fallbacks and the post-save hand-over come here
+    // directly and used to be skipped, which left step one filled forever.
+    if(currentJourneyStep!==step){setJourneyStep(step);currentJourneyStep=step;}
     if(replay){positionStageAtTop();replayJourneyEntrance(step);}
   };
   // The journey bar answers the click immediately, in parallel with the cards
@@ -881,6 +885,7 @@ function showDirectoryStage({replay=false}={}){
     $("registrationUniversityPanel").hidden=true;
     $("registrationDetailsPanel").hidden=true;
     syncProfileStageActions();
+    if(currentJourneyStep!=="directory"){setJourneyStep("directory");currentJourneyStep="directory";}
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
     if(replay){positionStageAtTop();replayJourneyEntrance("directory");}
     return loadDirectory();
