@@ -826,7 +826,8 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   transition:background .16s ease,border-color .16s ease,transform .16s ease;
 }
 .site-footer-button:hover{transform:translateY(-1px)}
-.site-footer-github{
+.site-footer-github,
+.site-footer-contact{
   background:var(--paper);
   color:var(--ink);
 }
@@ -835,7 +836,8 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   border-color:#416d58;
   color:#fff;
 }
-:root[data-theme="dark"] body .site-footer-github{
+:root[data-theme="dark"] body .site-footer-github,
+:root[data-theme="dark"] body .site-footer-contact{
   background:#202f26;
   border-color:#405448;
   color:var(--ink);

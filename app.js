@@ -851,18 +851,21 @@ function showRegistrationStep(step,{replay=false}={}){
     msg("universityCategoryMsg","请先选择高校和校区，再填写个人资料。",true);
     step="university";
   }
+  const leaving=currentJourneyStep;
   const swap=()=>{
     $("join").hidden=false;$("groups").hidden=true;$("reviewPending").hidden=true;
     $("registrationUniversityPanel").hidden=step!=="university";
     $("registrationDetailsPanel").hidden=step!=="profile";
     syncProfileStageActions();
-    setJourneyStep(step);
-    currentJourneyStep=step;
     if(replay){positionStageAtTop();replayJourneyEntrance(step);}
   };
-  // Leave the old cards first, then let the new stage play its usual entrance.
-  if(replay&&currentJourneyStep&&currentJourneyStep!==step)fadeOutStage(currentJourneyStep,swap);
-  else swap();
+  // The journey bar answers the click immediately, in parallel with the cards
+  // fading out; only the incoming stage waits for the fade.
+  if(replay&&leaving&&leaving!==step){
+    setJourneyStep(step);
+    currentJourneyStep=step;
+    fadeOutStage(leaving,swap);
+  }else swap();
 }
 function showUniversityStage(){showRegistrationStep("university",{replay:true});}
 function showProfileStage(){showRegistrationStep("profile",{replay:true});}
@@ -872,19 +875,21 @@ function showDirectoryStage({replay=false}={}){
     showRegistrationStep(hasUniversitySelection()?"profile":"university",{replay:true});
     return;
   }
+  const leaving=currentJourneyStep;
   const swap=()=>{
     $("join").hidden=true;$("groups").hidden=false;$("reviewPending").hidden=true;
     $("registrationUniversityPanel").hidden=true;
     $("registrationDetailsPanel").hidden=true;
     syncProfileStageActions();
-    setJourneyStep("directory");
-    currentJourneyStep="directory";
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
     if(replay){positionStageAtTop();replayJourneyEntrance("directory");}
     return loadDirectory();
   };
-  if(replay&&currentJourneyStep&&currentJourneyStep!=="directory")fadeOutStage(currentJourneyStep,swap);
-  else swap();
+  if(replay&&leaving&&leaving!=="directory"){
+    setJourneyStep("directory");
+    currentJourneyStep="directory";
+    fadeOutStage(leaving,swap);
+  }else swap();
 }
 function showAppStage(profile={}){
   document.body.classList.remove("session-checking");$("bootScreen").hidden=true;$("mainContent").hidden=false;
