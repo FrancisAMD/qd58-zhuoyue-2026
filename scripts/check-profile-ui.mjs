@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v9/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v10/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -124,7 +124,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v6"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v9/,"the page must load account deletion archive and purge messages");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v10/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -219,6 +219,8 @@ assert.match(js,/\$\("continueToDetails"\)\.onclick=\(\)=>showRegistrationStep\(
 assert.match(js,/\$\("backToUniversityStep"\)\.onclick=\(\)=>showRegistrationStep\("university",\{replay:true\}\)/,"the back button must run the stage fade and entrance too");
 assert.match(js,/function clearStageNodes\(nodes\)\{[\s\S]{0,600}node\.classList\.remove\("card-reveal-item","card-reveal-pending","card-reveal-visible"\)/,"every arrival must clear the previous visit's motion state before anything loads");
 assert.match(js,/const targets=journeyStageNodes\(step\);\s*clearStageNodes\(targets\);/,"the entrance must always start from a cleared stage, first visit or fifth");
+assert.match(js,/const shared=\[\$\("profileUniversityLogoWallSlot"\),\$\("accountBottom"\)\];/,"the emblem wall and the account block are part of every stage and must fade and enter with it");
+assert.match(js,/return nodes\.sort\(\(a,b\)=>a\.compareDocumentPosition\(b\)/,"the stage must load strictly top to bottom, whatever order the lists are written in");
 assert.match(js,/showDirectoryStage\(\{replay:replayStageAfterSave\|\|\(handover&&currentJourneyStep!=="directory"\)\}\)/,"saving the profile must hand over to stage three with the stage motion, unlike a page load");
 assert.doesNotMatch(js,/window\.scrollTo\(\{top:0,behavior:"smooth"\}\)/,"a stage swap must never scroll to the top after the new page renders");
 assert.match(js,/setJourneyStep\(step\);\s*currentJourneyStep=step;\s*fadeOutStage\(leaving,swap\);/,"the journey bar must pop at once, in parallel with the cards fading out");

@@ -791,9 +791,15 @@ function journeyStageNodes(step){
       $("donationModule")
     ];
   }
-  return [intro,...stageNodes].filter((node,index,array)=>
-    node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getClientRects().length>0
+  // The emblem wall and the account block belong to every signed-in stage; they
+  // were missing here, so they never faded out and never took part in the
+  // entrance even though they sit in the middle of the page.
+  const shared=[$("profileUniversityLogoWallSlot"),$("accountBottom")];
+  const nodes=[intro,...stageNodes,...shared].filter((node,index,array)=>
+    node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getBoundingClientRect().height>0
   );
+  // Load strictly top to bottom, whatever the list order was.
+  return nodes.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
 }
 // Leaving a stage fades the cards out in place; the replacement stage then uses
 // the same entrance as clicking the journey bar. Scrolling instead would wait
