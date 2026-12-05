@@ -864,8 +864,10 @@ function showRegistrationStep(step,{replay=false}={}){
     if(replay){positionStageAtTop();replayJourneyEntrance(step);}
   };
   // The journey bar answers the click immediately, in parallel with the cards
-  // fading out; only the incoming stage waits for the fade.
-  if(replay&&leaving&&leaving!==step){
+  // fading out; only the incoming stage waits for the fade. Re-clicking the step
+  // that is already current takes the same route, so every click leaves and
+  // enters the same way instead of replaying the entrance over a static page.
+  if(replay&&leaving){
     setJourneyStep(step);
     currentJourneyStep=step;
     fadeOutStage(leaving,swap);
@@ -890,7 +892,7 @@ function showDirectoryStage({replay=false}={}){
     if(replay){positionStageAtTop();replayJourneyEntrance("directory");}
     return loadDirectory();
   };
-  if(replay&&leaving&&leaving!=="directory"){
+  if(replay&&leaving){
     setJourneyStep("directory");
     currentJourneyStep="directory";
     fadeOutStage(leaving,swap);
