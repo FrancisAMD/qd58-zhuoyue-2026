@@ -779,16 +779,13 @@ function journeyStageNodes(step){
 // Leaving a stage fades the cards out in place; the replacement stage then uses
 // the same entrance as clicking the journey bar. Scrolling instead would wait
 // for the new page to render and then jump upwards, which reads as a glitch.
-// Park the viewport at the top of the new stage before its cards animate in.
-// This is an instant move, not a smooth scroll: scrolling after the new page has
+// Stage changes return to the very top of the page, which keeps the journey bar
+// in view. The move is instant, not smooth: scrolling after the new page has
 // rendered is what showed the bottom of the page and then crawled back up.
-function positionStageAtTop(step){
-  const first=journeyStageNodes(step)[0];
+function positionStageAtTop(){
   const current=window.scrollY||window.pageYOffset||0;
-  if(!first)return;
-  const top=Math.max(0,Math.round(first.getBoundingClientRect().top+current)-16);
-  if(Math.abs(current-top)<=2)return;
-  window.scrollTo({top,behavior:"auto"});
+  if(current<=2)return;
+  window.scrollTo({top:0,behavior:"auto"});
 }
 function fadeOutStage(step,swap){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){swap();return;}
@@ -799,7 +796,7 @@ function fadeOutStage(step,swap){
     if(previous)previous.cancel();
     return node.animate(
       [{opacity:1,transform:"translateY(0) scale(1)"},{opacity:0,transform:"translateY(8px) scale(.996)"}],
-      {duration:190,easing:"cubic-bezier(.4,0,.6,1)",fill:"both"}
+      {duration:140,easing:"cubic-bezier(.4,0,.6,1)",fill:"both"}
     );
   });
   let settled=false;
@@ -810,7 +807,7 @@ function fadeOutStage(step,swap){
     swap();
   };
   Promise.all(animations.map(animation=>animation.finished.catch(()=>{}))).then(finish);
-  window.setTimeout(finish,260);
+  window.setTimeout(finish,190);
 }
 function replayJourneyEntrance(step){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
@@ -825,7 +822,7 @@ function replayJourneyEntrance(step){
     const from={opacity:0,transform:"translateY(14px) scale(.992)"};
     const animation=target.animate(
       [from,{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:520,delay:index===0?0:65*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+      {duration:380,delay:index===0?0:45*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
@@ -861,7 +858,7 @@ function showRegistrationStep(step,{replay=false}={}){
     syncProfileStageActions();
     setJourneyStep(step);
     currentJourneyStep=step;
-    if(replay){positionStageAtTop(step);replayJourneyEntrance(step);}
+    if(replay){positionStageAtTop();replayJourneyEntrance(step);}
   };
   // Leave the old cards first, then let the new stage play its usual entrance.
   if(replay&&currentJourneyStep&&currentJourneyStep!==step)fadeOutStage(currentJourneyStep,swap);
@@ -883,7 +880,7 @@ function showDirectoryStage({replay=false}={}){
     setJourneyStep("directory");
     currentJourneyStep="directory";
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
-    if(replay){positionStageAtTop("directory");replayJourneyEntrance("directory");}
+    if(replay){positionStageAtTop();replayJourneyEntrance("directory");}
     return loadDirectory();
   };
   if(replay&&currentJourneyStep&&currentJourneyStep!=="directory")fadeOutStage(currentJourneyStep,swap);
@@ -1229,8 +1226,8 @@ document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=
   if(step==="directory")return showDirectoryStage({replay:true});
   return showRegistrationStep(step,{replay:true});
 });
-$("continueToDetails").onclick=()=>showRegistrationStep("profile");
-$("backToUniversityStep").onclick=showRegistrationStep.bind(null,"university");
+$("continueToDetails").onclick=()=>showRegistrationStep("profile",{replay:true});
+$("backToUniversityStep").onclick=()=>showRegistrationStep("university",{replay:true});
 $("clearSelectedUniversity").onclick=clearSelectedUniversity;$("changePassword").onclick=()=>auth("changePassword");document.querySelectorAll("[data-auth]").forEach(x=>x.onclick=()=>auth(x.dataset.auth));$("forgot").onclick=()=>auth("reset");$("backLogin").onclick=()=>auth("login");$("cancelPasswordChange").onclick=()=>closeAuthModal();$("deleteAccountOpen").onclick=()=>auth("deleteAccount");$("cancelDeleteAccount").onclick=()=>closeAuthModal();$("deleteSend").onclick=()=>sendCode("deleteAccount");$("regSend").onclick=()=>sendCode("register");$("resetSend").onclick=()=>sendCode("reset");
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{await call("/auth/login",{phone:$("loginPhone").value.trim(),password:$("loginPassword").value});closeAuthModal();await load()}catch(x){msg("loginMsg",errorText(x),true)}};
 $("registerForm").onsubmit=async e=>{e.preventDefault();const phone=$("regPhone").value.trim();if($("regPass").value!==$("regPass2").value)return msg("regMsg","两次密码不一致",true);$("regExistingAccount").hidden=true;try{await call("/auth/register",{phone,code:$("regCode").value.trim(),password:$("regPass").value,accountConsent:$("accountConsent").checked});closeAuthModal();await load()}catch(x){if(x.message==="phone_already_registered")$("regExistingAccount").hidden=false;msg("regMsg",errorText(x),true)}};
