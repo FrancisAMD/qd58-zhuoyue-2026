@@ -221,6 +221,7 @@ assert.match(js,/function clearStageNodes\(nodes\)\{[\s\S]{0,600}node\.classList
 assert.match(js,/const targets=journeyStageNodes\(step\);\s*clearStageNodes\(targets\);/,"the entrance must always start from a cleared stage, first visit or fifth");
 assert.match(js,/const shared=\[\$\("profileUniversityLogoWallSlot"\),\$\("accountBottom"\)\];/,"the emblem wall and the account block are part of every stage and must fade and enter with it");
 assert.match(js,/return nodes\.sort\(\(a,b\)=>a\.compareDocumentPosition\(b\)/,"the stage must load strictly top to bottom, whatever order the lists are written in");
+assert.match(cardMotion,/"\.university-logo-wall-slot",\s*".account-bottom",/,"the emblem wall and the account block must be known cards, otherwise the scroll reveal cannot take them over");
 assert.match(js,/showDirectoryStage\(\{replay:replayStageAfterSave\|\|\(handover&&currentJourneyStep!=="directory"\)\}\)/,"saving the profile must hand over to stage three with the stage motion, unlike a page load");
 assert.doesNotMatch(js,/window\.scrollTo\(\{top:0,behavior:"smooth"\}\)/,"a stage swap must never scroll to the top after the new page renders");
 assert.match(js,/setJourneyStep\(step\);\s*currentJourneyStep=step;\s*fadeOutStage\(leaving,swap\);/,"the journey bar must pop at once, in parallel with the cards fading out");
@@ -294,7 +295,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v6")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v6")&&html.includes("card-motion.js?v=20261205-unified-stage-motion-v1"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v6")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v6")&&html.includes("card-motion.js?v=20261205-unified-stage-motion-v2"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");

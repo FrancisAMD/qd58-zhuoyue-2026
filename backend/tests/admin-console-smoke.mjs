@@ -160,7 +160,7 @@ assert.match(html,/style\.css\?v=20261205-stage-rhythm-v6/,"admin must load the 
 assert.match(html,/admin\.js\?v=20261203-local-time-display-v1/,"admin must load the current admin script");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"admin must load the shared UTC to local time formatter");
 assert.ok(js.includes("formatLocalTime(item.createdAt") && js.includes("formatLocalTime(item.lastLoginAt"),"admin timestamps must render in Beijing time, not raw UTC");
-assert.match(html,/card-motion\.js\?v=20261205-unified-stage-motion-v1/,"admin must load the shared scroll-reveal motion script");
+assert.match(html,/card-motion\.js\?v=20261205-unified-stage-motion-v2/,"admin must load the shared scroll-reveal motion script");
 assert.ok(js.includes("'<h4 class=\"admin-person-name\">'+safe(name)+'</h4>'+"),"member name should render directly inside the card, without a wrapping header module");
 assert.doesNotMatch(js,/<header class="admin-person-card-heading"/,"roster name must not use the global site header element");
 assert.match(css,/#peoplePanel \.admin-person-card > \.admin-person-name\{[\s\S]*?background:transparent[\s\S]*?font-family:"LXGW WenKai Lite"/,"member name should be unboxed and use the intended serif title font");

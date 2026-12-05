@@ -14,6 +14,8 @@
     ".directory-school",
     ".directory-panel",
     ".directory-team-summary",
+    ".university-logo-wall-slot",
+    ".account-bottom",
     ".group-chat-panel",
     ".group-chat-status",
     ".admin-overview-panel",

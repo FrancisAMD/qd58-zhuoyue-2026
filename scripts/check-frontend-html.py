@@ -76,7 +76,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
     if page_name in ("index.html", "admin.html") and 'time-format.js?v=20261203-local-time-display-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared UTC to local time formatter.")
 
-    if 'card-motion.js?v=20261205-unified-stage-motion-v1' not in page_text:
+    if 'card-motion.js?v=20261205-unified-stage-motion-v2' not in page_text:
         parser.errors.append(f"{page_name} must load the shared scroll-reveal motion script.")
     if 'style.css?v=20261205-stage-rhythm-v6' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font base stylesheet.")
