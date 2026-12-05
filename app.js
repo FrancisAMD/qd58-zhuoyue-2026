@@ -108,13 +108,16 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
   const targetLogo=document.querySelector(targetSelector);
   const heroCopy=revealHeroCopy?document.querySelector(".hero-copy"):null;
   const memberContent=targetSelector===".journey-brand img"?[...document.querySelectorAll("#appStage > :not(#journeySteps)")]:[];
+  const journeyBar=targetSelector===".journey-brand img"?[...document.querySelectorAll("#journeySteps [data-journey-step]")]:[];
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if(heroCopy)heroCopy.style.visibility="hidden";
   memberContent.forEach(node=>node.style.visibility="hidden");
+  journeyBar.forEach(node=>node.style.visibility="hidden");
   if(reducedMotion||!bootLogo||!targetLogo||typeof bootLogo.animate!=="function"){
     action();
     if(heroCopy)heroCopy.style.visibility="";
     memberContent.forEach(node=>node.style.visibility="");
+    journeyBar.forEach(node=>node.style.visibility="");
     return;
   }
 
@@ -157,38 +160,54 @@ async function animateBootLogoToTarget(action,targetSelector,{revealHeroCopy=fal
   if(!target.width||!target.height){
     flight.remove();
     targetLogo.style.opacity="";
+    memberContent.forEach(node=>node.style.visibility="");
+    journeyBar.forEach(node=>node.style.visibility="");
     return;
   }
 
   const dx=target.left-start.left;
   const dy=target.top-start.top;
   const scale=target.width/start.width;
+  // A straight two-keyframe glide decelerates into a near standstill, so any
+  // sub-pixel mismatch with the real logo read as a hop just before the end.
+  // The flight now passes slightly above and slightly large at 62%, then settles
+  // exactly onto the target and crossfades instead of being cut away.
   const flightAnimation=flight.animate(
     [
       {transform:"translate3d(0,0,0) scale(1)"},
+      {transform:`translate3d(${dx*.72}px,${dy*.72-7}px,0) scale(${1+(scale-1)*.72+.03})`,offset:.62},
       {transform:`translate3d(${dx}px,${dy}px,0) scale(${scale})`}
     ],
-    {duration:1120,easing:"cubic-bezier(.2,.78,.22,1)",fill:"forwards"}
+    {duration:860,easing:"cubic-bezier(.3,.86,.28,1)",fill:"forwards"}
   );
   const logoReveal=targetLogo.animate(
     [{opacity:0},{opacity:1}],
-    {duration:300,delay:850,easing:"ease-out",fill:"forwards"}
+    {duration:260,delay:560,easing:"ease-out",fill:"forwards"}
   );
   try{
     // Let the logo flight finish before revealing any landing-page copy or cards.
     await Promise.all([flightAnimation.finished,logoReveal.finished]);
+    const handOff=flight.animate([{opacity:1},{opacity:0}],{duration:140,easing:"ease-in",fill:"both"});
+    try{await handOff.finished}catch{}
   }catch{}
   flight.remove();
   logoReveal.cancel();
   targetLogo.style.opacity="";
-  if(memberContent.length){
-    memberContent.forEach(node=>node.style.visibility="");
-    const reveal=memberContent.map(node=>node.animate(
-      [{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}],
-      {duration:560,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+  if(journeyBar.length){
+    // Order on arrival: the crest lands, then the journey bar, then the cards.
+    journeyBar.forEach(node=>{node.style.visibility="";});
+    const barReveal=journeyBar.map((node,index)=>node.animate(
+      [{opacity:0,transform:"translateY(9px) scale(.985)"},{opacity:1,transform:"translateY(0) scale(1)"}],
+      {duration:300,delay:index*80,easing:"cubic-bezier(.2,1.05,.3,1)",fill:"both"}
     ));
-    try{await Promise.all(reveal.map(animation=>animation.finished))}catch{}
-    reveal.forEach(animation=>animation.cancel());
+    try{await Promise.all(barReveal.map(animation=>animation.finished))}catch{}
+    barReveal.forEach(animation=>animation.cancel());
+  }
+  if(memberContent.length){
+    memberContent.forEach(node=>{node.style.visibility="";node.style.opacity="";});
+    // The cards take the same entrance as a stage change, so the ones below the
+    // fold wait for the scroll instead of all arriving at once.
+    replayJourneyEntrance(currentJourneyStep||"university");
   }
   if(heroCopy){
     heroCopy.style.visibility="";
@@ -842,10 +861,13 @@ function replayJourneyEntrance(step){
     target.classList.add("card-reveal-visible");
     const previous=journeyEntranceAnimations.get(target);
     if(previous)previous.cancel();
-    const from={opacity:0,transform:"translateY(14px) scale(.992)"};
+    const from={opacity:0,transform:"translateY(16px) scale(.985)"};
+    // Three stops instead of one straight glide: it rises quickly, passes a
+    // little high, and settles — shorter overall and less mechanical than a
+    // single ease between two keyframes.
     const animation=target.animate(
-      [from,{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:380,delay:index===0?0:45*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+      [from,{opacity:1,transform:"translateY(-3px) scale(1.004)",offset:.66},{opacity:1,transform:"translateY(0) scale(1)"}],
+      {duration:300,delay:index===0?0:40*index,easing:"cubic-bezier(.2,.9,.3,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
@@ -855,7 +877,7 @@ function replayJourneyEntrance(step){
     }).catch(()=>{});
   });
   window.cardMotion?.rearm?.(deferred);
-  const finishDelay=lastIndex<0?0:(45*lastIndex+380);
+  const finishDelay=lastIndex<0?0:(40*lastIndex+300);
   if(stageMotionReleaseTimer!==null)clearTimeout(stageMotionReleaseTimer);
   stageMotionReleaseTimer=window.setTimeout(()=>{stageMotionReleaseTimer=null;endStageMotion();},finishDelay);
 }

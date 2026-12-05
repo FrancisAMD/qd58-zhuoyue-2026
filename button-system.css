@@ -64,7 +64,8 @@ button.site-footer-button{border-radius:9px}
   font-weight:650;
 }
 #modal .dialog .password-toggle:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4}
-#modal .dialog .x{
+#modal .dialog .x,
+.logo-lightbox-dialog>.x{
   z-index:2;
   display:grid;
   place-items:center;
@@ -79,7 +80,8 @@ button.site-footer-button{border-radius:9px}
   font-size:22px;
   line-height:1;
 }
-#modal .dialog .x:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4;color:var(--green)}
+#modal .dialog .x:hover:not(:disabled),
+.logo-lightbox-dialog>.x:hover:not(:disabled){background:#cbded0;border-color:#bfd3c4;color:var(--green)}
 #modal .dialog .auth-tabs button{min-height:42px;border-radius:8px}
 :root[data-theme="dark"] body #modal .dialog .auth-secondary-action{
   background:#2d4136;
@@ -88,9 +90,11 @@ button.site-footer-button{border-radius:9px}
 }
 :root[data-theme="dark"] body #modal .dialog .auth-secondary-action:hover:not(:disabled),
 :root[data-theme="dark"] body #modal .dialog .password-toggle:hover:not(:disabled),
-:root[data-theme="dark"] body #modal .dialog .x:hover:not(:disabled){background:#354c3e;border-color:#597361}
+:root[data-theme="dark"] body #modal .dialog .x:hover:not(:disabled),
+:root[data-theme="dark"] body .logo-lightbox-dialog>.x:hover:not(:disabled){background:#354c3e;border-color:#597361}
 :root[data-theme="dark"] body #modal .dialog .password-toggle,
-:root[data-theme="dark"] body #modal .dialog .x{
+:root[data-theme="dark"] body #modal .dialog .x,
+:root[data-theme="dark"] body .logo-lightbox-dialog>.x{
   background:#2d4136;
   border-color:#465e50;
   color:#d6e7da;
@@ -216,14 +220,16 @@ button.site-footer-button{border-radius:9px}
   width:100%;
   margin:0!important;
 }
-#modal .dialog>.x{
+#modal .dialog>.x,
+.logo-lightbox-dialog>.x{
   top:18px;
   right:30px;
 }
 @media(max-width:760px){
   #modal .dialog .verify{grid-template-columns:minmax(0,1fr) minmax(112px,118px);gap:8px}
   #modal .dialog .verify>button{font-size:11px;padding:8px 7px}
-  #modal .dialog>.x{top:16px;right:20px}
+  #modal .dialog>.x,
+  .logo-lightbox-dialog>.x{top:16px;right:20px}
 }
 @media(prefers-reduced-motion:reduce){
   #modal .dialog .auth-form{scroll-behavior:auto}

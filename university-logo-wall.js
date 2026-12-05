@@ -125,6 +125,7 @@
   let lightbox=null,lightboxScrollY=0,lightboxReturnFocus=null;
   const memberCountCache=new Map();
   let lightboxResizeTimer=null,lightboxResizeHandler=null;
+  let lightboxCloseTimer=null,lightboxCloseHandler=null;
 
   function ensureLightbox(){
     if(lightbox)return lightbox;
@@ -257,17 +258,33 @@
 
   function closeLogoLightbox(){
     if(!lightbox||!lightbox.classList.contains("show"))return;
-    lightbox.classList.remove("show");
-    lightbox.setAttribute("aria-hidden","true");
-    document.documentElement.classList.remove("modal-scroll-locked");
-    document.body.classList.remove("modal-scroll-locked");
-    document.body.style.removeProperty("--modal-scroll-y");
-    document.documentElement.style.removeProperty("--modal-scrollbar-width");
-    // While open the body is shifted by --modal-scroll-y, so removing the lock
-    // alone leaves the window at the top. Restore the position we came from.
-    window.scrollTo(0,lightboxScrollY);
-    if(lightboxReturnFocus instanceof HTMLElement)lightboxReturnFocus.focus({preventScroll:true});
-    lightboxReturnFocus=null;
+    const dialog=lightbox.querySelector(".dialog");
+    const finishClose=()=>{
+      if(!lightbox.classList.contains("show"))return;
+      if(lightboxCloseHandler)dialog.removeEventListener("animationend",lightboxCloseHandler);
+      lightboxCloseHandler=null;
+      if(lightboxCloseTimer!==null){window.clearTimeout(lightboxCloseTimer);lightboxCloseTimer=null;}
+      lightbox.classList.remove("show","closing");
+      lightbox.setAttribute("aria-hidden","true");
+      document.documentElement.classList.remove("modal-scroll-locked");
+      document.body.classList.remove("modal-scroll-locked");
+      document.body.style.removeProperty("--modal-scroll-y");
+      document.documentElement.style.removeProperty("--modal-scrollbar-width");
+      // While open the body is shifted by --modal-scroll-y, so removing the lock
+      // alone leaves the window at the top. Restore the position we came from.
+      window.scrollTo(0,lightboxScrollY);
+      if(lightboxReturnFocus instanceof HTMLElement)lightboxReturnFocus.focus({preventScroll:true});
+      lightboxReturnFocus=null;
+    };
+    // Same close motion and the same fallback as the authentication modal.
+    lightbox.classList.add("closing");
+    if(useReducedMotion()||!dialog){finishClose();return;}
+    lightboxCloseHandler=event=>{
+      if(event.target!==dialog||event.animationName!=="auth-dialog-pop-out")return;
+      finishClose();
+    };
+    dialog.addEventListener("animationend",lightboxCloseHandler);
+    lightboxCloseTimer=window.setTimeout(finishClose,420);
   }
 
   document.addEventListener("keydown",event=>{
