@@ -185,11 +185,10 @@
 
   async function fetchMemberCount(name){
     if(memberCountCache.has(name))return memberCountCache.get(name);
-    const response=await fetch(`/api/universities?q=${encodeURIComponent(name)}&limit=5`,{headers:{accept:"application/json"}});
+    const response=await fetch(`/api/universities/headcount?name=${encodeURIComponent(name)}`,{headers:{accept:"application/json"}});
     if(!response.ok)throw Error("lookup_failed");
     const payload=await response.json();
-    const match=(payload.universities||[]).find(row=>row.name===name)||(payload.universities||[])[0];
-    const count=Number(match?.memberCount||0);
+    const count=Number(payload.count||0);
     memberCountCache.set(name,count);
     return count;
   }

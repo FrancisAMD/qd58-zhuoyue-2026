@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "wrangler": "^4.160.0"
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
@@ -15,7 +15,9 @@
     "plan:universities": "node scripts/plan-university-catalog-import.mjs",
     "prepare:universities": "node scripts/prepare-university-catalog-import.mjs",
     "seed:profile-catalog": "node scripts/seed-profile-catalog.mjs",
-    "test:delete-error": "node scripts/account-deletion-error-smoke.mjs"
+    "test:delete-error": "node scripts/account-deletion-error-smoke.mjs",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
   },
   "type": "module"
 }

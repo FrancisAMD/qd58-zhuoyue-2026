@@ -698,11 +698,11 @@ async function route(request, env) {
   // also expire transfers or append security audit records.
   const originlessPublicRead = origin === null &&
     (method === "GET" || method === "HEAD") &&
-    (path === "/api/health" || path === "/api/universities");
+    (path === "/api/health" || path === "/api/universities" || path === "/api/universities/headcount");
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"university-member-counts-20261204",
+    ok:true,service:"zhuoyue-2026-api",build:"emblem-headcount-20261204",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -829,6 +829,21 @@ async function route(request, env) {
       };
     });
     return response({universities,pagination:{limit,offset,hasMore}},200,origin,env);
+  }
+  if(path==="/api/universities/headcount" && method==="GET") {
+    // Aggregate-only lookup used by the emblem wall: how many active accounts
+    // belong to one school. The public catalog search cannot serve this because
+    // production rows are legacy entries without catalog_id/verified_at.
+    const rawName=(url.searchParams.get("name")||"").trim();
+    if(!rawName) return response({error:"name_required"},400,origin,env);
+    if(rawName.length>80) return response({error:"name_too_long"},400,origin,env);
+    const normalizedName=rawName.normalize("NFKC").replace(/[\s\p{P}\p{S}]+/gu,"").toLowerCase();
+    if(!normalizedName) return response({error:"invalid_name"},400,origin,env);
+    const row=await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM users m WHERE m.deleted_at='' AND m.university_id IN ("+
+      "SELECT u.id FROM universities u WHERE u.canonical_name=? OR u.normalized_name=?)"
+    ).bind(rawName,normalizedName).first();
+    return response({name:rawName,count:Number(row?.total||0)},200,origin,env);
   }
   if(path==="/api/auth/register/request-code" && method==="POST") {
     try { const d=await body(request); if(d.accountConsent !== true) return response({error:"consent_required"},400,origin,env); return response(await sendCode(String(d.phone||""),"register",d.turnstileToken,request,env),200,origin,env); }

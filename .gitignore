@@ -17,3 +17,6 @@ private-backups/
 *.d1-backup.*
 *.sqlite
 *.sqlite3
+
+.dev.vars*
+!.dev.vars.example

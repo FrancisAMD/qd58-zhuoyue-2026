@@ -11,10 +11,11 @@ const derivedOtherSalt=await derivePassword("worker-smoke-password",new Uint8Arr
 if(derived.length!==32 || derived.some((v,i)=>v!==derivedAgain[i]) || derived.every((v,i)=>v===derivedOtherSalt[i])) throw new Error("PBKDF2 100000 smoke test failed");
 const ok=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),env);
 const health=await ok.json();
-if(ok.status!==200 || !health.ok || health.build!=="university-member-counts-20261204" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
+if(ok.status!==200 || !health.ok || health.build!=="emblem-headcount-20261204" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
 if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.deletionLedgerConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
 const workerSource=readFileSync(fileURLToPath(new URL("../src/worker.js",import.meta.url)),"utf8");
 if(!/SELECT COUNT\(\*\) FROM users m WHERE m\.university_id=u\.id AND m\.deleted_at=''/.test(workerSource)||!/memberCount:Number\(row\.member_count\|\|0\)/.test(workerSource)) throw new Error("the public catalog must expose an aggregate memberCount joined on universities.id for the emblem lightbox");
+if(!/path==="\/api\/universities\/headcount" && method==="GET"/.test(workerSource)||!/SELECT COUNT\(\*\) AS total FROM users m WHERE m\.deleted_at='' AND m\.university_id IN/.test(workerSource)||!/path === "\/api\/universities\/headcount"/.test(workerSource)) throw new Error("the emblem wall needs a public aggregate headcount route because production catalog rows lack catalog_id/verified_at");
 const configuredHealth=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),{
   APP_ORIGIN:"https://58er.eon21.space",
   RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,
