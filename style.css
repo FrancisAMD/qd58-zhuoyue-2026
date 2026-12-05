@@ -2602,7 +2602,11 @@ body #goDirectory{padding:11px 18px}
    trailing snap. Pressing compresses slightly and recovers with the same ease. */
 .journey-steps button{
   transform:translateY(0);
-  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .26s cubic-bezier(.18,.86,.24,1.08);
+  /* The fill of the active step must be there on the very first frame of the
+     activation pop: colour transitions left the button springing up uncoloured
+     for 180ms, which read as the green fill disappearing on click. Only the
+     movement and the shadow are eased. */
+  transition:box-shadow .18s ease,transform .26s cubic-bezier(.18,.86,.24,1.08);
 }
 .journey-steps button:hover:not(:disabled),
 .journey-steps button.active:hover:not(:disabled){transform:translateY(-1px) scale(1)}
