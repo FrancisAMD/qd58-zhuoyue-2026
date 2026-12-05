@@ -753,6 +753,16 @@ function setJourneyStep(step){
     }
   });
 }
+// Every stage change uses the same, gentle return to the top of the stage.
+// The journey bar stays visible, so scroll only when there is something to
+// scroll and never when the page is already parked there.
+function scrollStageIntoView(){
+  const anchor=$("journeySteps");
+  const current=window.scrollY||window.pageYOffset||0;
+  const top=anchor?Math.max(0,Math.round(anchor.getBoundingClientRect().top+current)-12):0;
+  if(Math.abs(current-top)<=8)return;
+  window.scrollTo({top,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth"});
+}
 const journeyEntranceAnimations=new WeakMap();
 function replayJourneyEntrance(step){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
@@ -775,6 +785,10 @@ function replayJourneyEntrance(step){
     node instanceof Element&&array.indexOf(node)===index&&!node.hidden&&node.getClientRects().length>0
   );
   targets.forEach((target,index)=>{
+    // The scroll-reveal system also watches these panels; claim them here so a
+    // pending reveal cannot start halfway through the stage entrance.
+    target.classList.remove("card-reveal-pending");
+    target.classList.add("card-reveal-visible");
     const previous=journeyEntranceAnimations.get(target);
     if(previous)previous.cancel();
     const from={opacity:0,transform:"translateY(14px) scale(.992)"};
@@ -814,7 +828,7 @@ function showRegistrationStep(step,{replay=false}={}){
   syncProfileStageActions();
   setJourneyStep(step);
   if(replay)replayJourneyEntrance(step);
-  window.scrollTo({top:0,behavior:"smooth"});
+  scrollStageIntoView();
 }
 function showUniversityStage(){showRegistrationStep("university");}
 function showProfileStage(){showRegistrationStep("profile");}
@@ -831,7 +845,7 @@ function showDirectoryStage({replay=false}={}){
   setJourneyStep("directory");
   $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
   if(replay)replayJourneyEntrance("directory");
-  window.scrollTo({top:0,behavior:"smooth"});return loadDirectory();
+  scrollStageIntoView();return loadDirectory();
 }
 function showAppStage(profile={}){
   document.body.classList.remove("session-checking");$("bootScreen").hidden=true;$("mainContent").hidden=false;

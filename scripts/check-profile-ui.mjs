@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261204-step-bar-entrance-v2/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261205-stage-rhythm-v1/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -123,8 +123,8 @@ assert.ok(uiSections.includes(".donation-amount-options{\n  display:grid;\n  gri
 assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame must match the supplied PNG aspect ratio");
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
-assert.ok(html.includes("ui-sections.css?v=20261205-continue-right-align-v1"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261204-step-bar-entrance-v2/,"the page must load account deletion archive and purge messages");
+assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v1"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
+assert.match(html,/app\.js\?v=20261205-stage-rhythm-v1/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -189,7 +189,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261205-continue-right-align-v1/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261205-stage-rhythm-v1/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
 const wallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 for(const sel of ["\\.university-logo-wall\\{width:100%;margin:18px 0;padding:15px\\}"]){
@@ -206,7 +206,14 @@ assert.match(wallCss,/\.logo-lightbox-name\{/,"the lightbox must show the school
 assert.match(wallJs,/tile\.classList\.add\("is-hovered"\)/,"the pointer must drive the tile lift because a moving tile can miss :hover");
 assert.match(wallCss,/\.university-logo-wall-row\.is-paused \.university-logo-wall-track\{animation-play-state:paused!important\}/,"a pointed-at row must stop so its emblem stays clickable");
 assert.doesNotMatch(wallJs,/sequence\.inert\s*=\s*true/,"the wrapped copy must stay interactive: right-direction rows show it first, and inert made those emblems unclickable");
-assert.match(css,/\.university-continue\{margin-top:18px;justify-content:flex-end\}/,"the single continue button must sit on the right edge of the panels around it");
+assert.match(css,/\.university-continue\{justify-content:flex-end\}/,"the single continue button must sit on the right edge of the panels around it");
+assert.match(css,/:root\{--stage-gap:18px\}/,"panels, action rows and the crest wall must share one vertical gap token");
+assert.match(css,/\.step-actions\{margin-top:var\(--stage-gap\)\}/,"the action row must use the shared gap instead of its own value");
+assert.match(html,/class="btn stage-nav-button"/,"the step buttons must share one stage navigation class");
+assert.match(css,/\.stage-nav-button:hover:not\(:disabled\)\{translate:0 -1px\}/,"every stage button needs the same lift");
+assert.match(js,/function scrollStageIntoView\(\)\{[\s\S]{0,400}if\(Math\.abs\(current-top\)<=8\)return;/,"a stage change must scroll back to the stage only when it is not already there");
+assert.match(js,/scrollStageIntoView\(\);/,"the stage navigation must use the shared scroll helper");
+assert.match(js,/target\.classList\.remove\("card-reveal-pending"\);[\s\S]{0,120}target\.classList\.add\("card-reveal-visible"\);/,"the stage entrance must claim the panels so the scroll reveal cannot replay them mid-entrance");
 assert.match(css,/#appStage>\.section#join\{padding-bottom:22px\}/,"the journey stages must share the page three tail");
 assert.match(css,/#homeUniversityLogoWallSlot\{padding:0 16px\}/,"the full-width homepage wall slot must carry the mobile inset itself");
 assert.match(uiSections,/\.home-faq\{width:auto;margin:18px 16px;padding:18px 15px\}/,"the FAQ backboard must share the mobile edge inset");
@@ -228,7 +235,7 @@ assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-te
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.auth-secondary-action\{[\s\S]*?margin:0!important/,"secondary actions must use the same inter-row spacing as other modal controls");
 assert.match(buttonSystem,/#modal \.dialog>\.x\{[\s\S]*?top:18px;[\s\S]*?right:30px/,"the modal close button must align with the form's inner content edges");
-assert.match(html,/ui-sections\.css\?v=20261205-continue-right-align-v1/,"homepage must load the synchronized FAQ surface stylesheet");
+assert.match(html,/ui-sections\.css\?v=20261205-stage-rhythm-v1/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
 assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");
@@ -259,7 +266,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261204-emblem-lightbox-v6")&&html.includes("university-logo-wall.js?v=20261204-emblem-lightbox-v6")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v1")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v1")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -270,7 +277,7 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall\.js\?v=20261204-emblem-lightbox-v6/,"the homepage must load the startup-preloaded 985/211 crest loader");
+assert.match(html,/university-logo-wall\.js\?v=20261205-stage-rhythm-v1/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=8.75"),"the marquee should run at half of its previous 17.5px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");

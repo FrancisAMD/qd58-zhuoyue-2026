@@ -362,7 +362,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 .journey-steps button:focus-visible{outline:3px solid #83ad91;outline-offset:2px}
 .profile-stage-panel{min-width:0}
 .profile-stage-panel[hidden]{display:none!important}
-.university-continue{margin-top:18px;justify-content:flex-end}
+.university-continue{justify-content:flex-end}
 .selected-university-panel{
   display:flex;
   align-items:center;
@@ -2622,3 +2622,25 @@ body #goDirectory{padding:11px 18px}
   .journey-steps button:active:not(:disabled){transform:none;transition:none}
 }
 .section input,.section select,.section textarea{border-radius:9px}
+
+/* Stage rhythm and stage navigation buttons, 2026-12-05.
+   One gap token drives the vertical space between a panel, the action row and
+   the next module, so the button never sits closer to one side than the other.
+   The action buttons share .stage-nav-button instead of each row restating the
+   hover and press motion, and the motion is the same spring the step bar uses
+   (independent translate/scale so it composes with the button system). */
+:root{--stage-gap:18px}
+.profile-stage-panel{margin-top:var(--stage-gap)}
+.step-actions{margin-top:var(--stage-gap)}
+.stage-nav-button{
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,translate .26s cubic-bezier(.18,.86,.24,1.08),scale .26s cubic-bezier(.18,.86,.24,1.08);
+}
+.stage-nav-button:hover:not(:disabled){translate:0 -1px}
+.stage-nav-button:active:not(:disabled){translate:0 0;scale:.985;transition-duration:.12s}
+.stage-nav-button:focus-visible{outline:2px solid rgba(128,165,139,.58);outline-offset:2px}
+@media(max-width:600px){:root{--stage-gap:15px}}
+@media(prefers-reduced-motion:reduce){
+  .stage-nav-button{transition:none}
+  .stage-nav-button:hover:not(:disabled),
+  .stage-nav-button:active:not(:disabled){translate:none;scale:none}
+}

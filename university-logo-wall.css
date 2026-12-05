@@ -92,7 +92,7 @@
   box-shadow:none;
 }
 #profile>#profileUniversityLogoWallSlot>.university-logo-wall{
-  margin:18px auto 0;
+  margin:var(--stage-gap,18px) auto 0;
 }
 
 /* Emblem lightbox. It reuses the shared .modal / .shade / .dialog behaviour, so

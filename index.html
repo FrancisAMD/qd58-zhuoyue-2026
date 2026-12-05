@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f6f2">
   <link rel="icon" type="image/png" href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon-32x32.png?v=20261128-theme-favicon-v1">
-<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261205-continue-right-align-v1"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261205-continue-right-align-v1"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="button-system.css?v=20261129-modal-form-rhythm-v2">
+<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261205-stage-rhythm-v1"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261205-stage-rhythm-v1"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="button-system.css?v=20261129-modal-form-rhythm-v2">
   <link rel="stylesheet" href="form-controls.css?v=20261129-focus-ring-no-native-flash-v3">
-<link rel="stylesheet" href="university-logo-wall.css?v=20261204-emblem-lightbox-v6">
+<link rel="stylesheet" href="university-logo-wall.css?v=20261205-stage-rhythm-v1">
 </head><body class="session-checking app-page-shell">
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite" hidden>
   <div class="boot-content">
@@ -117,8 +117,8 @@
 </div>
 </section>
 </section>
-<div id="universityTypeActions" class="step-actions stage-navigation" hidden><button type="button" class="btn" id="universityNext" disabled>下一步：搜索高校 <span>→</span></button></div>
-<div id="universityDetailsActions" class="step-actions stage-navigation university-continue" hidden><button type="button" id="continueToDetails" class="btn" hidden>下一步：完善个人资料 →</button></div>
+<div id="universityTypeActions" class="step-actions stage-navigation" hidden><button type="button" class="btn stage-nav-button" id="universityNext" disabled>下一步：搜索高校 <span>→</span></button></div>
+<div id="universityDetailsActions" class="step-actions stage-navigation university-continue" hidden><button type="button" id="continueToDetails" class="btn stage-nav-button" hidden>下一步：完善个人资料 →</button></div>
 <div id="profileUniversityLogoWallSlot" class="university-logo-wall-slot"></div>
 <section id="registrationDetailsPanel" class="profile-stage-panel" hidden>
 <div class="cols">
@@ -146,7 +146,7 @@
 <label class="check"><input type="checkbox" id="consent" required><span>我已阅读并同意<a href="privacy.html" target="_blank" rel="noopener">《个人信息保护与隐私说明》</a>。我理解：提交后，同一所大学团队内的同学可以查看我的姓名、年级、专业大类、微信号、注册手机号及选填的第二手机号；这些联系方式不会向其他学校或公众展示。</span></label>
 <p id="profileMsg" class="msg" aria-live="polite"></p><div class="profile-next"><button type="button" id="goDirectory" class="btn" hidden>进入第三页：查看同校同学 <span>→</span></button></div>
 </section>
-<div id="profileStageActions" class="step-actions stage-navigation profile-stage-navigation" hidden><button type="button" id="backToUniversityStep" class="ghost">← 上一步：修改高校</button><button type="submit" class="btn">保存资料并进入第三页 →</button></div>
+<div id="profileStageActions" class="step-actions stage-navigation profile-stage-navigation" hidden><button type="button" id="backToUniversityStep" class="ghost stage-nav-button">← 上一步：修改高校</button><button type="submit" class="btn stage-nav-button">保存资料并进入第三页 →</button></div>
 </form></section>
 <section id="reviewPending" class="section review-pending" hidden>
 <p class="eyebrow">UNIVERSITY REVIEW</p>
@@ -231,7 +231,7 @@
     <p class="donation-footnote">11.28注记：感谢大家的热情！但是...我想，设置一个额度上限吧，就15就好了，这样大抵就足够cover成本了...</p>
   </div>
 </section>
-<div class="step-actions directory-actions"><button type="button" id="backToProfile" class="ghost">← 返回高校资料</button></div>
+<div class="step-actions directory-actions"><button type="button" id="backToProfile" class="ghost stage-nav-button">← 返回高校资料</button></div>
 </section>
 
 
@@ -299,5 +299,5 @@
 <div class="verify"><label>短信验证码<input id="deleteCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required></label><button type="button" class="ghost" id="deleteSend">获取验证码</button></div>
 <label>当前登录密码<div class="password-box"><input id="deletePassword" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="deletePassword">显示</button></div></label>
 <button class="btn wide danger-button">永久删除账号</button><button type="button" class="ghost wide auth-secondary-action" id="cancelDeleteAccount">取消</button><p id="deleteMsg" class="msg" aria-live="polite"></p>
-</form></section></div><script src="university-logo-wall.js?v=20261204-emblem-lightbox-v6" defer></script><script src="card-motion.js?v=20261129-dedicated-wall-reveal-v3" defer></script><script src="button-feedback.js?v=20261129-static-journey-buttons-v1" defer></script>
-<script src="time-format.js?v=20261203-local-time-display-v1" defer></script><script src="app.js?v=20261204-step-bar-entrance-v2" defer></script><script src="account-deletion-ui.js?v=20261203-delete-eligibility-card-v2" defer></script></body></html>
+</form></section></div><script src="university-logo-wall.js?v=20261205-stage-rhythm-v1" defer></script><script src="card-motion.js?v=20261129-dedicated-wall-reveal-v3" defer></script><script src="button-feedback.js?v=20261129-static-journey-buttons-v1" defer></script>
+<script src="time-format.js?v=20261203-local-time-display-v1" defer></script><script src="app.js?v=20261205-stage-rhythm-v1" defer></script><script src="account-deletion-ui.js?v=20261203-delete-eligibility-card-v2" defer></script></body></html>
