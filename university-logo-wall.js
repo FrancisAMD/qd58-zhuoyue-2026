@@ -183,9 +183,10 @@
     lightboxResizeTimer=window.setTimeout(finishLightboxResize.bind(null,dialog),700);
   }
 
+  const API_ORIGIN="https://api.58er.eon21.space/api";
   async function fetchMemberCount(name){
     if(memberCountCache.has(name))return memberCountCache.get(name);
-    const response=await fetch(`/api/universities/headcount?name=${encodeURIComponent(name)}`,{headers:{accept:"application/json"}});
+    const response=await fetch(`${API_ORIGIN}/universities/headcount?name=${encodeURIComponent(name)}`,{headers:{accept:"application/json"}});
     if(!response.ok)throw Error("lookup_failed");
     const payload=await response.json();
     const count=Number(payload.count||0);
