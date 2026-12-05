@@ -203,7 +203,6 @@ assert.match(wallCss,/\.logo-lightbox-dialog\.logo-lightbox-resizing\{[^}]*trans
 assert.match(wallJs,/window\.scrollTo\(0,lightboxScrollY\);/,"closing the lightbox must restore the page position instead of jumping to the top");
 assert.match(wallJs,/https:\/\/api\.58er\.eon21\.space\/api";[\s\S]{0,200}\$\{API_ORIGIN\}\/universities\/headcount\?name=/,"the emblem lightbox must read the school count from the public headcount route on the API origin");
 assert.match(wallCss,/\.logo-lightbox-name\{/,"the lightbox must show the school name as an action below the crest");
-assert.match(wallJs,/PIXELS_PER_SECOND=8\.75/,"the crest marquee must run at half of the original speed");
 assert.match(wallJs,/tile\.classList\.add\("is-hovered"\)/,"the pointer must drive the tile lift because a moving tile can miss :hover");
 assert.match(wallCss,/\.university-logo-wall-row\.is-paused \.university-logo-wall-track\{animation-play-state:paused!important\}/,"a pointed-at row must stop so its emblem stays clickable");
 assert.match(css,/#appStage>\.section#join\{padding-bottom:22px\}/,"the journey stages must share the page three tail");
@@ -271,7 +270,7 @@ assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
 assert.match(html,/university-logo-wall\.js\?v=20261204-emblem-lightbox-v5/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
-assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=17.5"),"the marquee should run at half of its previous 35px/s speed");
+assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=8.75"),"the marquee should run at half of its previous 17.5px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
 assert.ok(js.includes("const wallPreloader=window.preloadUniversityLogoWall")&&js.includes("wallPreloader()"),"the curated AVIF preload must be part of the initial font and logo startup barrier");
 assert.ok(logoWallJs.includes("function preloadUniversityLogoWall()")&&logoWallJs.includes("window.preloadUniversityLogoWall=preloadUniversityLogoWall"),"the AVIF catalogue must expose a startup preload function");
