@@ -788,6 +788,7 @@ function positionStageAtTop(){
   window.scrollTo({top:0,behavior:"auto"});
 }
 function fadeOutStage(step,swap){
+  beginStageMotion();
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){swap();return;}
   const nodes=journeyStageNodes(step).filter(node=>typeof node.animate==="function");
   if(!nodes.length){swap();return;}
@@ -809,10 +810,32 @@ function fadeOutStage(step,swap){
   Promise.all(animations.map(animation=>animation.finished.catch(()=>{}))).then(finish);
   window.setTimeout(finish,190);
 }
+// One stage transition owns the motion for its whole duration: while it runs,
+// the emblem wall and any other self-contained card animation stay paused, and
+// when it ends they are released again. Without this the wall's own 760ms reveal
+// starts beside the stage entrance and the two fight over the same card.
+let stageMotionReleaseTimer=null;
+function beginStageMotion(){
+  if(stageMotionReleaseTimer!==null){clearTimeout(stageMotionReleaseTimer);stageMotionReleaseTimer=null;}
+  document.body.classList.add("stage-motion");
+}
+function endStageMotion(){
+  if(!document.body.classList.contains("stage-motion"))return;
+  document.body.classList.remove("stage-motion");
+  document.dispatchEvent(new CustomEvent("qd58:stage-motion-end"));
+}
 function replayJourneyEntrance(step){
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){endStageMotion();return;}
   const targets=journeyStageNodes(step);
+  // The entrance is a sequence from the top of the page: cards already on screen
+  // animate in order now, and anything further down is handed back to the scroll
+  // reveal so it animates when the reader reaches it.
+  const viewportBottom=(window.innerHeight||document.documentElement.clientHeight)*0.9;
+  const deferred=[];
+  let lastIndex=-1;
   targets.forEach((target,index)=>{
+    if(target.getBoundingClientRect().top>=viewportBottom){deferred.push(target);return;}
+    lastIndex=index;
     // The scroll-reveal system also watches these panels; claim them here so a
     // pending reveal cannot start halfway through the stage entrance.
     target.classList.remove("card-reveal-pending");
@@ -822,7 +845,7 @@ function replayJourneyEntrance(step){
     const from={opacity:0,transform:"translateY(14px) scale(.992)"};
     const animation=target.animate(
       [from,{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:380,delay:(index===0?0:45*(index-1))+90,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
+      {duration:380,delay:index===0?0:45*(index-1),easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
@@ -831,6 +854,10 @@ function replayJourneyEntrance(step){
       journeyEntranceAnimations.delete(target);
     }).catch(()=>{});
   });
+  window.cardMotion?.rearm?.(deferred);
+  const finishDelay=lastIndex<0?0:(45*lastIndex+380);
+  if(stageMotionReleaseTimer!==null)clearTimeout(stageMotionReleaseTimer);
+  stageMotionReleaseTimer=window.setTimeout(()=>{stageMotionReleaseTimer=null;endStageMotion();},finishDelay);
 }
 function syncProfileStageActions(){
   const universityVisible=!$("registrationUniversityPanel").hidden;
@@ -861,7 +888,7 @@ function showRegistrationStep(step,{replay=false}={}){
     // click time, but validation fallbacks and the post-save hand-over come here
     // directly and used to be skipped, which left step one filled forever.
     if(currentJourneyStep!==step){setJourneyStep(step);currentJourneyStep=step;}
-    if(replay){positionStageAtTop();replayJourneyEntrance(step);}
+    if(replay){beginStageMotion();positionStageAtTop();replayJourneyEntrance(step);}
   };
   // The journey bar answers the click immediately, in parallel with the cards
   // fading out; only the incoming stage waits for the fade. Re-clicking the step
@@ -889,7 +916,7 @@ function showDirectoryStage({replay=false}={}){
     syncProfileStageActions();
     if(currentJourneyStep!=="directory"){setJourneyStep("directory");currentJourneyStep="directory";}
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
-    if(replay){positionStageAtTop();replayJourneyEntrance("directory");}
+    if(replay){beginStageMotion();positionStageAtTop();replayJourneyEntrance("directory");}
     return loadDirectory();
   };
   if(replay&&leaving){

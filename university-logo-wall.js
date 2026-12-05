@@ -413,6 +413,10 @@
   function maybeRevealWall(){
     const context=currentContext();
     if(!bootReady||!catalogReady||!wallInViewport||wall.hidden||!context)return;
+    // While a stage transition owns the motion, the wall keeps waiting; the
+    // release event runs this again. Its own reveal must never overlap the
+    // stage entrance, or the two animate the same card at once.
+    if(document.body.classList.contains("stage-motion"))return;
     if(context==="home"&&!homeFaqRevealComplete)return;
     if(wallRevealed){startMarquee();return;}
     if(revealTask)return;
@@ -453,7 +457,7 @@
       if(!entry)return;
       wallInViewport=entry.isIntersecting;
       if(!wallInViewport)wall.classList.remove("is-marquee-running");
-      else{maybeRevealWall();startMarquee();}
+      else{maybeRevealWall();if(!document.body.classList.contains("stage-motion"))startMarquee();}
     },{threshold:.06,rootMargin:"0px"});
     observer.observe(wall);
   }
@@ -465,6 +469,10 @@
     maybeRevealWall();
   }
   document.addEventListener("qd58:initial-boot-complete",onBootComplete,{once:true});
+  document.addEventListener("qd58:stage-motion-end",()=>{
+    maybeRevealWall();
+    if(wallRevealed&&wallInViewport&&!wall.hidden)startMarquee();
+  });
   document.addEventListener("qd58:home-faq-reveal-complete",()=>{
     homeFaqRevealComplete=true;
     maybeRevealWall();

@@ -120,6 +120,27 @@
     });
   }
 
+  // The stage entrance animates what is already on screen and hands everything
+  // below the fold back here, so it animates when the reader scrolls to it.
+  // Re-arming clears the previous visit's state, otherwise a card that has been
+  // seen once would stay visible forever and never replay.
+  function rearm(nodes) {
+    if (shouldReduce() || !observer) return;
+    const reset = element => {
+      delete element.dataset.cardMotionReady;
+      element.classList.remove("card-reveal-item", "card-reveal-visible");
+      element.style.removeProperty("--card-reveal-delay");
+    };
+    (Array.isArray(nodes) ? nodes : [nodes]).forEach(node => {
+      if (!(node instanceof Element)) return;
+      if (node.matches(CARD_SELECTOR)) reset(node);
+      node.querySelectorAll?.(CARD_SELECTOR).forEach(reset);
+    });
+    (Array.isArray(nodes) ? nodes : [nodes]).forEach(scan);
+  }
+
+  window.cardMotion = { scan, revealWhenReady, rearm };
+
   if (document.body?.classList.contains("session-checking")) {
     document.addEventListener("qd58:initial-boot-complete", initializeCardMotion, { once: true });
   } else {

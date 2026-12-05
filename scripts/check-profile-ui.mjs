@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v6/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v7/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -123,8 +123,8 @@ assert.ok(uiSections.includes(".donation-amount-options{\n  display:grid;\n  gri
 assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame must match the supplied PNG aspect ratio");
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
-assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v4"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261205-stage-crossfade-v6/,"the page must load account deletion archive and purge messages");
+assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v5"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
+assert.match(html,/app\.js\?v=20261205-stage-crossfade-v7/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -156,8 +156,8 @@ assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelco
 assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
 assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must still wait for welcome transition and the three-second minimum");
 assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?journeyEntranceAnimations[\s\S]*?target\.animate\(/,"each journey page should have a replayable entrance animation");
-assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{positionStageAtTop\(\);replayJourneyEntrance\(step\);\}/,"registration stage changes should replay the animation when requested");
-assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"directory navigation should replay the third-page animation");
+assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\(step\);\}/,"registration stage changes should replay the animation when requested");
+assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"directory navigation should replay the third-page animation");
 assert.match(js,/data-journey-step[\s\S]*?showDirectoryStage\(\{replay:true\}\)[\s\S]*?showRegistrationStep\(step,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation");
 assert.match(js,/function setJourneyStep\(step\)[\s\S]*?classList\.toggle\("active",active\)[\s\S]*?classList\.toggle\("btn",active\)[\s\S]*?classList\.toggle\("ghost",!active\)/,"journey buttons should use the standard primary and secondary button styles");
 const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
@@ -189,7 +189,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261205-stage-rhythm-v4/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261205-stage-rhythm-v5/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261129-modal-form-rhythm-v2/,"the authentication dialog must load the unified form rhythm stylesheet");
 const wallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 for(const sel of ["\\.university-logo-wall\\{width:100%;margin:18px 0;padding:15px\\}"]){
@@ -214,7 +214,7 @@ assert.match(css,/\.stage-nav-button:hover:not\(:disabled\)\{translate:0 -1px\}/
 assert.match(js,/function fadeOutStage\(step,swap\)\{[\s\S]{0,700}translateY\(8px\)/,"leaving a stage must fade its cards downward, so the incoming cards read as arriving after them");
 assert.match(js,/fadeOutStage\(leaving,swap\);/,"the stage buttons must leave through the same fade the journey bar uses");
 assert.match(js,/function positionStageAtTop\(\)\{[\s\S]{0,400}window\.scrollTo\(\{top:0,behavior:"auto"\}\)/,"a stage change must jump to the page top instantly, never smooth-scroll after the new page renders");
-assert.match(js,/if\(replay\)\{positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"stage three must start at its top and load downward");
+assert.match(js,/if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"stage three must start at its top and load downward");
 assert.match(js,/\$\("continueToDetails"\)\.onclick=\(\)=>showRegistrationStep\("profile",\{replay:true\}\)/,"the continue button must run the stage fade and entrance, not just swap the panel");
 assert.match(js,/\$\("backToUniversityStep"\)\.onclick=\(\)=>showRegistrationStep\("university",\{replay:true\}\)/,"the back button must run the stage fade and entrance too");
 assert.match(js,/showDirectoryStage\(\{replay:replayStageAfterSave\}\)/,"saving the profile must hand over to stage three with the stage motion, unlike a page load");
@@ -232,6 +232,14 @@ assert.match(css,/@keyframes journey-step-activate\{[\s\S]*?100%\{transform:tran
 assert.match(css,/\.journey-steps button\{[^}]*transition:background-color \.12s ease,border-color \.12s ease,color \.12s ease/,"the step fill may ease briefly, but only briefly, so it never lags behind the pop");
 assert.match(js,/if\(currentJourneyStep!==step\)\{setJourneyStep\(step\);currentJourneyStep=step;\}/,"every swap path must leave the journey bar in sync, not only the fade path");
 assert.doesNotMatch(js,/leaving!==step|leaving!=="directory"/,"re-clicking the step that is already current must fade out and re-enter like any other click");
+assert.match(js,/target\.getBoundingClientRect\(\)\.top>=viewportBottom\)\{deferred\.push\(target\);return;\}/,"only the cards already on screen may animate in sequence; the rest wait for the scroll");
+assert.match(js,/window\.cardMotion\?\.rearm\?\.\(deferred\);/,"cards below the fold must be handed back to the shared scroll reveal instead of being forced visible");
+assert.match(cardMotion,/function rearm\(nodes\)\s*\{[\s\S]{0,600}delete element\.dataset\.cardMotionReady/,"the scroll reveal must be able to re-arm a card, so a visited stage replays instead of staying visible");
+assert.match(cardMotion,/window\.cardMotion\s*=\s*\{\s*scan,\s*revealWhenReady,\s*rearm\s*\};/,"the scroll reveal has to expose its API to the stage entrance");
+assert.match(js,/document\.body\.classList\.add\("stage-motion"\);/,"a stage transition must own the motion while it runs");
+assert.match(js,/dispatchEvent\(new CustomEvent\("qd58:stage-motion-end"\)\)/,"self-contained card animations must be released when the stage transition ends");
+assert.match(wallJs,/if\(document\.body\.classList\.contains\("stage-motion"\)\)return;/,"the emblem wall must never start its own reveal beside the stage entrance");
+assert.match(wallJs,/document\.addEventListener\("qd58:stage-motion-end"/,"the emblem wall must resume once the stage transition is over");
 for(const id of ["loginForm","registerForm","resetForm","changePasswordForm","deleteAccountForm"])assert.match(html,new RegExp(`id="${id}" class="auth-form"`),`${id} must use the shared authentication form layout`);
 assert.match(html,/account-deletion-ui\.js\?v=20261203-delete-eligibility-card-v2/,"the deletion eligibility card script must use a refreshed cache version");
 assert.ok(html.includes('id="deleteEligibilityCard" class="delete-eligibility-card"'),"account deletion must show a dedicated eligibility status card");
@@ -246,7 +254,7 @@ assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify\{[\s\S]*?grid-te
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.verify>button\{[\s\S]*?height:46px;[\s\S]*?margin:0!important/,"SMS buttons must align to the input height with no artificial bottom offset");
 assert.match(buttonSystem,/#modal \.dialog \.auth-form \.auth-secondary-action\{[\s\S]*?margin:0!important/,"secondary actions must use the same inter-row spacing as other modal controls");
 assert.match(buttonSystem,/#modal \.dialog>\.x\{[\s\S]*?top:18px;[\s\S]*?right:30px/,"the modal close button must align with the form's inner content edges");
-assert.match(html,/ui-sections\.css\?v=20261205-stage-rhythm-v4/,"homepage must load the synchronized FAQ surface stylesheet");
+assert.match(html,/ui-sections\.css\?v=20261205-stage-rhythm-v5/,"homepage must load the synchronized FAQ surface stylesheet");
 assert.match(html,/class="hero-mark"[\s\S]*?class="art-logo"[\s\S]*?width="390" height="390"/,"homepage hero should show one enlarged school logo in a clean right-side container");
 const heroMarkMarkup=html.match(/<div class="hero-mark">([\s\S]*?)<\/div>/)?.[1]||"";
 assert.doesNotMatch(heroMarkMarkup,/class="float|<small|THE JOURNEY CONTINUES|山海有归期|燃星星之火/,"homepage hero mark must contain only the school logo, with no decorative labels or overlay copy");
@@ -277,7 +285,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v4")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v4")&&html.includes("card-motion.js?v=20261129-dedicated-wall-reveal-v3"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v5")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v5")&&html.includes("card-motion.js?v=20261205-unified-stage-motion-v1"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -288,7 +296,7 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall\.js\?v=20261205-stage-rhythm-v4/,"the homepage must load the startup-preloaded 985/211 crest loader");
+assert.match(html,/university-logo-wall\.js\?v=20261205-stage-rhythm-v5/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=8.75"),"the marquee should run at half of its previous 17.5px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
