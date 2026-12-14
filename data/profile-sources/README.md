@@ -4,7 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `mainland-universities.json` | 1,455 所内地本科高校及其在用校区 |
+| `mainland-universities.json` | 1,412 所内地本科高校及其在用校区（军事院校已拆分为登记页独立类别，不在本目录中） |
 | `hmt-universities.json` | 港澳台学校名称目录 |
 | `major-disciplines.json` | 本科专业学科门类及传统大类映射 |
 | `admission-types.json` | 招生大类和具体招生类型 |

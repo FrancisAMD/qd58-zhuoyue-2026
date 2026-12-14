@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f6f2">
   <link rel="icon" type="image/png" href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon-32x32.png?v=20261128-theme-favicon-v1">
-<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261205-stage-rhythm-v6"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261205-stage-rhythm-v6"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="button-system.css?v=20261205-lightbox-close-parity-v1">
+<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1"><script src="theme.js?v=20261128-donation-qr-fix-v2"></script><title>返校宣讲 · 青岛五十八中2026-2027校友组队平台</title><link rel="stylesheet" href="style.css?v=20261214-military-category-v1"><link rel="stylesheet" href="donations.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="ui-sections.css?v=20261205-stage-rhythm-v6"><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><link rel="stylesheet" href="typography.css?v=20261128-local-fonts-v1"><link rel="stylesheet" href="button-system.css?v=20261205-lightbox-close-parity-v1">
   <link rel="stylesheet" href="form-controls.css?v=20261129-focus-ring-no-native-flash-v3">
 <link rel="stylesheet" href="university-logo-wall.css?v=20261205-stage-rhythm-v6">
 </head><body class="session-checking app-page-shell">
@@ -86,10 +86,11 @@
 <section id="universityTypeStep" class="university-type-step">
 <p class="profile-intro">请选择高校所在范围。</p>
 <input type="hidden" name="universityCategory" id="universityCategoryValue">
-<div class="university-type-grid university-type-grid-three" role="group" aria-label="高校类别">
-<button type="button" class="university-type-card" data-university-category="mainland"><span class="type-number">01 / MAINLAND</span><strong>中国内地本科高校</strong><small>普通高校、军事院校、中外合作办学高校及国内高校海外校区</small><span class="type-arrow">→</span></button>
+<div class="university-type-grid" role="group" aria-label="高校类别">
+<button type="button" class="university-type-card" data-university-category="mainland"><span class="type-number">01 / MAINLAND</span><strong>中国内地本科高校</strong><small>普通高校、中外合作办学高校及国内高校海外校区</small><span class="type-arrow">→</span></button>
 <button type="button" class="university-type-card" data-university-category="hmt"><span class="type-number">02 / HMT</span><strong>港澳台高校</strong><small>香港、澳门及台湾地区高校</small><span class="type-arrow">→</span></button>
 <button type="button" class="university-type-card" data-university-category="overseas"><span class="type-number">03 / OVERSEAS</span><strong>海外高校</strong><small>自行填写学校名称，提交后等待审核</small><span class="type-arrow">→</span></button>
+<button type="button" class="university-type-card" data-university-category="military"><span class="type-number">04 / MILITARY</span><strong>军事院校</strong><small>查看联络说明，添加组织方负责人微信</small><span class="type-arrow">→</span></button>
 </div>
 <p id="universityCategoryMsg" class="msg" aria-live="polite"></p>
 </section>
@@ -104,7 +105,29 @@
 <label>海外高校名称<input id="overseasUniversityName" maxlength="160" placeholder="请填写目前就读的海外大学名称"></label>
 <p class="field-help">海外高校暂不使用预设目录。提交后进入人工审核，审核通过后即可加入对应高校团队。</p>
 </div>
-<div class="selected-university-panel"><div><span>已选高校</span><strong id="selectedUniversityName">尚未选择高校</strong><p id="universitySelectionMsg">请先从高校目录中选择。</p></div><button type="button" id="clearSelectedUniversity" class="danger-outline" hidden>移除所选高校</button></div>
+<div id="militaryInfoWrap" hidden>
+<p class="profile-intro">军事院校由于特殊要求，还请各单位的58er相互联络，自我组织安排。</p>
+<div class="military-info-grid">
+<div class="military-info-card">
+<h4>添加组织方负责人微信（二选一即可）</h4>
+<p>在了解学校政策，申请通过以后，添加下述活动组织方负责人微信：</p>
+<div class="military-contact"><strong>wangjh20080121</strong><small>王嘉辉 · 青岛五十八中2026届校友 · 第三十八届学生联合会主席 · 现在四川大学学习</small></div>
+<div class="military-contact"><strong>nqk20070825</strong><small>牛麒凯 · 青岛五十八中2026届校友 · 第三十八届学生联合会副主席 · 现在南京师范大学学习</small></div>
+</div>
+<div class="military-info-card">
+<h4>无法添加微信？</h4>
+<p>若特殊原因无法添加微信，请点击本页面最下端联系开发者按钮，通过手机号或邮箱联系开发者（张展飞 · 青岛五十八中2026届校友 · 第三十八届学生联合会秘书长 · 现在上海交通大学学习）。</p>
+</div>
+<div class="military-info-card">
+<h4>联络成功后</h4>
+<p>联络可以根据保密需求，选择实名或匿名。成功后麻烦根据情况，提供返校人数，学校保密要求，摊位是否可以展示学校名称等等信息，学生联合会将进行统筹安排~</p>
+</div>
+<div class="military-info-card military-info-close">
+<p>感谢各位战友们的理解与支持~你们的宣传将会是学弟学妹们携笔从戎，爱国荣校的精神动力！</p>
+</div>
+</div>
+</div>
+<div id="selectedUniversityPanel" class="selected-university-panel"><div><span>已选高校</span><strong id="selectedUniversityName">尚未选择高校</strong><p id="universitySelectionMsg">请先从高校目录中选择。</p></div><button type="button" id="clearSelectedUniversity" class="danger-outline" hidden>移除所选高校</button></div>
 <input type="hidden" name="profileUniversityId" id="profileUniversityId">
 <input type="hidden" name="universityCatalogId" id="universityCatalogId">
 <input type="hidden" name="university" id="universityName">
@@ -301,4 +324,4 @@
 <label>当前登录密码<div class="password-box"><input id="deletePassword" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="deletePassword">显示</button></div></label>
 <button class="btn wide danger-button">永久删除账号</button><button type="button" class="ghost wide auth-secondary-action" id="cancelDeleteAccount">取消</button><p id="deleteMsg" class="msg" aria-live="polite"></p>
 </form></section></div><script src="university-logo-wall.js?v=20261205-stage-rhythm-v6" defer></script><script src="card-motion.js?v=20261205-unified-stage-motion-v2" defer></script><script src="button-feedback.js?v=20261129-static-journey-buttons-v1" defer></script>
-<script src="time-format.js?v=20261203-local-time-display-v1" defer></script><script src="app.js?v=20261205-stage-crossfade-v10" defer></script><script src="account-deletion-ui.js?v=20261203-delete-eligibility-card-v2" defer></script></body></html>
+<script src="time-format.js?v=20261203-local-time-display-v1" defer></script><script src="app.js?v=20261214-military-category-v1" defer></script><script src="account-deletion-ui.js?v=20261203-delete-eligibility-card-v2" defer></script></body></html>

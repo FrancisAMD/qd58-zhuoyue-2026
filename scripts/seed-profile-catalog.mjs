@@ -32,7 +32,7 @@ function addUniversity(u,category){
   statements.push("INSERT OR IGNORE INTO universities(id,canonical_name,normalized_name,category,region_name,education_level,project_tags_json,partner_name) VALUES("+
     [esc(universityId),esc(u.name),esc("profile:"+u.id.toLowerCase()),esc(category),esc(region),esc(category==="mainland"?"undergraduate":""),json(u.tags||[]),esc("")].join(",")+");");
   statements.push("INSERT INTO profile_university_catalog(source_id,university_id,category,canonical_name,region_name,province_name,city_name,tags_json,campuses_json,source_name,verified_at,dataset_version) VALUES("+
-    [esc(u.id),esc(universityId),esc(category),esc(u.name),esc(region),esc(province),esc(u.city||""),json(u.tags||[]),json(campuses),esc(u.source?.name||""),esc(u.source?.verified_at||""),esc("2026-11-26")].join(",")+
+    [esc(u.id),esc(universityId),esc(category),esc(u.name),esc(region),esc(province),esc(u.city||""),json(u.tags||[]),json(campuses),esc(u.source?.name||""),esc(u.source?.verified_at||""),esc("2026-12-14")].join(",")+
     ") ON CONFLICT(source_id) DO UPDATE SET university_id=excluded.university_id,category=excluded.category,canonical_name=excluded.canonical_name,region_name=excluded.region_name,province_name=excluded.province_name,city_name=excluded.city_name,tags_json=excluded.tags_json,campuses_json=excluded.campuses_json,source_name=excluded.source_name,verified_at=excluded.verified_at,dataset_version=excluded.dataset_version;");
 }
 for(const u of main.universities||[])if(u.status==="active")addUniversity(u,"mainland");

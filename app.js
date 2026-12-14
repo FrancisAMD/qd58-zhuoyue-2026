@@ -478,7 +478,7 @@ async function sendCode(v){
     if(e.message==="rate_limited"){cooldown(b,details.retryAfter||60);cooling=true}
   }finally{if(!cooling){b.disabled=false;b.textContent="获取验证码"}}
 }
-const universityCategories={mainland:"中国内地本科高校",hmt:"港澳台高校",overseas:"海外高校"};
+const universityCategories={mainland:"中国内地本科高校",hmt:"港澳台高校",overseas:"海外高校",military:"军事院校"};
 let universitySearchTimer=null,universitySearchSequence=0,universityResults=[],selectedUniversity=null;
 let profileReferenceData=null,profileReferencePromise=null;
 async function loadProfileReferenceData(){
@@ -514,7 +514,9 @@ function selectUniversityCategory(category){
   $("campusSelectionWrap").hidden=true;
   $("campusSelect").required=false;
   $("campusSelect").innerHTML='<option value="">请先选择高校</option>';
-  $("catalogSearchWrap").hidden=category==="overseas";
+  $("militaryInfoWrap").hidden=category!=="military";
+  $("selectedUniversityPanel").hidden=category==="military";
+  $("catalogSearchWrap").hidden=category==="overseas"||category==="military";
   $("overseasUniversityWrap").hidden=category!=="overseas";
   $("admissionFields").hidden=category!=="mainland";
   $("admissionCategoryId").required=category==="mainland";
@@ -522,6 +524,7 @@ function selectUniversityCategory(category){
   $("profileProvince").value=category==="overseas"?"海外":"";
   $("profileCity").value="";
   document.querySelectorAll("[data-university-category]").forEach(button=>button.classList.toggle("selected",button.dataset.universityCategory===category));
+  $("universityNext").innerHTML=category==="military"?'下一步：查看联络说明 <span>→</span>':"下一步：搜索高校 <span>→</span>";
   $("universityNext").disabled=false;
   $("selectedUniversityType").textContent=universityCategories[category];
 }
@@ -541,7 +544,9 @@ async function openUniversityDetails(){
   $("selectedUniversityType").textContent=universityCategories[category];
   $("universityBack").hidden=categoryLocked;
   $("universitySearch").disabled=categoryLocked;
-  $("catalogSearchWrap").hidden=category==="overseas";
+  $("militaryInfoWrap").hidden=category!=="military";
+  $("selectedUniversityPanel").hidden=category==="military";
+  $("catalogSearchWrap").hidden=category==="overseas"||category==="military";
   $("overseasUniversityWrap").hidden=category!=="overseas";
   $("admissionFields").hidden=category!=="mainland";
   $("admissionCategoryId").required=category==="mainland";
@@ -909,8 +914,9 @@ function replayJourneyEntrance(step){
 function syncProfileStageActions(){
   const universityVisible=!$("registrationUniversityPanel").hidden;
   const profileVisible=!$("registrationDetailsPanel").hidden;
+  const militaryCategory=$("universityCategoryValue").value==="military";
   $("universityTypeActions").hidden=!(universityVisible&&!$("universityTypeStep").hidden);
-  $("universityDetailsActions").hidden=!(universityVisible&&!$("universityDetailsStep").hidden);
+  $("universityDetailsActions").hidden=!(universityVisible&&!$("universityDetailsStep").hidden&&!militaryCategory);
   $("profileStageActions").hidden=!profileVisible;
 }
 function hasUniversitySelection(){
@@ -920,9 +926,12 @@ function hasUniversitySelection(){
 }
 let currentJourneyStep=null,replayStageAfterSave=false;
 function showRegistrationStep(step,{replay=false}={}){
-  if(step==="directory")return showDirectoryStage({replay});
+  if(step==="directory"&&$("universityCategoryValue").value==="military"&&!hasUniversitySelection()){
+    msg("universityCategoryMsg","军事院校无需查看同校同学，请查看联络说明并添加组织方负责人微信。",true);
+    step="university";
+  }
   if(step==="profile"&&!hasUniversitySelection()){
-    msg("universityCategoryMsg","请先选择高校和校区，再填写个人资料。",true);
+    msg("universityCategoryMsg",$("universityCategoryValue").value==="military"?"军事院校无需填写个人资料，请查看联络说明并添加组织方负责人微信。":"请先选择高校和校区，再填写个人资料。",true);
     step="university";
   }
   const leaving=currentJourneyStep;
@@ -1310,9 +1319,7 @@ $("regGoLogin").onclick=()=>{$("loginPhone").value=$("regPhone").value.trim();au
 ["authStageLogin","gateLogin"].forEach(x=>$(x).onclick=()=>auth("login"));$("authStageRegister").onclick=()=>auth("register");
 $("goDirectory").onclick=()=>showDirectoryStage({replay:true});$("backToProfile").onclick=showProfileStage;
 document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=()=>{
-  const step=button.dataset.journeyStep;
-  if(step==="directory")return showDirectoryStage({replay:true});
-  return showRegistrationStep(step,{replay:true});
+  return showRegistrationStep(button.dataset.journeyStep,{replay:true});
 });
 $("continueToDetails").onclick=()=>showRegistrationStep("profile",{replay:true});
 $("backToUniversityStep").onclick=()=>showRegistrationStep("university",{replay:true});

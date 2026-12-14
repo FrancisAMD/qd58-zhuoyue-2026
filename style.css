@@ -181,7 +181,6 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 
 
 /* Verified university catalog selector */
-.university-type-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .university-search-results{display:grid;gap:7px;max-height:340px;overflow:auto;margin:10px 0}
 .university-result{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:12px 14px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
 .university-result:hover,.university-result:focus-visible{border-color:var(--green);outline:none}
@@ -194,11 +193,18 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 .selected-university-panel>span{color:var(--muted);font-size:10px}
 .selected-university-panel>strong{color:var(--green);font:600 16px "LXGW WenKai Lite",serif;overflow-wrap:anywhere}
 .selected-university-panel>p{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.military-info-grid{display:grid;gap:12px}
+.military-info-card{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.military-info-card h4{margin:0;color:var(--green)}
+.military-info-card>p{margin:0;line-height:1.9}
+.military-contact{display:grid;gap:4px;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--field-bg)}
+.military-contact strong{color:var(--green);font-size:14px;overflow-wrap:anywhere}
+.military-contact small{line-height:1.7}
 :root[data-theme="dark"] body .university-result{background:#203128;color:var(--ink);border-color:var(--line)}
 :root[data-theme="dark"] body .university-result-action,:root[data-theme="dark"] body .selected-university-panel>strong{color:#b7d4c0}
 :root[data-theme="dark"] body .selected-university-panel{background:#203128;border-color:var(--line)}
-@media(max-width:900px){.university-type-grid-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.university-type-grid-three{grid-template-columns:1fr}.university-result{padding:11px}}
+:root[data-theme="dark"] body .military-info-card h4,:root[data-theme="dark"] body .military-contact strong{color:#b7d4c0}
+@media(max-width:520px){.university-result{padding:11px}}
 
 
 /* Permission-aware administrator sidebar */
