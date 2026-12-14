@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261214-category-click-motion-v1/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261214-journey-step-guards-v1/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -124,7 +124,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v6"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261214-category-click-motion-v1/,"the page must load account deletion archive and purge messages");
+assert.match(html,/app\.js\?v=20261214-journey-step-guards-v1/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -159,6 +159,8 @@ assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?target\.animate\(
 assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\(step\);\}/,"registration stage changes should replay the animation when requested");
 assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"directory navigation should replay the third-page animation");
 assert.match(js,/data-journey-step[\s\S]*?showRegistrationStep\(button\.dataset\.journeyStep,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation through the guarded stage switcher");
+assert.match(js,/if\(step==="directory"&&!hasUniversitySelection\(\)\)\{\s*msg\("universityCategoryMsg","请先选择高校和校区，再查看同校同学。",true\);\s*step="university";\s*\}/,"step three must bounce back to step one with its own message when nothing is selected");
+assert.match(js,/if\(step==="directory"\)return showDirectoryStage\(\{replay\}\);/,"the directory step must delegate to the directory stage instead of hiding both registration panels");
 assert.match(js,/function setJourneyStep\(step\)[\s\S]*?classList\.toggle\("active",active\)[\s\S]*?classList\.toggle\("btn",active\)[\s\S]*?classList\.toggle\("ghost",!active\)/,"journey buttons should use the standard primary and secondary button styles");
 const formControls=readFileSync(new URL("form-controls.css",root),"utf8");
 const logoWallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");

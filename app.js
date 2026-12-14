@@ -930,10 +930,18 @@ function showRegistrationStep(step,{replay=false}={}){
     msg("universityCategoryMsg","军事院校无需查看同校同学，请查看联络说明并添加组织方负责人微信。",true);
     step="university";
   }
+  if(step==="directory"&&!hasUniversitySelection()){
+    msg("universityCategoryMsg","请先选择高校和校区，再查看同校同学。",true);
+    step="university";
+  }
   if(step==="profile"&&!hasUniversitySelection()){
     msg("universityCategoryMsg",$("universityCategoryValue").value==="military"?"军事院校无需填写个人资料，请查看联络说明并添加组织方负责人微信。":"请先选择高校和校区，再填写个人资料。",true);
     step="university";
   }
+  // The directory stage owns its own gating, entrance and data load. Routing it
+  // through the registration swap hid both panels and left step three as an
+  // empty shell with the button lit.
+  if(step==="directory")return showDirectoryStage({replay});
   const leaving=currentJourneyStep;
   const swap=()=>{
     $("join").hidden=false;$("groups").hidden=true;$("reviewPending").hidden=true;
