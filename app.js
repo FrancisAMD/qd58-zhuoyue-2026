@@ -709,7 +709,7 @@ async function clearSelectedUniversity(){
     $("goDirectory").hidden=true;
     $("clearSelectedUniversity").hidden=true;$("continueToDetails").hidden=true;
     $("universityBack").hidden=false;
-    document.querySelectorAll("[data-university-category]").forEach(item=>item.classList.remove("selected"));
+    document.querySelectorAll("[data-university-category]").forEach(item=>{item.classList.remove("selected");item.classList.remove("type-select-pop");});
     showUniversityCategoryStep();
     showRegistrationStep("university");
     msg("universityCategoryMsg","已清空原高校和个人登记资料。账号及历史组长转让记录已保留，请重新填写。");
@@ -1169,8 +1169,8 @@ async function renderGroupChat(){
       $("groupChatStatusBadge").textContent="已确认加入";
       $("groupChatStatusText").textContent="你已于 "+formatLocalTime(state.confirmedAt)+" 确认加入该地区群聊。";
     }else{
-      $("groupChatStatusBadge").textContent=state.needsReconfirm?"需要重新确认":"待确认";
-      $("groupChatStatusText").textContent=state.needsReconfirm?"管理员更新了群聊二维码，请核对并重新加入后确认。":"请使用微信扫描上方二维码加入群聊，完成后点击下方按钮。";
+      $("groupChatStatusBadge").textContent="待确认";
+      $("groupChatStatusText").textContent="请使用微信扫描上方二维码加入群聊，完成后点击下方按钮。";
       $("confirmGroupChat").hidden=false;
       $("confirmGroupChat").disabled=false;
       $("confirmGroupChat").textContent="确认已加入群聊";
@@ -1287,6 +1287,11 @@ document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>closeAuthModa
 document.querySelectorAll("[data-university-category]").forEach(b=>b.onclick=()=>{
   if(categoryLocked)return;
   selectUniversityCategory(b.dataset.universityCategory);
+  // The pop lives on its own class so clicking the same card again replays it,
+  // the way the journey step bar does.
+  document.querySelectorAll("[data-university-category]").forEach(card=>card.classList.remove("type-select-pop"));
+  void b.offsetWidth;
+  b.classList.add("type-select-pop");
   msg("universityCategoryMsg","已选择："+universityCategories[b.dataset.universityCategory]);
 });
 $("universityNext").onclick=()=>openUniversityDetails();

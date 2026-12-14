@@ -344,7 +344,7 @@ function renderProfilePreview(item){
 }
 function groupChatStatusMarkup(item){
   const status=item.groupChatStatus||"unavailable";
-  const variant=status==="confirmed"?"confirmed":status==="pending"||status==="reconfirm"?"pending":"missing";
+  const variant=status==="confirmed"?"confirmed":status==="pending"?"pending":"missing";
   return '<div class="group-chat-roster-cell"><span class="group-chat-roster-status '+variant+'">'+safe(item.groupChatStatusLabel||"状态未知")+'</span>'+
     (item.groupChatRegionLabel?'<small>'+safe(item.groupChatRegionLabel)+'</small>':"")+'</div>';
 }

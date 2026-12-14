@@ -56,6 +56,20 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 .university-type-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:170px;padding:17px 15px;text-align:left;border:1px solid var(--line);border-radius:11px;background:linear-gradient(150deg,#ffffffd9,#edf3ee);color:var(--ink);transition:transform .18s,border-color .18s,box-shadow .18s,background .18s}
 .university-type-card:hover{transform:translateY(-3px);border-color:#91b49c;box-shadow:0 12px 24px #294a3410}
 .university-type-card.selected{border:2px solid var(--green);padding:16px 14px;background:linear-gradient(150deg,#f8fcf8,#e1eee4);box-shadow:0 8px 22px #416d581c}
+.university-type-card:active:not(:disabled){transform:translateY(-1px) scale(.98);transition-duration:.12s}
+/* Click feedback: the same activation spring the journey step bar uses. The pop
+   rides the independent translate/scale properties so it composes with the hover
+   lift (transform) and the scroll reveal instead of discarding either. */
+.university-type-card.type-select-pop{animation:university-type-select .46s cubic-bezier(.18,.86,.24,1.06)}
+@keyframes university-type-select{
+  0%{translate:0 3px;scale:.955}
+  58%{translate:0 -1.5px;scale:1.015}
+  100%{translate:0 0;scale:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .university-type-card.type-select-pop{animation:none}
+  .university-type-card:active:not(:disabled){transform:none;transition:none}
+}
 .university-type-card strong{font:600 16px "LXGW WenKai Lite",serif;line-height:1.45}
 .university-type-card small{color:var(--muted);font-size:10px;line-height:1.7}
 .type-number{color:var(--green);font:700 9px "Source Han Sans CN",sans-serif;letter-spacing:1.1px}

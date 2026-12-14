@@ -57,7 +57,7 @@ function makeDb({category="mainland",mainProvince="黑龙江省",legacyRegion="�
             return {id:USER_ID,university_id:"university-1",university:"哈尔滨工业大学",
               category,mainProvince,legacyRegion,userProvince};
           }
-          if(sql.startsWith("SELECT university_id_snapshot,qr_uploaded_at_snapshot,confirmed_at")){
+          if(sql.startsWith("SELECT confirmed_at")){
             return confirmation;
           }
           if(sql.startsWith("SELECT a.id,a.username,a.role FROM admin_sessions")){
@@ -132,14 +132,16 @@ assert.equal(confirmationBatch[0].bindings[2],"university-1");
 assert.equal(confirmationBatch[0].bindings[3],"2026-11-27T11:00:00.000Z");
 assert.match(confirmationBatch[1].sql,/student\.group_chat\.confirmed/);
 
-// Replacing the QR changes its timestamp; an older acknowledgement no longer counts.
+// Replacing the QR changes its timestamp; a prior confirmation stays valid forever.
 const replacedR2=makeR2({"group-chat-qr/heilongjiang":asset("2026-11-27T12:00:00.000Z")});
 const staleDb=makeDb({category:"mainland",mainProvince:"黑龙江省",legacyRegion:"黑龙江省",userProvince:"山东省",
   confirmation:{university_id_snapshot:"university-1",qr_uploaded_at_snapshot:"2026-11-27T11:00:00.000Z",confirmed_at:"2026-11-27T11:20:00.000Z"}});
 const staleResponse=await worker.fetch(makeRequest("/group-chat/status"),{APP_ORIGIN:ORIGIN,DB:staleDb.DB,GROUP_QR:replacedR2});
 const stale=await staleResponse.json();
-assert.equal(stale.confirmed,false);
-assert.equal(stale.needsReconfirm,true);
+assert.equal(stale.confirmed,true);
+assert.equal(stale.needsReconfirm,undefined);
+const statusSql=staleDb.state.queries.find(item=>item.sql.includes("FROM group_chat_confirmations WHERE user_id=? AND region_key=?"))?.sql||"";
+assert.doesNotMatch(statusSql,/qr_uploaded_at_snapshot/,"the status read must no longer depend on the QR upload snapshot");
 
 // Hong Kong, Macau and Taiwan share one QR group; overseas universities share another.
 for(const [category,key,label] of [["hmt","hmt","港澳台"],["overseas","overseas","海外"]]){

@@ -339,8 +339,7 @@ async function attachAdminGroupChatStatus(env, items) {
   const userIds = items.map(item=>item.id);
   const placeholders = userIds.map(()=>"?").join(",");
   const confirmationRows = await env.DB.prepare(
-    "SELECT user_id AS userId,region_key AS regionKey,university_id_snapshot AS universityIdSnapshot,"+
-    "qr_uploaded_at_snapshot AS qrUploadedAtSnapshot,confirmed_at AS confirmedAt "+
+    "SELECT user_id AS userId,region_key AS regionKey,confirmed_at AS confirmedAt "+
     "FROM group_chat_confirmations WHERE user_id IN ("+placeholders+")"
   ).bind(...userIds).all();
   const confirmations = new Map((confirmationRows.results||[]).map(row=>[row.userId+"|"+row.regionKey,row]));
@@ -370,12 +369,10 @@ async function attachAdminGroupChatStatus(env, items) {
     } else if (!asset) {
       item.groupChatStatus="not_uploaded";
       item.groupChatStatusLabel="地区二维码未上传";
-    } else if (previous?.confirmedAt && previous.qrUploadedAtSnapshot===asset.uploadedAt) {
+    } else if (previous?.confirmedAt) {
+      // Confirmations are permanent: replacing a QR image never revokes one.
       item.groupChatStatus="confirmed";
       item.groupChatStatusLabel="已确认加入";
-    } else if (previous?.confirmedAt) {
-      item.groupChatStatus="reconfirm";
-      item.groupChatStatusLabel="二维码更新，待重新确认";
     } else {
       item.groupChatStatus="pending";
       item.groupChatStatusLabel="尚未确认";
@@ -702,7 +699,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"emblem-headcount-20261204",
+    ok:true,service:"zhuoyue-2026-api",build:"permanent-group-chat-confirm-20261214",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -1082,7 +1079,6 @@ async function route(request, env) {
       statements.push(env.DB.prepare(`INSERT INTO audit_logs(id,actor_type,actor_id,action,target_type,target_id,metadata_json)
         VALUES(?,'user',?,'profile.university_removed','user',?,?)`)
         .bind(randomHex(16),user.id,user.id,JSON.stringify({previousUniversityId:previousUniversityId||null,transferHistoryPreserved:true})));
-      statements.push(env.DB.prepare("DELETE FROM group_chat_confirmations WHERE user_id=?").bind(user.id));
       const results=await env.DB.batch(statements);
       const userUpdateIndex=previousUniversityId?3:0;
       if(!results?.[userUpdateIndex]?.meta||Number(results[userUpdateIndex].meta.changes||0)!==1) {
@@ -1247,9 +1243,6 @@ async function route(request, env) {
         statements.push(env.DB.prepare("UPDATE teams SET leader_user_id=? WHERE university_id=? AND leader_user_id IS NULL AND (SELECT COUNT(*) FROM users WHERE university_id=? AND deleted_at='')=1 AND EXISTS(SELECT 1 FROM users WHERE id=? AND university_id=? AND deleted_at='')").bind(user.id,universityId,universityId,user.id,universityId));
         statements.push(env.DB.prepare("INSERT OR IGNORE INTO teams(id,university_id,leader_user_id) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND university_id=? AND deleted_at='')").bind(randomHex(16),universityId,user.id,user.id,universityId));
       }
-      if(changingUniversity) {
-        statements.push(env.DB.prepare("DELETE FROM group_chat_confirmations WHERE user_id=?").bind(user.id));
-      }
       const results=await env.DB.batch(statements);
       const userUpdateIndex=(universityId?1:0)+(changingUniversity&&previousUniversityId?3:0);
       if(!results?.[userUpdateIndex]?.meta||Number(results[userUpdateIndex].meta.changes||0)!==1) return response({error:"university_change_requires_support"},409,origin,env);
@@ -1368,17 +1361,17 @@ if(path==="/api/teams/transfer" && method==="POST") {
       const context=await getGroupChatContext(env.DB,user.id);
       const asset=await env.GROUP_QR.head(groupChatQrObjectKey(context.region.key));
       const metadata=groupChatAssetMetadata(asset);
-      const confirmation=await env.DB.prepare(`SELECT university_id_snapshot,qr_uploaded_at_snapshot,confirmed_at
+      const confirmation=await env.DB.prepare(`SELECT confirmed_at
         FROM group_chat_confirmations WHERE user_id=? AND region_key=?`).bind(user.id,context.region.key).first();
-      const confirmed=!!(metadata&&confirmation?.confirmed_at&&confirmation.qr_uploaded_at_snapshot===metadata.uploadedAt);
+      // Confirmations are permanent: replacing a QR image never revokes one.
+      const confirmed=!!confirmation?.confirmed_at;
       return response({
         regionKey:context.region.key,regionLabel:context.region.label,university:context.university,
         mappingRule:"按高校校本部所在省份归组，不按本人就读的异地校区归组。",
         hmtRule:"港澳台高校统一使用港澳台群聊二维码。",
         overseasRule:"海外高校统一使用海外群聊二维码。",
         configured:!!metadata,asset:metadata,
-        confirmed,confirmedAt:confirmation?.confirmed_at||null,
-        needsReconfirm:!!(confirmation?.confirmed_at&&!confirmed)
+        confirmed,confirmedAt:confirmation?.confirmed_at||null
       },200,origin,env);
     } catch(error) {
       if(error?.status) return response({error:error.error},error.status,origin,env);
@@ -1791,7 +1784,7 @@ if(path==="/api/teams/transfer" && method==="POST") {
         uni.canonical_name AS university,uni.category AS category,
         COALESCE(NULLIF(uni.province_name_zh,''),NULLIF(profile_catalog.province_name,'')) AS mainProvince,
         uni.region_name AS legacyRegion,u.province AS userProvince,
-        gc.confirmed_at AS confirmedAt,gc.qr_uploaded_at_snapshot AS qrUploadedAtSnapshot
+        gc.confirmed_at AS confirmedAt
         FROM users u
         JOIN universities uni ON uni.id=u.university_id
         LEFT JOIN profile_university_catalog profile_catalog ON profile_catalog.university_id=uni.id
@@ -1801,8 +1794,8 @@ if(path==="/api/teams/transfer" && method==="POST") {
         resolveGroupChatRegion(item.category,[item.mainProvince,item.legacyRegion,item.userProvince])?.key===region.key
       ).map(item=>({
         id:item.id,name:item.name,grade:item.grade,campusName:item.campusName,university:item.university,
-        confirmed:!!(asset&&item.confirmedAt&&item.qrUploadedAtSnapshot===asset.uploadedAt),
-        hasPriorConfirmation:!!item.confirmedAt,confirmedAt:item.confirmedAt||null
+        // Confirmations are permanent: replacing a QR image never revokes one.
+        confirmed:!!item.confirmedAt,confirmedAt:item.confirmedAt||null
       }));
       const confirmedCount=members.filter(item=>item.confirmed).length;
       return response({regionKey:region.key,regionLabel:region.label,configured:!!asset,total:members.length,confirmed:confirmedCount,pending:members.length-confirmedCount,members},200,origin,env);

@@ -70,7 +70,7 @@ const selected=await save(selectedDb.DB,{});
 assert.equal(selected.status,200,JSON.stringify(await selected.clone().json()));
 assert.equal((await selected.json()).reviewStatus,"approved");
 assert.equal(selectedDb.state.batchCalls,1);
-assert.ok(selectedDb.state.statements.some(sql=>sql.includes("DELETE FROM group_chat_confirmations")),"first school assignment also clears any orphaned confirmation rows");
+assert.ok(!selectedDb.state.statements.some(sql=>sql.includes("DELETE FROM group_chat_confirmations")),"first school assignment must preserve any existing confirmation rows");
 assert.ok(selectedDb.state.queries.some(q=>q.sql.includes("FROM profile_university_catalog WHERE source_id=?")));
 assert.ok(selectedDb.state.statements.some(sql=>sql.includes("UPDATE users SET")&&sql.includes("campus_id=?")&&sql.includes("admission_type_id=''")&&sql.includes("major_discipline_code=?")&&sql.includes("greeting=?")));
 assert.ok(selectedDb.state.statements.some(sql=>sql.includes("INSERT OR IGNORE INTO teams")));
@@ -148,7 +148,7 @@ const changedRelease=changedDb.state.statements.findIndex(sql=>sql.includes("UPD
 const changedUser=changedDb.state.statements.findIndex(sql=>sql.includes("UPDATE users SET"));
 assert.ok(changedRelease>=0&&changedRelease<changedUser,"old team leader slot handling must run before user university_id changes");
 assert.ok(changedDb.state.statements.some(sql=>sql.includes("UPDATE leader_transfers SET status='expired'")),"pending transfer rows must be closed when leaving the old school");
-assert.ok(changedDb.state.statements.some(sql=>sql.includes("DELETE FROM group_chat_confirmations")),"changing schools must clear the previous school's group-chat confirmation");
+assert.ok(!changedDb.state.statements.some(sql=>sql.includes("DELETE FROM group_chat_confirmations")),"changing schools must preserve group-chat confirmations");
 assert.ok(!changedDb.state.statements.some(sql=>/DELETE FROM leader_transfers/i.test(sql)),"transfer history must not be deleted");
 
 const blockedLeaderDb=makeDb({
