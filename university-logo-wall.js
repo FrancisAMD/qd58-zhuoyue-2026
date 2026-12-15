@@ -349,10 +349,10 @@
           [
             {transform:"scale(1) rotate(0deg)"},
             {transform:"scale(.92) rotate(-1.4deg)",offset:.34},
-            {transform:"scale(1.03) rotate(.8deg)",offset:.7},
+            {transform:"scale(1.04) rotate(.8deg)",offset:.7},
             {transform:"scale(1) rotate(0deg)"}
           ],
-          {duration:400,easing:"cubic-bezier(.18,.86,.24,1.08)",fill:"none"}
+          {duration:460,easing:"cubic-bezier(.18,.86,.24,1.08)",fill:"none"}
         );
       }
       openLogoLightbox(tile);

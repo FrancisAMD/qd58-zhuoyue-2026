@@ -896,8 +896,8 @@ function replayJourneyEntrance(step){
     // little high, and settles — shorter overall and less mechanical than a
     // single ease between two keyframes.
     const animation=target.animate(
-      [from,{opacity:1,transform:"translateY(-3px) scale(1.004)",offset:.7},{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:430,delay:index===0?0:56*index,easing:"cubic-bezier(.2,.9,.3,1)",fill:"both"}
+      [from,{opacity:1,transform:"translateY(-4px) scale(1.008)",offset:.68},{opacity:1,transform:"translateY(0) scale(1)"}],
+      {duration:500,delay:index===0?0:72*index,easing:"cubic-bezier(.2,.9,.3,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
@@ -907,7 +907,7 @@ function replayJourneyEntrance(step){
     }).catch(()=>{});
   });
   window.cardMotion?.rearm?.(deferred);
-  const finishDelay=lastIndex<0?0:(56*lastIndex+430);
+  const finishDelay=lastIndex<0?0:(72*lastIndex+500);
   if(stageMotionReleaseTimer!==null)clearTimeout(stageMotionReleaseTimer);
   stageMotionReleaseTimer=window.setTimeout(()=>{stageMotionReleaseTimer=null;endStageMotion();},finishDelay);
 }
