@@ -66,11 +66,13 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
    third pass replaces the curve: (.18,.86,.24,1.06) spends 86% of its rise in
    the first 18% of the time and adds its own overshoot on top of the keyframe
    rebound, which double-bounces and reads as hard. (.3,.55,.4,1) starts gently
-   and lets the keyframes own the rebound entirely. */
+   and lets the keyframes own the rebound entirely. The fourth pass lowers the
+   whole amplitude: shallower press, smaller rebound, and the overshoot moved
+   later so the settle glides instead of snapping back. */
 .university-type-card.type-select-pop{animation:university-type-select .72s cubic-bezier(.3,.55,.4,1)}
 @keyframes university-type-select{
-  0%{translate:0 3px;scale:.955}
-  64%{translate:0 -2.5px;scale:1.024}
+  0%{translate:0 2px;scale:.97}
+  70%{translate:0 -1.5px;scale:1.012}
   100%{translate:0 0;scale:1}
 }
 @media(prefers-reduced-motion:reduce){
@@ -2639,8 +2641,8 @@ body #goDirectory{padding:11px 18px}
 .journey-steps button:active:not(:disabled){transform:translateY(0) scale(.985);transition-duration:.12s}
 .journey-steps button.step-pop{animation:journey-step-activate .72s cubic-bezier(.3,.55,.4,1)}
 @keyframes journey-step-activate{
-  0%{transform:translateY(5px) scale(.955)}
-  64%{transform:translateY(-3.5px) scale(1.028)}
+  0%{transform:translateY(3px) scale(.97)}
+  70%{transform:translateY(-2px) scale(1.014)}
   100%{transform:translateY(-1px) scale(1)}
 }
 /* The scroll reveal must not replay on this persistent navigation; its own

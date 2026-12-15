@@ -348,8 +348,8 @@
         tile.animate(
           [
             {transform:"scale(1) rotate(0deg)"},
-            {transform:"scale(.92) rotate(-1.4deg)",offset:.34},
-            {transform:"scale(1.04) rotate(.8deg)",offset:.7},
+            {transform:"scale(.95) rotate(-.8deg)",offset:.34},
+            {transform:"scale(1.02) rotate(.4deg)",offset:.7},
             {transform:"scale(1) rotate(0deg)"}
           ],
           {duration:460,easing:"cubic-bezier(.3,.55,.4,1)",fill:"none"}

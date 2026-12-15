@@ -891,12 +891,12 @@ function replayJourneyEntrance(step){
     // The scroll-reveal system also watches these panels; claim them here so a
     // pending reveal cannot start halfway through the stage entrance.
     target.classList.add("card-reveal-visible");
-    const from={opacity:0,transform:"translateY(16px) scale(.985)"};
+    const from={opacity:0,transform:"translateY(10px) scale(.99)"};
     // Three stops instead of one straight glide: it rises quickly, passes a
     // little high, and settles — shorter overall and less mechanical than a
     // single ease between two keyframes.
     const animation=target.animate(
-      [from,{opacity:1,transform:"translateY(-4px) scale(1.008)",offset:.68},{opacity:1,transform:"translateY(0) scale(1)"}],
+      [from,{opacity:1,transform:"translateY(-2px) scale(1.003)",offset:.72},{opacity:1,transform:"translateY(0) scale(1)"}],
       {duration:500,delay:index===0?0:72*index,easing:"cubic-bezier(.3,.55,.4,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
