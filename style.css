@@ -60,10 +60,13 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
 /* Click feedback: the same activation spring the journey step bar uses. The pop
    rides the independent translate/scale properties so it composes with the hover
    lift (transform) and the scroll reveal instead of discarding either. */
-.university-type-card.type-select-pop{animation:university-type-select .46s cubic-bezier(.18,.86,.24,1.06)}
+/* 2026-12-15: the first pass at .46s read as snappy and the settle landed in
+   under 200ms, which felt stiff. The longer duration and the later overshoot
+   stop give the rebound room to breathe without turning it into a slow-mo. */
+.university-type-card.type-select-pop{animation:university-type-select .62s cubic-bezier(.18,.86,.24,1.06)}
 @keyframes university-type-select{
   0%{translate:0 3px;scale:.955}
-  58%{translate:0 -1.5px;scale:1.015}
+  64%{translate:0 -1.5px;scale:1.015}
   100%{translate:0 0;scale:1}
 }
 @media(prefers-reduced-motion:reduce){
@@ -2630,10 +2633,10 @@ body #goDirectory{padding:11px 18px}
 .journey-steps button:hover:not(:disabled),
 .journey-steps button.active:hover:not(:disabled){transform:translateY(-1px) scale(1)}
 .journey-steps button:active:not(:disabled){transform:translateY(0) scale(.985);transition-duration:.12s}
-.journey-steps button.step-pop{animation:journey-step-activate .46s cubic-bezier(.18,.86,.24,1.06)}
+.journey-steps button.step-pop{animation:journey-step-activate .62s cubic-bezier(.18,.86,.24,1.06)}
 @keyframes journey-step-activate{
   0%{transform:translateY(5px) scale(.955)}
-  58%{transform:translateY(-2.5px) scale(1.018)}
+  64%{transform:translateY(-2.5px) scale(1.018)}
   100%{transform:translateY(-1px) scale(1)}
 }
 /* The scroll reveal must not replay on this persistent navigation; its own

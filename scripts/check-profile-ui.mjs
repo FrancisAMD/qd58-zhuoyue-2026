@@ -51,7 +51,7 @@ assert.match(css, /--field-border:#354239/, "dark inner tiles should use matchin
 assert.match(css,/@media\(min-width:761px\)[\s\S]*?#join>#profile\s*\{[^}]*width:100%[^}]*max-width:none/,"desktop registration form must fill the section width and align with the journey and account bars");
 assert.match(html,/id="registerFields" class="register-fields"(?! disabled)/,"registration inputs must remain usable");
 assert.match(html,/id="regCreate"(?! disabled)/,"registration submit must be available after the SMS code is entered");
-assert.match(html,/app\.js\?v=20261214-journey-step-guards-v1/,"the homepage must load the local-time frontend");
+assert.match(html,/app\.js\?v=20261215-softer-pop-motion-v1/,"the homepage must load the local-time frontend");
 assert.match(html,/time-format\.js\?v=20261203-local-time-display-v1/,"the homepage must load the shared UTC to local time formatter");
 assert.doesNotMatch(html,/完成短信验证后，系统才会确认该手机号是否已有账号/,"do not show pre-verification account-status messaging in the registration form");
 assert.match(html,/id="regExistingAccount"[^>]*hidden/,"existing-account guidance must remain hidden until server-side verification");
@@ -124,7 +124,7 @@ assert.ok(uiSections.includes("aspect-ratio:1312 / 1787"),"donation image frame 
 assert.ok(uiSections.includes("object-fit:cover;\n  background:transparent"),"donation image must fill its frame without white side gutters");
 assert.ok(uiSections.includes(".donation-qr-pending[hidden]{display:none!important}"),"pending placeholder must respect its hidden state");
 assert.ok(html.includes("ui-sections.css?v=20261205-stage-rhythm-v6"),"FAQ backboard and donation component styling must bust the component stylesheet cache");
-assert.match(html,/app\.js\?v=20261214-journey-step-guards-v1/,"the page must load account deletion archive and purge messages");
+assert.match(html,/app\.js\?v=20261215-softer-pop-motion-v1/,"the page must load account deletion archive and purge messages");
 assert.ok(html.includes("theme.js?v=20261128-donation-qr-fix-v2"),"donation theme handling must bust the theme script cache");
 assert.match(theme,/root\.dataset\.theme === "dark" \? "dark" : "light"/,"donation QR mode must follow the active root theme");
 assert.match(theme,/image\.id === "donationQrImage"/,"theme changes must use the donation-specific load state");
@@ -156,6 +156,7 @@ assert.match(js,/function beginInitialBootPresentation\(\)[\s\S]*?\$\("bootWelco
 assert.ok(js.includes('async function finishInitialBoot(action,destination="none")'),"initial session result must wait for splash completion and select a destination-specific logo animation");
 assert.ok(js.includes("await bootWelcomeDelay;")&&js.includes("await bootMinimumDelay;"),"splash must still wait for welcome transition and the three-second minimum");
 assert.match(js,/function replayJourneyEntrance\(step\)[\s\S]*?target\.animate\([\s\S]{0,400}journeyEntranceAnimations\.set\(target,animation\)/,"each journey page should have a replayable entrance animation");
+assert.match(js,/duration:430,delay:index===0\?0:56\*index/,"the stage entrance must keep the slowed 2026-12-15 timing with its longer settle");
 assert.match(js,/function showRegistrationStep\(step,\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\(step\);\}/,"registration stage changes should replay the animation when requested");
 assert.match(js,/function showDirectoryStage\(\{replay=false\}=\{\}\)[\s\S]*?if\(replay\)\{beginStageMotion\(\);positionStageAtTop\(\);replayJourneyEntrance\("directory"\);\}/,"directory navigation should replay the third-page animation");
 assert.match(js,/data-journey-step[\s\S]*?showRegistrationStep\(button\.dataset\.journeyStep,\{replay:true\}\)/,"all three top journey buttons should replay their destination animation through the guarded stage switcher");
@@ -191,7 +192,7 @@ assert.ok(css.includes("width:clamp(176px,22vw,244px)"),"boot logo should be lar
 assert.ok(css.includes('"LXGW WenKai Lite",serif!important'),"Chinese welcome copy should use an elegant serif face");
 assert.ok(css.includes("Georgia,\"Times New Roman\",serif!important"),"English welcome copy should use a refined serif face");
 assert.match(html,/id="journeySteps"/,"homepage must retain the three-step navigation");
-assert.match(html,/style\.css\?v=20261214-category-click-motion-v1/,"homepage must load the aligned password-toggle and wall style updates");
+assert.match(html,/style\.css\?v=20261215-softer-pop-motion-v1/,"homepage must load the aligned password-toggle and wall style updates");
 assert.match(html,/button-system\.css\?v=20261205-lightbox-close-parity-v1/,"the authentication dialog must load the unified form rhythm stylesheet");
 const wallCss=readFileSync(new URL("university-logo-wall.css",root),"utf8");
 for(const sel of ["\\.university-logo-wall\\{width:100%;margin:18px 0;padding:15px\\}"]){
@@ -233,7 +234,7 @@ assert.match(css,/#appStage>\.section#join\{padding-bottom:22px\}/,"the journey 
 assert.match(css,/#homeUniversityLogoWallSlot\{padding:0 16px\}/,"the full-width homepage wall slot must carry the mobile inset itself");
 assert.match(uiSections,/\.home-faq\{width:auto;margin:18px 16px;padding:18px 15px\}/,"the FAQ backboard must share the mobile edge inset");
 assert.match(css,/\.journey-steps button\{[^}]*transform \.26s cubic-bezier\(\.18,\.86,\.24,1\.08\)/,"the step bar must keep the soft spring easing on its transform");
-assert.match(css,/\.journey-steps button\.step-pop\{animation:journey-step-activate \.46s cubic-bezier\(\.18,\.86,\.24,1\.06\)\}/,"activating a step must play the soft pop");
+assert.match(css,/\.journey-steps button\.step-pop\{animation:journey-step-activate \.62s cubic-bezier\(\.18,\.86,\.24,1\.06\)\}/,"activating a step must play the soft pop");
 assert.match(js,/if\(active\)\{\s*button\.classList\.remove\("step-pop"\);\s*void button\.offsetWidth;\s*button\.classList\.add\("step-pop"\);/,"clicking the step that is already current must replay the pop, not only fire on class change");
 assert.match(css,/@keyframes journey-step-activate\{[\s\S]*?100%\{transform:translateY\(-1px\) scale\(1\)\}/,"the activation pop must land on the hover transform so nothing snaps when it ends");
 assert.match(css,/\.journey-steps button\{[^}]*transition:background-color \.12s ease,border-color \.12s ease,color \.12s ease/,"the step fill may ease briefly, but only briefly, so it never lags behind the pop");
@@ -300,8 +301,8 @@ assert.ok(html.includes("wangjh20080121")&&html.includes("nqk20070825"),"the mil
 assert.match(css,/\.military-info-card\{[\s\S]*?border:1px solid var\(--line\);[\s\S]*?border-radius:12px/,"military info cards must reuse the unified 12px panel frame");
 assert.match(js,/militaryInfoWrap"\)\.hidden=category!=="military"/,"the military info cards must only appear for the military category");
 assert.match(css,/\.university-type-card:active:not\(:disabled\)\{transform:translateY\(-1px\) scale\(\.98\);transition-duration:\.12s\}/,"category cards must press down on click like the journey step bar");
-assert.match(css,/\.university-type-card\.type-select-pop\{animation:university-type-select \.46s cubic-bezier\(\.18,\.86,\.24,1\.06\)\}/,"selecting a category card must replay the shared activation spring");
-assert.match(css,/@keyframes university-type-select\{[\s\S]*?0%\{translate:0 3px;scale:\.955\}[\s\S]*?58%\{translate:0 -1\.5px;scale:1\.015\}[\s\S]*?100%\{translate:0 0;scale:1\}/,"the selection pop must start pressed, overshoot, and settle on independent translate/scale");
+assert.match(css,/\.university-type-card\.type-select-pop\{animation:university-type-select \.62s cubic-bezier\(\.18,\.86,\.24,1\.06\)\}/,"selecting a category card must replay the shared activation spring");
+assert.match(css,/@keyframes university-type-select\{[\s\S]*?0%\{translate:0 3px;scale:\.955\}[\s\S]*?64%\{translate:0 -1\.5px;scale:1\.015\}[\s\S]*?100%\{translate:0 0;scale:1\}/,"the selection pop must start pressed, overshoot, and settle on independent translate/scale");
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.university-type-card\.type-select-pop\{animation:none\}/,"reduced motion must disable the category selection pop");
 assert.match(js,/b\.classList\.add\("type-select-pop"\)/,"clicking a category card must arm its selection pop");
 assert.match(js,/card=>card\.classList\.remove\("type-select-pop"\)/,"selecting one card must clear the pop from its siblings so it can replay");
@@ -313,7 +314,7 @@ const profileDetailsIndex=html.indexOf('id="registrationDetailsPanel"');
 assert.ok(universityPanelStart>=0&&universityPanelEnd>universityPanelStart&&!html.slice(universityPanelStart,universityPanelEnd).includes('id="profileUniversityLogoWallSlot"'),"the logo wall must not be nested inside the university selection panel");
 assert.ok(profileWallSlotIndex>universityContinueIndex&&profileWallSlotIndex<profileDetailsIndex,"the standalone logo wall must sit below the step-one continue button and before step two");
 assert.ok(!html.slice(html.indexOf('id="groups"'),html.indexOf('id="accountBottom"')).includes('id="universityLogoWall"'),"the wall must not be a permanent part of step 03 or account security");
-assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v6")&&html.includes("university-logo-wall.js?v=20261205-stage-rhythm-v6")&&html.includes("card-motion.js?v=20261205-unified-stage-motion-v2"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
+assert.ok(html.includes("university-logo-wall.css?v=20261205-stage-rhythm-v6")&&html.includes("university-logo-wall.js?v=20261215-softer-pop-motion-v1")&&html.includes("card-motion.js?v=20261205-unified-stage-motion-v2"),"the page must load the preloaded AVIF marquee and dedicated card reveal scripts");
 const curatedManifestRows=readFileSync(new URL("assets/校徽/_manifest.csv",root),"utf8").replace(/^\uFEFF/,"").trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
 const curatedManifestPaths=curatedManifestRows.map(row=>"assets/"+row[5].replace(/\\/g,"/"));
 assert.equal(universityLogos.length,curatedManifestRows.length,"the wall must use only entries from the user's curated 985/211 manifest");
@@ -324,7 +325,7 @@ assert.equal(new Set(universityLogos.map(item=>item.src)).size,universityLogos.l
 assert.ok(universityLogos.every(item=>item.src.startsWith("assets/校徽/")&&item.name&&item.label&&item.src.endsWith(".avif")),"every emblem must retain its source path, school label and AVIF extension");
 assert.ok(universityLogos.every(item=>existsSync(new URL(item.src,root))),"every AVIF in the live display catalogue must exist in the repository");
 for(const item of [universityLogos[0],universityLogos[Math.floor(universityLogos.length/2)],universityLogos[universityLogos.length-1]]){const bytes=readFileSync(new URL(item.src,root));assert.equal(bytes.toString("ascii",4,8),"ftyp",`${item.src} must be an AVIF/ISO-BMFF image`);assert.ok(["avif","avis"].includes(bytes.toString("ascii",8,12)),`${item.src} must declare the AVIF brand`);}
-assert.match(html,/university-logo-wall\.js\?v=20261205-stage-rhythm-v6/,"the homepage must load the startup-preloaded 985/211 crest loader");
+assert.match(html,/university-logo-wall\.js\?v=20261215-softer-pop-motion-v1/,"the homepage must load the startup-preloaded 985/211 crest loader");
 assert.ok(logoWallJs.includes("const ROW_COUNT=5")&&logoWallJs.includes("rows[index%ROW_COUNT]"),"all emblems must be split into exactly five rows");
 assert.ok(logoWallJs.includes("PIXELS_PER_SECOND=8.75"),"the marquee should run at half of its previous 17.5px/s speed");
 assert.ok(logoWallJs.includes('document.addEventListener("qd58:initial-boot-complete",onBootComplete'),"the wall must wait for initial app boot before loading resources");
