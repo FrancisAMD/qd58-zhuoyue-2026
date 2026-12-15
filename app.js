@@ -948,6 +948,10 @@ function showRegistrationStep(step,{replay=false}={}){
     $("registrationUniversityPanel").hidden=step!=="university";
     $("registrationDetailsPanel").hidden=step!=="profile";
     syncProfileStageActions();
+    // Move the crest wall with the panels before anything measures layout:
+    // the entrance below reads viewport positions in this same tick, and the
+    // wall module's observer would otherwise fire a microtask too late.
+    window.qd58SyncWallPlacement?.();
     // Every path has to leave the bar in sync: the fade branch already did it at
     // click time, but validation fallbacks and the post-save hand-over come here
     // directly and used to be skipped, which left step one filled forever.
@@ -978,6 +982,7 @@ function showDirectoryStage({replay=false}={}){
     $("registrationUniversityPanel").hidden=true;
     $("registrationDetailsPanel").hidden=true;
     syncProfileStageActions();
+    window.qd58SyncWallPlacement?.();
     if(currentJourneyStep!=="directory"){setJourneyStep("directory");currentJourneyStep="directory";}
     $("directorySchoolTitle").textContent=$("universityName").value.trim()||$("selectedUniversityName").textContent||"尚未填写高校";
     if(replay){beginStageMotion();positionStageAtTop();replayJourneyEntrance("directory");}

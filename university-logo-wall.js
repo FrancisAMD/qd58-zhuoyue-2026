@@ -54,6 +54,14 @@
   [authStage,appStage,universityPanel,profilePanel].forEach(stage=>{
     if(stage)placementObserver.observe(stage,{attributes:true,attributeFilter:["hidden"]});
   });
+  // The stage swap in app.js flips the panel hidden flags and then measures
+  // layout in the same synchronous tick: replayJourneyEntrance decides which
+  // cards sit above the fold from getBoundingClientRect. The observer above
+  // only fires a microtask later, so without this the outgoing stage's wall
+  // still occupied its height while the entrance ran and pushed the incoming
+  // cards below the fold. The swap calls this directly; the observer stays for
+  // every other hidden-attribute change.
+  window.qd58SyncWallPlacement=syncWallPlacement;
 
   async function decodeImage(source){
     const image=new Image();
