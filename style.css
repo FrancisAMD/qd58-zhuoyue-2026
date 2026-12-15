@@ -62,8 +62,12 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
    lift (transform) and the scroll reveal instead of discarding either. */
 /* 2026-12-15: the first pass at .46s read as snappy and the settle landed in
    under 200ms, which felt stiff. The second pass (.72s) also widens the
-   overshoot, because a rebound too small to see reads as a hard stop. */
-.university-type-card.type-select-pop{animation:university-type-select .72s cubic-bezier(.18,.86,.24,1.06)}
+   overshoot, because a rebound too small to see reads as a hard stop. The
+   third pass replaces the curve: (.18,.86,.24,1.06) spends 86% of its rise in
+   the first 18% of the time and adds its own overshoot on top of the keyframe
+   rebound, which double-bounces and reads as hard. (.3,.55,.4,1) starts gently
+   and lets the keyframes own the rebound entirely. */
+.university-type-card.type-select-pop{animation:university-type-select .72s cubic-bezier(.3,.55,.4,1)}
 @keyframes university-type-select{
   0%{translate:0 3px;scale:.955}
   64%{translate:0 -2.5px;scale:1.024}
@@ -2633,7 +2637,7 @@ body #goDirectory{padding:11px 18px}
 .journey-steps button:hover:not(:disabled),
 .journey-steps button.active:hover:not(:disabled){transform:translateY(-1px) scale(1)}
 .journey-steps button:active:not(:disabled){transform:translateY(0) scale(.985);transition-duration:.12s}
-.journey-steps button.step-pop{animation:journey-step-activate .72s cubic-bezier(.18,.86,.24,1.06)}
+.journey-steps button.step-pop{animation:journey-step-activate .72s cubic-bezier(.3,.55,.4,1)}
 @keyframes journey-step-activate{
   0%{transform:translateY(5px) scale(.955)}
   64%{transform:translateY(-3.5px) scale(1.028)}

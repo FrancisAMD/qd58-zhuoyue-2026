@@ -352,7 +352,7 @@
             {transform:"scale(1.04) rotate(.8deg)",offset:.7},
             {transform:"scale(1) rotate(0deg)"}
           ],
-          {duration:460,easing:"cubic-bezier(.18,.86,.24,1.08)",fill:"none"}
+          {duration:460,easing:"cubic-bezier(.3,.55,.4,1)",fill:"none"}
         );
       }
       openLogoLightbox(tile);

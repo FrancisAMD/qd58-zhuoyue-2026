@@ -897,7 +897,7 @@ function replayJourneyEntrance(step){
     // single ease between two keyframes.
     const animation=target.animate(
       [from,{opacity:1,transform:"translateY(-4px) scale(1.008)",offset:.68},{opacity:1,transform:"translateY(0) scale(1)"}],
-      {duration:500,delay:index===0?0:72*index,easing:"cubic-bezier(.2,.9,.3,1)",fill:"both"}
+      {duration:500,delay:index===0?0:72*index,easing:"cubic-bezier(.3,.55,.4,1)",fill:"both"}
     );
     journeyEntranceAnimations.set(target,animation);
     animation.finished.then(()=>{
