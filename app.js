@@ -20,20 +20,12 @@ function beginInitialBootPresentation(){
 }
 async function preloadImageSource(source){
   if(!source)throw Error("image_source_missing");
-  const image=new Image();
-  image.decoding="async";
-  const loaded=new Promise((resolve,reject)=>{
-    image.addEventListener("load",resolve,{once:true});
-    image.addEventListener("error",()=>reject(Error("image_load_failed")),{once:true});
-  });
-  image.src=source;
-  if(image.complete){
-    if(!image.naturalWidth)throw Error("image_load_failed");
-  }else{
-    await loaded;
-  }
-  if(typeof image.decode==="function")await image.decode();
-  if(!image.naturalWidth)throw Error("image_decode_failed");
+  const sources=window.qd58AssetSources;
+  if(!sources)throw Error("asset_sources_unavailable");
+  // Same origin first, jsDelivr mirror on error or timeout; the winning URL
+  // comes back so the element can be pointed at the source that answered.
+  const loaded=await sources.loadImage(source,{timeoutMs:6000});
+  return loaded.url;
 }
 async function waitForLogoElement(image){
   if(!image.complete){
@@ -50,33 +42,56 @@ async function preloadBootLogo(image){
   const fallback=image.dataset.fallbackSrc||image.dataset.lightSrc;
   let target=active;
   try{
-    await preloadImageSource(active);
+    target=await preloadImageSource(active);
   }catch(error){
     if(!fallback||fallback===active)throw error;
-    await preloadImageSource(fallback);
-    target=fallback;
+    target=await preloadImageSource(fallback);
   }
-  const normalizedTarget=new URL(target,document.baseURI).href;
-  if(image.src!==normalizedTarget)image.src=target;
+  if(image.src!==target)image.src=target;
   image.dataset.activeThemeSrc=target;
   await waitForLogoElement(image);
+}
+const BOOT_FONT_SOURCE_TIMEOUT_MS=8000;
+const BOOT_FONT_GRACE_MS=3000;
+async function loadBootFontFace(family,spec,text,path,weight){
+  // fonts.load rejects outright on a network error, so the race treats that
+  // as a failed attempt and hands the boot over to the mirror face.
+  const attempt=document.fonts.load(spec,text).catch(()=>null);
+  const outcome=await Promise.race([
+    attempt.then(faces=>!faces?"failed":faces.some(face=>face.status==="loaded")?"loaded":faces.some(face=>face.status==="error")?"failed":"pending"),
+    new Promise(resolve=>window.setTimeout(()=>resolve("timeout"),BOOT_FONT_SOURCE_TIMEOUT_MS)),
+  ]);
+  if(outcome==="loaded")return true;
+  // The same-origin face errored or stalled: retry the same file through the
+  // jsDelivr mirror. A stalled face stays pending in the background and no
+  // longer gates the boot, which is what the grace below accounts for.
+  const mirror=window.qd58AssetSources?.mirrorUrlFor(path);
+  if(!mirror)throw Error("local_font_load_failed");
+  const face=new FontFace(family,`url("${mirror}") format("woff2")`,{style:"normal",weight});
+  await document.fonts.add(face);
+  await face.load();
+  return true;
 }
 async function preloadInitialBootAssets(){
   if(document.readyState!=="complete"){
     await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
   }
   if(!document.fonts||typeof document.fonts.load!=="function")throw Error("font_loading_unavailable");
+  if(!window.qd58AssetSources)throw Error("asset_sources_unavailable");
   const wallPreloader=window.preloadUniversityLogoWall;
   if(typeof wallPreloader!=="function")throw Error("university_logo_preloader_unavailable");
-  const [titleFaces,bodyFaces]=await Promise.all([
-    document.fonts.load('400 28px "LXGW WenKai Lite"',"欢迎回到青岛五十八中"),
-    document.fonts.load('400 15px "Source Han Sans CN"',"Welcome Back to QD58ZX"),
+  await Promise.all([
+    loadBootFontFace("LXGW WenKai Lite",'400 28px "LXGW WenKai Lite"',"欢迎回到青岛五十八中","assets/fonts/lxgw-wenkai-lite-regular.woff2","400"),
+    loadBootFontFace("Source Han Sans CN",'400 15px "Source Han Sans CN"',"Welcome Back to QD58ZX","assets/fonts/source-han-sans-cn-variable.woff2","250 900"),
     wallPreloader()
   ]);
-  await document.fonts.ready;
-  if(!titleFaces.some(face=>face.status==="loaded")||!bodyFaces.some(face=>face.status==="loaded")){
-    throw Error("local_font_load_failed");
-  }
+  // A same-origin face that never settles keeps document.fonts.ready pending
+  // forever; once the mirror attempt has decided the gate, the leftover face
+  // only gets a short grace instead of holding the boot screen.
+  await Promise.race([
+    document.fonts.ready,
+    new Promise(resolve=>window.setTimeout(resolve,BOOT_FONT_GRACE_MS)),
+  ]);
   const logos=[$("bootLogo"),document.querySelector(".art-logo")].filter(Boolean);
   await Promise.all(logos.map(preloadBootLogo));
 }

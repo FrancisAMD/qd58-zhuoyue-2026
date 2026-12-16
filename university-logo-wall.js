@@ -20,7 +20,6 @@
   let preloadPromise=null,preloadedImages=null,failedImages=null,catalogReady=false;
   let bootReady=false,homeFaqRevealComplete=false,wallInViewport=false,wallRevealed=false,revealTask=null;
 
-  const assetUrl=path=>"/"+path.split("/").map(part=>encodeURIComponent(part)).join("/");
   const currentContext=()=>{
     if(authStage&&!authStage.hidden&&appStage?.hidden)return "home";
     if(appStage&&!appStage.hidden&&universityPanel&&!universityPanel.hidden&&profilePanel?.hidden)return "university";
@@ -64,18 +63,10 @@
   window.qd58SyncWallPlacement=syncWallPlacement;
 
   async function decodeImage(source){
-    const image=new Image();
-    image.decoding="async";
-    image.loading="eager";
-    image.src=assetUrl(source);
-    if(typeof image.decode==="function"){
-      await image.decode();
-    }else if(!image.complete){
-      await new Promise((resolve,reject)=>{
-        image.addEventListener("load",resolve,{once:true});
-        image.addEventListener("error",()=>reject(Error("logo_load_failed")),{once:true});
-      });
-    }
+    // The shared source policy tries the same origin first and the jsDelivr
+    // mirror on error or timeout, so a stalled Cloudflare origin degrades to
+    // the mirror instead of hanging the boot barrier.
+    const image=(await window.qd58AssetSources.loadImage(source,{timeoutMs:5000})).image;
     if(!image.naturalWidth)throw Error("logo_decode_failed");
     return image;
   }
@@ -409,11 +400,10 @@
       try{
         status.hidden=false;
         status.textContent="正在与字体一起准备精选校徽…";
-        const response=await fetch(
+        const {response}=await window.qd58AssetSources.fetch(
           "data/university-logo-wall.json?v=20261129-985-211-curated-v1",
-          {cache:"force-cache"}
+          {timeoutMs:5000,cache:"force-cache"}
         );
-        if(!response.ok)throw Error("logo_catalog_unavailable");
         const items=await response.json();
         if(!Array.isArray(items)||items.length===0||!items.every(item=>/\.avif$/i.test(item.src||""))){
           throw Error("avif_logo_catalog_invalid");
