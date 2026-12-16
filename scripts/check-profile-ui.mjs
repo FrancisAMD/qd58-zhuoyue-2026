@@ -15,8 +15,8 @@ const lxgwFont=readFileSync(new URL("assets/fonts/lxgw-wenkai-lite-regular.woff2
 const sourceHanFont=readFileSync(new URL("assets/fonts/source-han-sans-cn-variable.woff2",root));
 assert.equal(lxgwFont.subarray(0,4).toString(),"wOF2","LXGW WenKai Lite must be a valid self-hosted WOFF2 asset");
 assert.equal(sourceHanFont.subarray(0,4).toString(),"wOF2","Source Han Sans CN must be a valid self-hosted WOFF2 asset");
-assert.match(typography,/src:url\("https:\/\/qd58-zhuoyue-assets\.oss-cn-qingdao\.aliyuncs\.com\/assets\/fonts\/lxgw-wenkai-lite-regular\.woff2"\) format\("woff2"\),\s*url\("\.\/assets\/fonts\/lxgw-wenkai-lite-regular\.woff2"\)/,"headings must load LXGW WenKai Lite from the OSS mirror first and the local file as fallback");
-assert.match(typography,/src:url\("https:\/\/qd58-zhuoyue-assets\.oss-cn-qingdao\.aliyuncs\.com\/assets\/fonts\/source-han-sans-cn-variable\.woff2"\) format\("woff2"\),\s*url\("\.\/assets\/fonts\/source-han-sans-cn-variable\.woff2"\)/,"body copy must load Source Han Sans CN from the OSS mirror first and the local file as fallback");
+assert.match(typography,/src:url\("https:\/\/qd58-zhuoyue-assets\.oss-cn-qingdao\.aliyuncs\.com\/assets\/fonts\/lxgw-wenkai-lite-regular\.woff2\?v=20261216-font-subset-v1"\) format\("woff2"\),\s*url\("\.\/assets\/fonts\/lxgw-wenkai-lite-regular\.woff2\?v=20261216-font-subset-v1"\)/,"headings must load LXGW WenKai Lite from the OSS mirror first and the local file as fallback");
+assert.match(typography,/src:url\("https:\/\/qd58-zhuoyue-assets\.oss-cn-qingdao\.aliyuncs\.com\/assets\/fonts\/source-han-sans-cn-variable\.woff2\?v=20261216-font-subset-v1"\) format\("woff2"\),\s*url\("\.\/assets\/fonts\/source-han-sans-cn-variable\.woff2\?v=20261216-font-subset-v1"\)/,"body copy must load Source Han Sans CN from the OSS mirror first and the local file as fallback");
 assert.doesNotMatch(css,/fonts\.googleapis\.com|Noto Serif SC|Noto Sans SC|system-ui/,"base stylesheet must not use Google Fonts or system-only Chinese font stacks");
 assert.match(html,/name="highSchool" value="青岛五十八中"/,"high-school field must default to Qingdao No. 58 High School");
 assert.match(html,/<option selected>大一<\/option>/,"grade selector must default to freshman year");
@@ -88,7 +88,7 @@ assert.match(css,/\.home-faq-card:not\(:first-child\)\{[\s\S]*?border-left:1px s
 assert.doesNotMatch(css,/:root\[data-theme="dark"\] body \.home-faq-card\{/,"FAQ entries should not regain a nested card surface in dark mode");
 assert.match(css,/\.home-faq-question strong\{[\s\S]*?"Source Han Sans CN"/,"FAQ question text should use the site's readable sans-serif text face");
 assert.match(css,/\.home-faq-answer p\{[\s\S]*?font:400 15px\/1\.9 "Source Han Sans CN"/,"FAQ answer copy should use a larger readable font");
-assert.match(html,/typography\.css\?v=20261216-oss-primary-v1/,"homepage must load the shared typography system last");
+assert.match(html,/typography\.css\?v=20261216-font-subset-v1/,"homepage must load the shared typography system last");
 assert.match(typography,/--type-body:15px/,"main copy should use a balanced fifteen-pixel size");
 assert.match(typography,/--type-secondary:13\.5px/,"supporting copy should remain readable without becoming oversized");
 assert.match(typography,/--type-control:15px/,"form controls should have a consistent readable size");

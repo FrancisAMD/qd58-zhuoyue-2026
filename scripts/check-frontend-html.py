@@ -67,7 +67,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
         parser.errors.append(f"{page_name} must load shared asynchronous button feedback.")
     if 'form-controls.css?v=20261129-focus-ring-no-native-flash-v3' not in page_text:
         parser.errors.append(f"{page_name} must load the shared custom select control stylesheet.")
-    if 'typography.css?v=20261216-oss-primary-v1' not in page_text:
+    if 'typography.css?v=20261216-font-subset-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the current local-font typography stylesheet.")
     if page_name == "index.html" and 'asset-sources.js?v=20261216-oss-primary-v1' not in page_text:
         parser.errors.append("index.html must load the asset source policy script.")
