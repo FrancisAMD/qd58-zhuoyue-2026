@@ -1,14 +1,18 @@
-/* Self-hosted fonts: no remote font CSS or font-file requests. */
+/* Self-hosted fonts: no remote font CSS. The OSS mirror bucket is listed
+   first because the audience is mainland; the same-origin file stays as the
+   fallback src, and app.js retries against the origin if this face stalls. */
 @font-face{
   font-family:"LXGW WenKai Lite";
-  src:url("./assets/fonts/lxgw-wenkai-lite-regular.woff2") format("woff2");
+  src:url("https://qd58-zhuoyue-assets.oss-cn-qingdao.aliyuncs.com/assets/fonts/lxgw-wenkai-lite-regular.woff2") format("woff2"),
+      url("./assets/fonts/lxgw-wenkai-lite-regular.woff2") format("woff2");
   font-style:normal;
   font-weight:400;
   font-display:swap;
 }
 @font-face{
   font-family:"Source Han Sans CN";
-  src:url("./assets/fonts/source-han-sans-cn-variable.woff2") format("woff2");
+  src:url("https://qd58-zhuoyue-assets.oss-cn-qingdao.aliyuncs.com/assets/fonts/source-han-sans-cn-variable.woff2") format("woff2"),
+      url("./assets/fonts/source-han-sans-cn-variable.woff2") format("woff2");
   font-style:normal;
   font-weight:250 900;
   font-display:swap;

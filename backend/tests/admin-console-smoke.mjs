@@ -43,7 +43,7 @@ const formControls = readFileSync(new URL("form-controls.css",root),"utf8");
 assert.match(html,/form-controls\.css\?v=20261129-focus-ring-no-native-flash-v3/,"admin must load the shared editable-control frame style");
 assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?border-radius:9px!important/,"admin text inputs must share the rounded green frame");
 assert.match(formControls,/body input:not\(\[type="checkbox"\]\)[\s\S]*?:focus[\s\S]*?outline:0!important;[\s\S]*?box-shadow:0 0 0 3px/,"admin text inputs must use a CSS-only green focus ring without native black/white outlines");
-assert.match(html,/typography\.css\?v=20261128-local-fonts-v1/,"admin must load the shared typography system after its component stylesheets");
+assert.match(html,/typography\.css\?v=20261216-oss-primary-v1/,"admin must load the shared typography system after its component stylesheets");
 assert.match(typography,/--type-body:15px/,"admin body copy should share the fifteen-pixel body tier");
 assert.match(typography,/--type-secondary:13\.5px/,"admin secondary text should share the readable secondary tier");
 assert.match(typography,/body h3\{font-size:var\(--type-subsection\)!important/,"admin section headings should follow the shared hierarchy");

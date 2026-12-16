@@ -62,12 +62,14 @@ async function loadBootFontFace(family,spec,text,path,weight){
     new Promise(resolve=>window.setTimeout(()=>resolve("timeout"),BOOT_FONT_SOURCE_TIMEOUT_MS)),
   ]);
   if(outcome==="loaded")return true;
-  // The same-origin face errored or stalled: retry the same file through the
-  // jsDelivr mirror. A stalled face stays pending in the background and no
-  // longer gates the boot, which is what the grace below accounts for.
-  const mirror=window.qd58AssetSources?.mirrorUrlFor(path);
-  if(!mirror)throw Error("local_font_load_failed");
-  const face=new FontFace(family,`url("${mirror}") format("woff2")`,{style:"normal",weight});
+  // The same-origin face errored or stalled: retry through the other source.
+  // typography.css lists the OSS bucket first, so a stalled or failing bucket
+  // face is retried here against the origin. A stalled face stays pending in
+  // the background and no longer gates the boot, which is what the grace below
+  // accounts for.
+  const fallback=window.qd58AssetSources?.originUrlFor(path);
+  if(!fallback)throw Error("local_font_load_failed");
+  const face=new FontFace(family,`url("${fallback}") format("woff2")`,{style:"normal",weight});
   await document.fonts.add(face);
   await face.load();
   return true;

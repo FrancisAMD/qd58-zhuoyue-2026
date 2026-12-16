@@ -1,42 +1,33 @@
 /* Startup asset source policy.
-   Every boot asset (the two self-hosted fonts, the boot crests, the curated
-   emblem wall) used to come from one place: the same origin, i.e. Cloudflare
-   Pages. When that origin stalls or errors, the boot barrier used to hang or
-   fail outright. This script defines the second scheme: the same files served
-   by jsDelivr straight from the GitHub repository, plus a small circuit
-   breaker so a stalled origin is abandoned after two failures instead of
-   being retried for every one of the 183 crests.
+   The boot barrier (two self-hosted fonts, the boot crests, the curated
+   emblem wall) used to know one source only: the same origin, i.e. Cloudflare
+   Pages, which is slow or unreachable from the mainland. The primary source is
+   now the OSS mirror bucket in cn-qingdao, synced by scripts/sync_oss.py, with
+   the same origin kept as the fallback. Once two consecutive OSS attempts fail
+   (error or timeout), the session flips to origin-first for the rest of the
+   visit so a dead bucket is not retried for every one of the 183 crests.
+   ?assets=origin forces the old single-source behavior for testing.
 
-   Order of attempts per asset:
-     1. same origin (Cloudflare Pages)
-     2. https://cdn.jsdelivr.net/gh/FrancisAMD/qd58-zhuoyue-2026@main/...
-   Once two consecutive same-origin attempts fail (error or timeout), every
-   later asset of the session goes mirror-first for the rest of the visit.
-   ?assets=jsdelivr forces mirror-first from the start, ?assets=origin keeps
-   the old single-source behavior; both exist for testing from networks where
-   Cloudflare is the slow one.
-
-   jsDelivr notes: files are capped at 20MB (the largest font here is 7.7MB),
-   CORS is open, and the @main branch cache refreshes on its own schedule, so
-   a crest added moments ago may 404 on the mirror for a while. That is
-   tolerable because the mirror is the fallback, not the primary. */
+   OSS notes: the bucket is public-read with a CORS rule for GET/HEAD, objects
+   carry a 7-day Cache-Control, and the sync script deletes remote objects that
+   no longer exist locally. Fonts additionally list the bucket first in their
+   @font-face src chain, because CSS-declared faces bypass this policy. */
 (() => {
   "use strict";
-  const MIRROR_BASE="https://cdn.jsdelivr.net/gh/FrancisAMD/qd58-zhuoyue-2026@main/";
+  const OSS_BASE="https://qd58-zhuoyue-assets.oss-cn-qingdao.aliyuncs.com/";
   const ORIGIN_BASE=location.origin+"/";
   const BREAKER_THRESHOLD=2;
-  let originFailures=0,mirrorFirst=false;
+  let ossFailures=0,originFirst=false;
   const preference=(()=>{
     try{
       const value=new URLSearchParams(location.search).get("assets");
-      if(value==="jsdelivr"||value==="mirror")return "mirror";
       if(value==="origin"||value==="same-origin")return "origin";
     }catch{}
     return "auto";
   })();
   const encodePath=path=>path.split("/").map(part=>encodeURIComponent(part)).join("/");
   function originUrlFor(path){return ORIGIN_BASE+encodePath(path);}
-  function mirrorUrlFor(path){return MIRROR_BASE+encodePath(path);}
+  function ossUrlFor(path){return OSS_BASE+encodePath(path);}
   function pathOf(urlOrPath){
     let text=String(urlOrPath);
     const mark=text.indexOf("?");
@@ -46,8 +37,8 @@
     }
     return text.replace(/^\//,"");
   }
-  // The manifest carries a ?v= cache buster for the origin; the mirror keys on
-  // the path alone, so the query only rides along on the same-origin attempt.
+  // The manifest carries a ?v= cache buster; it rides along on both sources so
+  // a new manifest version is a new cache key everywhere.
   function queryOf(urlOrPath){
     const text=String(urlOrPath);
     const mark=text.indexOf("?");
@@ -55,15 +46,15 @@
   }
   function orderFor(urlOrPath){
     const path=pathOf(urlOrPath);
-    const origin=originUrlFor(path)+queryOf(urlOrPath),mirror=mirrorUrlFor(path);
-    if(preference==="mirror")return [mirror,origin];
+    const query=queryOf(urlOrPath);
+    const oss=ossUrlFor(path)+query,origin=originUrlFor(path)+query;
     if(preference==="origin")return [origin];
-    return mirrorFirst?[mirror,origin]:[origin,mirror];
+    return originFirst?[origin,oss]:[oss,origin];
   }
-  function recordOriginFailure(url){
-    if(!url.startsWith(ORIGIN_BASE))return;
-    originFailures+=1;
-    if(originFailures>=BREAKER_THRESHOLD)mirrorFirst=true;
+  function recordOssFailure(url){
+    if(!url.startsWith(OSS_BASE))return;
+    ossFailures+=1;
+    if(ossFailures>=BREAKER_THRESHOLD)originFirst=true;
   }
   function withTimeout(promise,timeoutMs){
     if(!(timeoutMs>0))return promise;
@@ -93,7 +84,7 @@
     let lastError=null;
     for(const url of orderFor(urlOrPath)){
       try{return {image:await withTimeout(loadFromUrl(url),timeoutMs),url};}
-      catch(error){lastError=error;recordOriginFailure(url);}
+      catch(error){lastError=error;recordOssFailure(url);}
     }
     throw lastError||Error("asset_load_failed");
   }
@@ -108,17 +99,17 @@
       }catch(error){
         if(error?.message==="asset_source_timeout"&&controller)controller.abort();
         lastError=error;
-        recordOriginFailure(url);
+        recordOssFailure(url);
       }
     }
     throw lastError||Error("asset_fetch_failed");
   }
   window.qd58AssetSources={
     originUrlFor,
-    mirrorUrlFor,
+    ossUrlFor,
     order:orderFor,
     loadImage,
     fetch:fetchAsset,
-    state:()=>({mirrorFirst,originFailures,preference}),
+    state:()=>({originFirst,ossFailures,preference}),
   };
 })();
