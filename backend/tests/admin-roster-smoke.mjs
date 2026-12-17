@@ -232,3 +232,62 @@ assert.equal(teamOverview.status,200,"ordinary admins retain high-level overview
 const teamOverviewBody=await teamOverview.json();
 assert.equal(teamOverviewBody.teams.length,1,"ordinary admins may see team-level summary without individual roster access");
 console.log("admin-roster-smoke: ordinary-admin access restrictions and team overview passed");
+
+// Regression: Cloudflare D1 allows at most 100 bound parameters per query. The
+// roster export used to bind one placeholder per user in the group-chat
+// confirmation "user_id IN (…)" list, so exporting more than 100 users failed
+// with "D1_ERROR: too many SQL variables". The fix passes the ids as one JSON
+// array expanded by json_each, i.e. a single bound parameter. This mock enforces
+// the same 100-parameter ceiling so the test fails if the fix is reverted.
+admin.role="owner";
+const LARGE_ROSTER=150;
+const exportLimitQueries=[];
+const paramLimitDb={
+  prepare(sql){
+    let bindings=[];
+    return {
+      sql,
+      bind(...values){
+        bindings=values;
+        if(values.length>100)throw new Error("too many SQL variables at offset 0: SQLITE_ERROR");
+        return this;
+      },
+      first:async()=>{
+        exportLimitQueries.push({kind:"first",sql,bindings});
+        if(sql.startsWith("SELECT a.id,a.username,a.role FROM admin_sessions"))return admin;
+        if(sql.startsWith("SELECT COUNT(*) AS total FROM users u"))return {total:LARGE_ROSTER};
+        throw new Error("Unexpected first query: "+sql);
+      },
+      all:async()=>{
+        exportLimitQueries.push({kind:"all",sql,bindings});
+        if(sql.startsWith("SELECT u.id,u.name,u.high_school")){
+          return {results:Array.from({length:LARGE_ROSTER},(_,index)=>({
+            id:"bulk-user-"+index,name:"同学"+index,highSchool:"青岛五十八中",university:null,universityCategory:null,
+            grade:"大一",province:null,city:null,gender:"female",majorDisciplineCode:"",majorDiscipline:null,
+            admissionCategoryId:"",admissionCategory:null,campusName:null,campusTag:null,
+            greeting:"",profileReviewStatus:"approved",overseasUniversityName:"",
+            consentVersion:"2026-11-27-v5",accountConsentVersion:"2026-11-27-v5",
+            createdAt:"2026-11-22T00:00:00Z",updatedAt:"2026-11-27T00:00:00Z",consentGiven:1,
+            universityMainProvince:"",profileCatalogProvince:"",universityLegacyRegion:""
+          }))};
+        }
+        if(sql.includes("FROM group_chat_confirmations")){
+          assert.equal(bindings.length,1,"the confirmation lookup must bind one JSON array, not one placeholder per user");
+          assert.match(sql,/json_each\(\?\)/,"the confirmation lookup must expand the id list with json_each");
+          const ids=JSON.parse(bindings[0]);
+          assert.equal(ids.length,LARGE_ROSTER,"the JSON array must carry every exported user id");
+          return {results:[]};
+        }
+        throw new Error("Unexpected all query: "+sql);
+      },
+      run:async()=>({meta:{changes:1}})
+    };
+  }
+};
+const bulkCsvExport=await worker.fetch(new Request(ORIGIN+"/api/admin/people?format=csv",{headers:{origin:ORIGIN,cookie:COOKIE}}),{APP_ORIGIN:ORIGIN,DB:paramLimitDb});
+assert.equal(bulkCsvExport.status,200,"exporting more than 100 users must stay within D1's bound-parameter limit");
+const bulkCsvText=await bulkCsvExport.text();
+assert.equal(bulkCsvText.split(String.fromCharCode(13,10)).length,LARGE_ROSTER+1,"CSV export must contain a header row plus every user");
+const bulkXlsxExport=await worker.fetch(new Request(ORIGIN+"/api/admin/people?format=xlsx",{headers:{origin:ORIGIN,cookie:COOKIE}}),{APP_ORIGIN:ORIGIN,DB:paramLimitDb});
+assert.equal(bulkXlsxExport.status,200,"XLSX export must also survive a roster larger than D1's parameter limit");
+console.log("admin-roster-smoke: roster export beyond D1's 100-parameter limit passed");

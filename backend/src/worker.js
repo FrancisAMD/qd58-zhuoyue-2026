@@ -337,11 +337,14 @@ async function attachAdminGroupChatStatus(env, items) {
     item.groupChatRegionLabel = region?.label || "";
   }
   const userIds = items.map(item=>item.id);
-  const placeholders = userIds.map(()=>"?").join(",");
+  // D1 allows at most 100 bound parameters per query, so a per-user IN (…) list
+  // breaks the roster export once it passes ~100 users. Passing the ids as one
+  // JSON array and expanding it with json_each keeps this at a single bound
+  // parameter no matter how large the roster grows.
   const confirmationRows = await env.DB.prepare(
     "SELECT user_id AS userId,region_key AS regionKey,confirmed_at AS confirmedAt "+
-    "FROM group_chat_confirmations WHERE user_id IN ("+placeholders+")"
-  ).bind(...userIds).all();
+    "FROM group_chat_confirmations WHERE user_id IN (SELECT value FROM json_each(?))"
+  ).bind(JSON.stringify(userIds)).all();
   const confirmations = new Map((confirmationRows.results||[]).map(row=>[row.userId+"|"+row.regionKey,row]));
   const regionKeys = [...new Set([...regionByUser.values()].filter(Boolean).map(region=>region.key))];
   const assets = new Map();
@@ -699,7 +702,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"university-reset-sms-20261217",
+    ok:true,service:"zhuoyue-2026-api",build:"roster-export-param-limit-20261217",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
