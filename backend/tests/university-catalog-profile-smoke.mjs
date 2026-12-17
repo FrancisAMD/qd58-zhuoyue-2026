@@ -136,20 +136,19 @@ assert.equal(noConsent.status,400);
 assert.equal((await noConsent.json()).error,"consent_required");
 assert.equal(noConsentDb.state.batchCalls,0);
 
+// Direct reassignment away from an existing school is rejected: the frontend
+// only changes schools by removing the university (POST /api/profile/reset,
+// which clears university_id) and then re-selecting. The rejection is
+// independent of the user's leader/transfer state, so every variant below gets
+// the same 409 and writes nothing.
 const changedDb=makeDb({
   user:{...baseUser,university_id:"another-university"},
   oldTeam:{leaderUserId:"another-leader",memberCount:2}
 });
 const changed=await save(changedDb.DB,{});
-assert.equal(changed.status,200,"an ordinary team member may reassign to another university");
-assert.equal(changedDb.state.batchCalls,1);
-assert.ok(changedDb.state.statements.some(sql=>sql.includes("COALESCE(university_id,'')=?")));
-const changedRelease=changedDb.state.statements.findIndex(sql=>sql.includes("UPDATE teams SET leader_user_id=NULL"));
-const changedUser=changedDb.state.statements.findIndex(sql=>sql.includes("UPDATE users SET"));
-assert.ok(changedRelease>=0&&changedRelease<changedUser,"old team leader slot handling must run before user university_id changes");
-assert.ok(changedDb.state.statements.some(sql=>sql.includes("UPDATE leader_transfers SET status='expired'")),"pending transfer rows must be closed when leaving the old school");
-assert.ok(!changedDb.state.statements.some(sql=>sql.includes("DELETE FROM group_chat_confirmations")),"changing schools must preserve group-chat confirmations");
-assert.ok(!changedDb.state.statements.some(sql=>/DELETE FROM leader_transfers/i.test(sql)),"transfer history must not be deleted");
+assert.equal(changed.status,409,"an ordinary team member may not reassign directly; the school must be removed first");
+assert.equal((await changed.json()).error,"university_change_requires_reset");
+assert.equal(changedDb.state.batchCalls,0,"a rejected reassignment must not write anything");
 
 const blockedLeaderDb=makeDb({
   user:{...baseUser,university_id:"another-university"},
@@ -157,7 +156,7 @@ const blockedLeaderDb=makeDb({
 });
 const blockedLeader=await save(blockedLeaderDb.DB,{});
 assert.equal(blockedLeader.status,409);
-assert.equal((await blockedLeader.json()).error,"team_leader_transfer_required");
+assert.equal((await blockedLeader.json()).error,"university_change_requires_reset","the reset guard fires before any leader check, so a multi-member leader also gets requires_reset");
 assert.equal(blockedLeaderDb.state.batchCalls,0);
 
 const soleLeaderDb=makeDb({
@@ -165,8 +164,8 @@ const soleLeaderDb=makeDb({
   oldTeam:{leaderUserId:"user-1",memberCount:1}
 });
 const soleLeader=await save(soleLeaderDb.DB,{});
-assert.equal(soleLeader.status,200,"a sole-member leader may move and release the old team leadership slot");
-assert.ok(soleLeaderDb.state.statements.some(sql=>sql.includes("UPDATE teams SET leader_user_id=NULL")));
+assert.equal(soleLeader.status,409,"a sole-member leader must also remove the school before reassigning");
+assert.equal((await soleLeader.json()).error,"university_change_requires_reset");
 
 const pendingTransferDb=makeDb({
   user:{...baseUser,university_id:"another-university"},
@@ -174,9 +173,8 @@ const pendingTransferDb=makeDb({
   pendingTransfer:{id:"pending-transfer"}
 });
 const pendingTransfer=await save(pendingTransferDb.DB,{});
-assert.equal(pendingTransfer.status,200,"a recipient of an old-school pending transfer can leave; the pending row is expired and retained");
-assert.ok(pendingTransferDb.state.statements.some(sql=>sql.includes("UPDATE leader_transfers SET status='expired'")));
-assert.equal(pendingTransferDb.state.statements.some(sql=>/DELETE FROM leader_transfers/i.test(sql)),false);
+assert.equal(pendingTransfer.status,409,"a pending transfer does not change the reassignment rule");
+assert.equal((await pendingTransfer.json()).error,"university_change_requires_reset");
 
 const sameUniversityDb=makeDb({user:{...baseUser,university_id:university.id}});
 const sameUniversitySave=await save(sameUniversityDb.DB,{});

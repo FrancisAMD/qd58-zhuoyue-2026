@@ -702,7 +702,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"roster-export-param-limit-20261217",
+    ok:true,service:"zhuoyue-2026-api",build:"university-change-requires-reset-20261217",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -1215,12 +1215,13 @@ async function route(request, env) {
       const previousUniversityId=user.university_id||null;
       const changingUniversity=(previousUniversityId||null)!==(universityId||null);
       if(changingUniversity&&previousUniversityId){
-        const oldTeam=await env.DB.prepare(`SELECT t.leader_user_id AS leaderUserId,
-          (SELECT COUNT(*) FROM users member WHERE member.university_id=t.university_id AND member.deleted_at='') AS memberCount
-          FROM teams t WHERE t.university_id=? LIMIT 1`).bind(previousUniversityId).first();
-        if(oldTeam?.leaderUserId===user.id&&Number(oldTeam.memberCount||0)>1){
-          return response({error:"team_leader_transfer_required"},409,origin,env);
-        }
+        // The frontend only ever changes schools by removing the current
+        // university (which clears university_id) and then re-selecting, so a
+        // direct reassignment away from an existing school is rejected here.
+        // This keeps the API contract in sync with the UI and closes the
+        // loophole where one account could hop across every school through
+        // PUT /api/profile without spending a single SMS code.
+        return response({error:"university_change_requires_reset"},409,origin,env);
       }
 
       const majorDisciplineCode=String(d.majorDisciplineCode||"").trim();
@@ -1240,26 +1241,6 @@ async function route(request, env) {
         statements.push(env.DB.prepare("UPDATE universities SET region_name=CASE WHEN region_name='' THEN ? ELSE region_name END,education_level=CASE WHEN education_level='' THEN ? ELSE education_level END,partner_name=CASE WHEN partner_name='' THEN ? ELSE partner_name END WHERE id=?")
           .bind(regionName,educationLevel,partnerName,universityId));
       }
-      if(changingUniversity&&previousUniversityId){
-        // Pending offers in the school being left are closed as expired, not deleted.
-        statements.push(env.DB.prepare(`UPDATE leader_transfers SET status='expired',responded_at=?
-          WHERE status='pending' AND team_id IN (SELECT id FROM teams WHERE university_id=?)
-            AND (from_user_id=? OR to_user_id=?)`).bind(savedAt,previousUniversityId,user.id,user.id));
-        statements.push(env.DB.prepare(`INSERT OR IGNORE INTO audit_logs(id,actor_type,actor_id,action,target_type,target_id,metadata_json)
-          SELECT 'transfer-left-school-'||id,'user',?,'team.transfer.expired_on_school_change','team',team_id,
-            json_object('transferId',id,'universityId',?)
-          FROM leader_transfers
-          WHERE status='expired' AND responded_at=? AND team_id IN (SELECT id FROM teams WHERE university_id=?)
-            AND (from_user_id=? OR to_user_id=?)`)
-          .bind(user.id,previousUniversityId,savedAt,previousUniversityId,user.id,user.id));
-        // Release a sole-member leadership before changing users.university_id;
-        // the database trigger rejects the reverse ordering.
-        statements.push(env.DB.prepare(`UPDATE teams SET leader_user_id=NULL
-          WHERE university_id=? AND leader_user_id=?
-            AND NOT EXISTS(SELECT 1 FROM users member
-              WHERE member.university_id=? AND member.deleted_at='' AND member.id<>?)`)
-          .bind(previousUniversityId,user.id,previousUniversityId,user.id));
-      }
       statements.push(env.DB.prepare("UPDATE users SET name=?,class_name='',high_school=?,university_id=?,grade=?,province=?,city=?,bio=NULL,greeting=?,gender=?,major_group='',major_discipline_code=?,admission_category_id=?,admission_type_id='',campus_id=?,campus_name=?,campus_tag=?,secondary_phone=?,wechat_id=?,phone_visible_to_team=1,profile_review_status=?,overseas_university_name=?,profile_review_submitted_at=CASE WHEN ?='pending' THEN ? ELSE '' END,profile_reviewed_at='',consent_given=1,consent_at=CASE WHEN consent_given=0 OR consent_version<>? THEN ? ELSE consent_at END,consent_version=?,account_consent_at=CASE WHEN account_consent_at='' OR account_consent_version<>? THEN ? ELSE account_consent_at END,account_consent_version=?,updated_at=? WHERE id=? AND deleted_at='' AND COALESCE(university_id,'')=?")
         .bind(name,highSchool,universityId,grade,province,city,greeting,gender,majorDisciplineCode,admissionCategoryId,campusId,campusName,campusTag,secondaryPhone,wechatId,reviewStatus,overseasUniversityName,reviewStatus,savedAt,PRIVACY_NOTICE_VERSION,savedAt,PRIVACY_NOTICE_VERSION,PRIVACY_NOTICE_VERSION,savedAt,PRIVACY_NOTICE_VERSION,savedAt,user.id,previousUniversityId||""));
       if(universityId) {
@@ -1267,7 +1248,7 @@ async function route(request, env) {
         statements.push(env.DB.prepare("INSERT OR IGNORE INTO teams(id,university_id,leader_user_id) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND university_id=? AND deleted_at='')").bind(randomHex(16),universityId,user.id,user.id,universityId));
       }
       const results=await env.DB.batch(statements);
-      const userUpdateIndex=(universityId?1:0)+(changingUniversity&&previousUniversityId?3:0);
+      const userUpdateIndex=universityId?1:0;
       if(!results?.[userUpdateIndex]?.meta||Number(results[userUpdateIndex].meta.changes||0)!==1) return response({error:"university_change_requires_support"},409,origin,env);
       return response({ok:true,reviewStatus,profileReviewStatus:reviewStatus},200,origin,env);
     }catch(error){
