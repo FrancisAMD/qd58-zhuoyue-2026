@@ -773,6 +773,14 @@ function populateAdmissionCategories(refs){
   if(refs.admissions.categories.some(item=>item.id===current))select.value=current;
 }
 function safe(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+// Directory names are shown as "first character + *同学" (e.g. 吴*同学) so a
+// classmate's full name is not exposed at a glance. Returns "" for empty input
+// so callers can fall back to their own placeholder text.
+function maskName(name){
+  const text=String(name||"").trim();
+  if(!text)return "";
+  return Array.from(text)[0]+"*同学";
+}
 function showAuthStage(){
   const initialLandingBoot=document.body.classList.contains("session-checking");
   if(initialLandingBoot)$("authStage").classList.add("home-faq-waiting");
@@ -1246,13 +1254,13 @@ function renderTransfers(){
   $("teamSummary").hidden=!team;
   $("transferInbox").hidden=!items.length;
   if(team){
-    $("teamLeaderName").textContent=team.leaderName||"暂未指定";
+    $("teamLeaderName").textContent=maskName(team.leaderName)||"暂未指定";
     $("teamLeaderGrade").textContent=team.leaderGrade||"";
     $("teamMemberCount").textContent=String(team.memberCount||0);
     $("teamMyRole").textContent=team.isLeader?"组长":"队员";
     $("leaderTransferPanel").hidden=!team.isLeader;
     const targets=directory.members||[];
-    $("transferTarget").innerHTML='<option value="">请选择团队成员</option>'+targets.map(member=>'<option value="'+safe(member.id)+'">'+safe(member.name||"同学")+' · '+safe(member.grade||"年级未填写")+'</option>').join("");
+    $("transferTarget").innerHTML='<option value="">请选择团队成员</option>'+targets.map(member=>'<option value="'+safe(member.id)+'">'+safe(maskName(member.name)||"同学")+' · '+safe(member.grade||"年级未填写")+'</option>').join("");
     $("transferSubmit").disabled=!targets.length;
     if(team.isLeader&&!targets.length)msg("leaderTransferMsg","团队暂时没有其他成员，暂不可转让。");
     else if(team.isLeader)msg("leaderTransferMsg","你当前是该校团队组长。选择一位队员即可发起转让。");
@@ -1264,7 +1272,7 @@ function renderTransfers(){
       const currentTeam=item.isCurrentTeam===true||Number(item.isCurrentTeam)===1;
       const canRespond=incoming&&currentTeam;
       const direction=incoming?"收到转让邀请":item.from_user_id===directory.currentUserId?"你发起的转让":"团队转让记录";
-      const participants=safe(item.fromName||"原组长")+" → "+safe(item.toName||"原队员");
+      const participants=safe(maskName(item.fromName)||"原组长")+" → "+safe(maskName(item.toName)||"原队员");
       const school=safe(item.university||"未知高校");
       const association=currentTeam?"当前团队":"历史团队";
       const stale=incoming&&!currentTeam&&item.status==="pending"?" · 已离开该校，不能再响应":"";
@@ -1293,7 +1301,7 @@ function render(){
     const contact=contacts.length?contacts.join(" · "):'<span class="contact-private">该同学尚未完成新版联系方式授权</span>';
     const campus=item.campusName?'<span>'+safe(item.campusName)+(item.campusTag?' · '+safe(item.campusTag):"")+'</span>':"";
     const majorName=profileReferenceData?.majors.categories.find(category=>category.code===item.majorDisciplineCode)?.name||"专业大类未填写";
-    return '<article class="classmate-card panel"><div class="classmate-top"><span class="classmate-avatar">'+safe((item.name||"同").slice(0,1))+'</span><div><strong>'+safe(item.name||"同学")+'</strong><small>'+safe(item.highSchool||"青岛五十八中")+'</small></div></div><div class="classmate-meta"><span>'+safe(item.grade||"年级未填写")+'</span><span>'+safe(item.province||"地区未填写")+'</span>'+campus+'<span>'+safe(majorName)+'</span></div><div class="classmate-contact">'+contact+'</div></article>';
+    return '<article class="classmate-card panel"><div class="classmate-top"><span class="classmate-avatar">'+safe((item.name||"同").slice(0,1))+'</span><div><strong>'+safe(maskName(item.name)||"同学")+'</strong><small>'+safe(item.highSchool||"青岛五十八中")+'</small></div></div><div class="classmate-meta"><span>'+safe(item.grade||"年级未填写")+'</span><span>'+safe(item.province||"地区未填写")+'</span>'+campus+'<span>'+safe(majorName)+'</span></div><div class="classmate-contact">'+contact+'</div></article>';
   }).join("")||'<div class="directory-empty"><strong>暂时没有找到同学</strong><p>'+(q?"试试其他关键词，或清空搜索条件。":"同校同学登记后会显示在这里。")+'</p></div>';
   renderTransfers();
 }
