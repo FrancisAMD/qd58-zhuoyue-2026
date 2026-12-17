@@ -20,7 +20,7 @@ const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
 const OTP_SECONDS = 300;
 const COOLDOWN_SECONDS = 60;
-const SMS_PHONE_DAILY_LIMIT = 20;
+const SMS_PHONE_DAILY_LIMIT = 5;
 const ALI_HOST = "dypnsapi.aliyuncs.com";
 const ALI_VERSION = "2017-05-25";
 const PRIVACY_NOTICE_VERSION = "2026-11-27-v5";
@@ -699,7 +699,7 @@ async function route(request, env) {
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"permanent-group-chat-confirm-20261214",
+    ok:true,service:"zhuoyue-2026-api",build:"sms-daily-limit-5-20261217",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,

@@ -128,7 +128,7 @@ npx wrangler deploy --config backend/wrangler.toml
 Invoke-RestMethod https://api.58er.eon21.space/api/health
 ~~~
 
-返回的 `build` 字段是**构建标记**，用来确认线上跑的是哪一次代码（当前 `sms-daily-limit-20261203`）。每次改动 Worker 都要同步三处：`backend/src/worker.js` 里 `/api/health` 的 `build` 值、`backend/tests/worker-smoke.mjs` 对该值的断言、以及本次 commit；部署后再用健康检查复核该值，否则无法区分"已部署"与"仍是旧版本"。
+返回的 `build` 字段是**构建标记**，用来确认线上跑的是哪一次代码（当前 `sms-daily-limit-5-20261217`）。每次改动 Worker 都要同步三处：`backend/src/worker.js` 里 `/api/health` 的 `build` 值、`backend/tests/worker-smoke.mjs` 对该值的断言、以及本次 commit；部署后再用健康检查复核该值，否则无法区分"已部署"与"仍是旧版本"。
 
 ### D1 迁移
 
@@ -154,7 +154,7 @@ npx wrangler d1 migrations apply qd58-zhuoyue-db --remote --config backend/wrang
 | OTP_TTL_SECONDS | 300 | 验证码有效期 |
 | OTP_MAX_ATTEMPTS | 5 | 单个验证码最多尝试次数 |
 | OTP_SEND_COOLDOWN_SECONDS | 60 | 同一手机号发送间隔 |
-| SMS_PHONE_DAILY_LIMIT | 20 | 同一手机号滚动 24 小时内的短信条数上限 |
+| SMS_PHONE_DAILY_LIMIT | 5 | 同一手机号滚动 24 小时内的短信条数上限 |
 | TRANSFER_TTL_SECONDS | 604800 | 队长转让待响应有效期 |
 | ALIBABA_SIGN_NAME / ALIBABA_TEMPLATE_CODE | 恒创联众 / 100001 | 阿里云 PNVS 模板（非密钥） |
 

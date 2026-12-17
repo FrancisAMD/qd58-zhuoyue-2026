@@ -34,7 +34,7 @@ OTP_TTL_SECONDS = "300"
 OTP_MAX_ATTEMPTS = "5"
 OTP_SEND_COOLDOWN_SECONDS = "60"
 # Per-phone SMS sends inside each rolling 24h window.
-SMS_PHONE_DAILY_LIMIT = "20"
+SMS_PHONE_DAILY_LIMIT = "5"
 TRANSFER_TTL_SECONDS = "604800"
 # Alibaba PNVS non-secret configuration
 ALIBABA_SIGN_NAME = "恒创联众"

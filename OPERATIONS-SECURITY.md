@@ -84,7 +84,7 @@ Remove-Variable rateLimitSecret
 
 ### 账号删除排障
 
-删除失败时先看 Worker 返回的错误码（前端已按这些码给出中文提示），再看 `/api/health` 的 `readiness`。`build` 字段（当前 `sms-daily-limit-20261203`）用于确认线上跑的是哪次构建。
+删除失败时先看 Worker 返回的错误码（前端已按这些码给出中文提示），再看 `/api/health` 的 `readiness`。`build` 字段（当前 `sms-daily-limit-5-20261217`）用于确认线上跑的是哪次构建。
 
 | 错误码 | HTTP | 判定依据 | 处理 |
 | --- | --- | --- | --- |
@@ -209,7 +209,7 @@ python scripts/verify-d1-export.py .private-backups/restore.sql --expected-migra
 | 作用域（响应 `details.limitScope`） | 桶 | 额度 | 窗口 |
 | --- | --- | --- | --- |
 | `cooldown` | `sms:cooldown` | 1 次 | `OTP_SEND_COOLDOWN_SECONDS`（默认 60 秒） |
-| `phone_daily` | `sms:phone` | `SMS_PHONE_DAILY_LIMIT`（默认 **20**） | 86400 秒滚动窗口 |
+| `phone_daily` | `sms:phone` | `SMS_PHONE_DAILY_LIMIT`（默认 **5**） | 86400 秒滚动窗口 |
 | `ip_hourly` | `sms:ip` | 20 次 | 3600 秒滚动窗口 |
 
 - `SMS_PHONE_DAILY_LIMIT` 是 backend/wrangler.toml `[vars]` 里的普通变量，调整额度改这里并重新部署 Worker 即可，不需要改代码；wrangler.toml 设了 `keep_vars = true`，控制台 Variables 也可临时调整。

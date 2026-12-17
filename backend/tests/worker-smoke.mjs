@@ -11,7 +11,7 @@ const derivedOtherSalt=await derivePassword("worker-smoke-password",new Uint8Arr
 if(derived.length!==32 || derived.some((v,i)=>v!==derivedAgain[i]) || derived.every((v,i)=>v===derivedOtherSalt[i])) throw new Error("PBKDF2 100000 smoke test failed");
 const ok=await worker.fetch(new Request("https://api.58er.eon21.space/api/health"),env);
 const health=await ok.json();
-if(ok.status!==200 || !health.ok || health.build!=="permanent-group-chat-confirm-20261214" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
+if(ok.status!==200 || !health.ok || health.build!=="sms-daily-limit-5-20261217" || health.passwordKdf!=="pbkdf2-sha256-100000") throw new Error("health route/build marker failed");
 if(!health.readiness||health.readiness.rateLimitConfigured!==true||health.readiness.turnstileConfigured!==false||health.readiness.smsCredentialsConfigured!==false||health.readiness.smsTemplateConfigured!==false||health.readiness.backupStorageConfigured!==false||health.readiness.deletionLedgerConfigured!==false||health.readiness.backupDispatchConfigured!==false||health.readiness.backupEncryptionConfigured!==false) throw new Error("health readiness must report missing configuration without exposing values");
 const workerSource=readFileSync(fileURLToPath(new URL("../src/worker.js",import.meta.url)),"utf8");
 if(!/SELECT COUNT\(\*\) FROM users m WHERE m\.university_id=u\.id AND m\.deleted_at=''/.test(workerSource)||!/memberCount:Number\(row\.member_count\|\|0\)/.test(workerSource)) throw new Error("the public catalog must expose an aggregate memberCount joined on universities.id for the emblem lightbox");
@@ -138,10 +138,10 @@ const dailyRequest=()=>new Request("https://api.58er.eon21.space/api/auth/regist
   headers:{"content-type":"application/json",origin:"https://58er.eon21.space"},
   body:JSON.stringify({phone:dailyPhone,turnstileToken:"unused-test-token",accountConsent:true})
 });
-const dailyEnv=hitCount=>({APP_ORIGIN:"https://58er.eon21.space",DB:dailyDb(hitCount),RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,SMS_PHONE_DAILY_LIMIT:"20"});
-const dailyAllowed=await worker.fetch(dailyRequest(),dailyEnv(19));
-if((await dailyAllowed.json()).error==="rate_limited") throw new Error("daily SMS budget must allow the 20th send when 19 are already counted");
-const dailyBlocked=await worker.fetch(dailyRequest(),dailyEnv(20));
+const dailyEnv=hitCount=>({APP_ORIGIN:"https://58er.eon21.space",DB:dailyDb(hitCount),RATE_LIMIT_HMAC_SECRET:RATE_LIMIT_TEST_SECRET,SMS_PHONE_DAILY_LIMIT:"5"});
+const dailyAllowed=await worker.fetch(dailyRequest(),dailyEnv(4));
+if((await dailyAllowed.json()).error==="rate_limited") throw new Error("daily SMS budget must allow the 5th send when 4 are already counted");
+const dailyBlocked=await worker.fetch(dailyRequest(),dailyEnv(5));
 const dailyBlockedBody=await dailyBlocked.json();
 if(dailyBlocked.status!==429 || dailyBlockedBody.error!=="rate_limited" || dailyBlockedBody.details?.limitScope!=="phone_daily") throw new Error("daily SMS budget must reject the send once SMS_PHONE_DAILY_LIMIT is reached and report the phone_daily scope");
 
