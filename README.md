@@ -128,7 +128,7 @@ npx wrangler deploy --config backend/wrangler.toml
 Invoke-RestMethod https://api.58er.eon21.space/api/health
 ~~~
 
-返回的 `build` 字段是**构建标记**，用来确认线上跑的是哪一次代码（当前 `sms-daily-limit-5-20261217`）。每次改动 Worker 都要同步三处：`backend/src/worker.js` 里 `/api/health` 的 `build` 值、`backend/tests/worker-smoke.mjs` 对该值的断言、以及本次 commit；部署后再用健康检查复核该值，否则无法区分"已部署"与"仍是旧版本"。
+返回的 `build` 字段是**构建标记**，用来确认线上跑的是哪一次代码（当前 `university-reset-sms-20261217`）。每次改动 Worker 都要同步三处：`backend/src/worker.js` 里 `/api/health` 的 `build` 值、`backend/tests/worker-smoke.mjs` 对该值的断言、以及本次 commit；部署后再用健康检查复核该值，否则无法区分"已部署"与"仍是旧版本"。
 
 ### D1 迁移
 

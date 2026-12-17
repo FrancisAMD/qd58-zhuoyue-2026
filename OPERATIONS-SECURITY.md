@@ -84,7 +84,7 @@ Remove-Variable rateLimitSecret
 
 ### 账号删除排障
 
-删除失败时先看 Worker 返回的错误码（前端已按这些码给出中文提示），再看 `/api/health` 的 `readiness`。`build` 字段（当前 `sms-daily-limit-5-20261217`）用于确认线上跑的是哪次构建。
+删除失败时先看 Worker 返回的错误码（前端已按这些码给出中文提示），再看 `/api/health` 的 `readiness`。`build` 字段（当前 `university-reset-sms-20261217`）用于确认线上跑的是哪次构建。
 
 | 错误码 | HTTP | 判定依据 | 处理 |
 | --- | --- | --- | --- |
