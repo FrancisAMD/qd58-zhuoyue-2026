@@ -600,7 +600,7 @@ async function sendCode(phone, purpose, token, request, env) {
     if (error?.error !== "rate_limited" && (!providerAttempted || explicitProviderRejection || error?.message === "sms_not_configured")) {
       await releaseRateLimitReservations(env.DB, reservations);
     }
-    if (purpose !== "account_delete" && error?.error !== "rate_limited" && error?.message !== "sms_not_configured") {
+    if (purpose !== "account_delete" && purpose !== "university_reset" && error?.error !== "rate_limited" && error?.message !== "sms_not_configured") {
       // Do not expose whether a phone exists through provider or storage errors.
       console.error("Public OTP delivery outcome unavailable", { purpose, code: error?.message || "unknown" });
       return { ok: true };
@@ -876,6 +876,20 @@ async function route(request, env) {
       return response(payload,e.status||400,origin,env);
     }
   }
+  if(path==="/api/profile/reset/request-code" && method==="POST") {
+    const user=await currentUser(request,env);
+    if(!user) return response({error:"unauthorized"},401,origin,env);
+    try {
+      const d=await body(request);
+      return response(await sendCode(user.phone,"university_reset",d.turnstileToken,request,env),200,origin,env);
+    } catch(e) {
+      const payload={error:e.error||e.message||"request_failed"};
+      if(e.refreshTurnstile) payload.refreshTurnstile=true;
+      if(Number.isFinite(e.retryAfter)) payload.retryAfter=e.retryAfter;
+      if(e.limitScope) payload.details={limitScope:e.limitScope};
+      return response(payload,e.status||400,origin,env);
+    }
+  }
   if(path==="/api/auth/register" && method==="POST") {
     try { const d=await body(request); const registered=await register(d,env); const s=await createSession(env.DB,registered.id,env,registered); return response({ok:true},201,origin,env,{"set-cookie":cookie(s.token,s.maxAge)}); }
     catch(e) { return response({error:e.error||e.message||"registration_failed"},e.status||400,origin,env); }
@@ -1043,6 +1057,11 @@ async function route(request, env) {
           return response({error:"team_leader_transfer_required"},409,origin,env);
         }
       }
+      // Removing a school wipes the whole personal profile, so it is gated
+      // behind a fresh SMS code like account deletion. The leadership guard
+      // runs first so a 409 never consumes the one-time code.
+      const d=await body(request);
+      await verifyCode(user.phone,d.code,"university_reset",env);
       const timestamp=new Date().toISOString();
       const statements=[];
       if(previousUniversityId) {
@@ -1086,8 +1105,9 @@ async function route(request, env) {
       }
       return response({ok:true,profileReset:true,transferHistoryPreserved:true},200,origin,env);
     } catch(error) {
-      const reason=String(error?.message||"");
+      const reason=String(error?.error||error?.message||"");
       if(reason.includes("leader_must_transfer_team_first")) return response({error:"team_leader_transfer_required"},409,origin,env);
+      if(reason==="invalid_code") return response({error:"invalid_code"},400,origin,env);
       console.error("Profile reset failed",reason||"unknown");
       return response({error:"profile_reset_failed"},500,origin,env);
     }

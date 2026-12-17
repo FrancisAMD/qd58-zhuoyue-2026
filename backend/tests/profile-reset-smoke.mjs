@@ -26,7 +26,14 @@ function makeDb({userUniversity="old-university",leaderUserId=USER_ID,memberCoun
           if(sql.startsWith("SELECT t.id,t.leader_user_id AS leaderUserId")) {
             return userUniversity?{id:TEAM_ID,leaderUserId,memberCount}:null;
           }
+          if(sql.startsWith("SELECT id FROM otp_challenges"))return {id:"otp-challenge-1"};
+          if(sql.includes("SET attempts=attempts+1"))return {out_id:"otp-out-1",expires_at:Math.floor(Date.now()/1000)+300};
           throw new Error("Unexpected first query: "+sql);
+        },
+        run:async()=>{
+          state.queries.push({sql,bindings:this.bindings});
+          if(sql.includes("SET consumed_at=?"))return {meta:{changes:1}};
+          throw new Error("Unexpected run query: "+sql);
         }
       };
     },
@@ -37,10 +44,35 @@ function makeDb({userUniversity="old-university",leaderUserId=USER_ID,memberCoun
   };
   return {DB,state,user};
 }
-async function reset(db){
+// Removing a school is gated behind a university_reset SMS code, so the reset
+// now verifies the code through Alibaba PNVS. Stub the PNVS round trips; the
+// mock DBs above answer the rate_limits, users and otp_challenges queries.
+const originalFetch=globalThis.fetch;
+let verifyCodeResult="PASS";
+const providerCalls=[];
+globalThis.fetch=async(input,init={})=>{
+  const url=new URL(typeof input==="string"?input:input.url);
+  if(url.hostname==="challenges.cloudflare.com"){
+    const form=new URLSearchParams(init.body);
+    return new Response(JSON.stringify({success:form.get("response")==="turnstile-valid",action:"university_reset",hostname:"58er.eon21.space"}),{status:200,headers:{"content-type":"application/json"}});
+  }
+  if(url.hostname==="dypnsapi.aliyuncs.com"){
+    const action=init.headers?.["x-acs-action"];
+    providerCalls.push({action,phone:url.searchParams.get("PhoneNumber"),code:url.searchParams.get("VerifyCode")});
+    if(action==="CheckSmsVerifyCode"){
+      return new Response(JSON.stringify({Success:true,Code:"OK",Model:{VerifyResult:verifyCodeResult},RequestId:"pnvs-check-test"}),{status:200});
+    }
+    if(action==="SendSmsVerifyCode"){
+      return new Response(JSON.stringify({Success:true,Code:"OK",RequestId:"pnvs-send-test"}),{status:200});
+    }
+  }
+  return originalFetch(input,init);
+};
+const RESET_ENV=db=>({APP_ORIGIN:ORIGIN,DB:db,ALIBABA_ACCESS_KEY_ID:"test-key-id",ALIBABA_ACCESS_KEY_SECRET:"test-key-secret"});
+async function reset(db,code="246810"){
   return worker.fetch(new Request(ORIGIN+"/api/profile/reset",{
-    method:"POST",headers:{origin:ORIGIN,cookie:COOKIE,"content-type":"application/json"},body:"{}"
-  }),{APP_ORIGIN:ORIGIN,DB:db});
+    method:"POST",headers:{origin:ORIGIN,cookie:COOKIE,"content-type":"application/json"},body:JSON.stringify({code})
+  }),RESET_ENV(db));
 }
 
 const soleLeaderDb=makeDb();
@@ -84,4 +116,46 @@ const unassigned=await reset(unassignedDb.DB);
 assert.equal(unassigned.status,200,"profile reset also works before university assignment");
 assert.equal(unassignedDb.state.batches[0].filter(item=>item.sql.includes("UPDATE users SET")).length,1);
 assert.ok(!unassignedDb.state.batches[0].some(item=>item.sql.includes("DELETE FROM group_chat_confirmations")),"reset must preserve confirmation rows even for an account without a current university ID");
-console.log("profile-reset-smoke: profile wipe, group-chat confirmation preservation, account preservation, transfer history and leader guards passed");
+
+// A wrong or expired SMS code must reject the reset before any profile write.
+verifyCodeResult="FAIL";
+const badCodeDb=makeDb();
+const badCode=await reset(badCodeDb.DB,"000000");
+assert.equal(badCode.status,400);
+assert.equal((await badCode.json()).error,"invalid_code");
+assert.equal(badCodeDb.state.batches.length,0,"an invalid code must not wipe the profile");
+verifyCodeResult="PASS";
+
+// The request-code endpoint mints a university_reset challenge for the
+// authenticated user's own phone and sends the SMS through PNVS.
+const sendUser={id:USER_ID,phone:"13800000000",university_id:"old-university",deleted_at:""};
+const sendState={firsts:[],batches:[]};
+const sendDb={
+  prepare(sql){return{sql,bindings:[],bind(...b){this.bindings=b;return this;},
+    first:async()=>{
+      sendState.firsts.push({sql,bindings:this.bindings});
+      if(sql.startsWith("SELECT u.id,u.phone,u.name"))return sendUser;
+      if(sql.startsWith("SELECT window_started_at,hit_count FROM rate_limits"))return null;
+      if(sql.includes("INSERT INTO rate_limits"))return{window_started_at:Math.floor(Date.now()/1000)};
+      if(sql.startsWith("SELECT id FROM users WHERE phone"))return{id:"user-1"};
+      throw new Error("Unexpected send first: "+sql);
+    },
+    run:async()=>{sendState.firsts.push({sql,bindings:this.bindings});return{meta:{changes:1}};}};},
+  async batch(stmts){
+    sendState.batches.push(stmts.map(s=>({sql:s.sql,bindings:s.bindings})));
+    return stmts.map((s,i)=>({meta:{changes:i===0?0:1}}));
+  }
+};
+const sendEnv={APP_ORIGIN:ORIGIN,DB:sendDb,ALIBABA_ACCESS_KEY_ID:"test-key-id",ALIBABA_ACCESS_KEY_SECRET:"test-key-secret",ALIBABA_SIGN_NAME:"恒创联众",ALIBABA_TEMPLATE_CODE:"100001",TURNSTILE_SECRET_KEY:"test-turnstile-secret",RATE_LIMIT_HMAC_SECRET:"smoke-rate-limit-secret-0123456789abcdef"};
+const sendResponse=await worker.fetch(new Request(ORIGIN+"/api/profile/reset/request-code",{
+  method:"POST",headers:{origin:ORIGIN,cookie:COOKIE,"content-type":"application/json"},body:JSON.stringify({turnstileToken:"turnstile-valid"})
+}),sendEnv);
+assert.equal(sendResponse.status,200);
+assert.deepEqual(await sendResponse.json(),{ok:true});
+assert.ok(providerCalls.some(c=>c.action==="SendSmsVerifyCode"&&c.phone==="13800000000"),"request-code must send the SMS to the account's own phone");
+const otpInsert=sendState.batches.flat().find(s=>s.sql.includes("INSERT INTO otp_challenges"));
+assert.ok(otpInsert,"request-code must persist an otp challenge");
+assert.equal(otpInsert.bindings[5],"university_reset","the challenge must be scoped to the university_reset purpose");
+
+globalThis.fetch=originalFetch;
+console.log("profile-reset-smoke: profile wipe, SMS code gate, group-chat confirmation preservation, account preservation, transfer history and leader guards passed");

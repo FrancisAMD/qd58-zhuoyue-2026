@@ -33,7 +33,7 @@ parser.close()
 
 if parser.depth:
     parser.errors.append(f"{parser.depth} unclosed <form> element(s)")
-required = {"profile", "loginForm", "registerForm", "resetForm", "changePasswordForm", "deleteAccountForm"}
+required = {"profile", "loginForm", "registerForm", "resetForm", "changePasswordForm", "deleteAccountForm", "removeUniversityForm"}
 missing = sorted(required - parser.ids)
 if missing:
     parser.errors.append("Missing form id(s): " + ", ".join(missing))
@@ -73,7 +73,7 @@ for page_name, page_text in (("index.html", html_text), ("admin.html", admin_tex
         parser.errors.append("index.html must load the asset source policy script.")
     if page_name == "index.html" and ('university-logo-wall.css?v=20261205-stage-rhythm-v6' not in page_text or 'university-logo-wall.js?v=20261216-jsdelivr-asset-mirror-v1' not in page_text):
         parser.errors.append("index.html must load the university logo wall module.")
-    if page_name == "index.html" and 'app.js?v=20261216-oss-primary-v1' not in page_text:
+    if page_name == "index.html" and 'app.js?v=20261217-university-reset-code-v1' not in page_text:
         parser.errors.append("index.html must load the resource-gated startup script.")
     if page_name in ("index.html", "admin.html") and 'time-format.js?v=20261203-local-time-display-v1' not in page_text:
         parser.errors.append(f"{page_name} must load the shared UTC to local time formatter.")

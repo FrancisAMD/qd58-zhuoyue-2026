@@ -415,12 +415,12 @@ function finishAuthViewResize(dialog){
 }
 function setAuthView(v,{animate=false}={}){
   const modal=$("modal"),dialog=modal.querySelector(".dialog");
-  const names=["login","register","reset","changePassword","deleteAccount"];
+  const names=["login","register","reset","changePassword","deleteAccount","removeUniversity"];
   const forms=names.map(name=>$(name+"Form"));
   const target=$(v+"Form");
   const current=forms.find(form=>!form.hidden);
   if(!target)return;
-  $("authTabs").hidden=v==="reset"||v==="changePassword"||v==="deleteAccount";
+  $("authTabs").hidden=v==="reset"||v==="changePassword"||v==="deleteAccount"||v==="removeUniversity";
   if(current===target)return;
   const shouldAnimate=animate&&!!current&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if(!shouldAnimate){
@@ -465,29 +465,34 @@ function auth(v="login"){
   openAuthModal();
   setAuthView(v,{animate:animateView});
   document.querySelectorAll("[data-auth]").forEach(b=>b.classList.toggle("active",b.dataset.auth===v));
-  if(v==="register"||v==="reset"||v==="deleteAccount")captcha(v);
+  if(v==="register"||v==="reset"||v==="deleteAccount"||v==="removeUniversity")captcha(v);
 }
-function captcha(v){if(!window.turnstile||widgets[v]!==undefined)return;const target={register:"regCaptcha",reset:"resetCaptcha",deleteAccount:"deleteCaptcha"}[v];const action={register:"register",reset:"password_reset",deleteAccount:"account_delete"}[v];widgets[v]=turnstile.render("#"+target,{sitekey:SITEKEY,theme:"auto",action,callback:t=>{tokens[v]=t;consumedTokens[v]=false;},"expired-callback":()=>{tokens[v]="";consumedTokens[v]=false;},"error-callback":()=>{tokens[v]="";consumedTokens[v]=false;}})}function resetCaptcha(v){if(window.turnstile&&widgets[v]!==undefined)turnstile.reset(widgets[v]);tokens[v]="";consumedTokens[v]=false}
+function captcha(v){if(!window.turnstile||widgets[v]!==undefined)return;const target={register:"regCaptcha",reset:"resetCaptcha",deleteAccount:"deleteCaptcha",removeUniversity:"removeUniversityCaptcha"}[v];const action={register:"register",reset:"password_reset",deleteAccount:"account_delete",removeUniversity:"university_reset"}[v];widgets[v]=turnstile.render("#"+target,{sitekey:SITEKEY,theme:"auto",action,callback:t=>{tokens[v]=t;consumedTokens[v]=false;},"expired-callback":()=>{tokens[v]="";consumedTokens[v]=false;},"error-callback":()=>{tokens[v]="";consumedTokens[v]=false;}})}function resetCaptcha(v){if(window.turnstile&&widgets[v]!==undefined)turnstile.reset(widgets[v]);tokens[v]="";consumedTokens[v]=false}
 function errorText(e){if(e.message==="consent_required")return "请先阅读隐私说明并勾选同意";if(e.message==="sms_not_configured")return "短信服务未配置完整：请检查 Worker 的 ALIBABA_ACCESS_KEY_ID、ALIBABA_ACCESS_KEY_SECRET、ALIBABA_SIGN_NAME 和 ALIBABA_TEMPLATE_CODE。";if(e.message==="rate_limit_secret_not_configured")return "短信安全限流配置缺失：Worker 需要 RATE_LIMIT_HMAC_SECRET（至少 32 位）。";if(e.message==="turnstile_failed")return "Cloudflare 验证未能被后端确认：请刷新页面重新验证；若持续出现，请检查 Worker 的 TURNSTILE_SECRET_KEY 是否对应当前站点。";if(e.message==="current_password_invalid")return "当前密码不正确，请重新输入";if(e.message==="same_password")return "新密码不能与当前密码相同";if(e.message==="password_change_conflict"||e.message==="password_reset_conflict")return "密码状态刚刚发生变化，请重新验证后再试";if(e.message==="weak_password")return "密码长度需要为 10–128 位";if(e.message==="unauthorized")return "登录状态已失效，请重新登录";if(e.message==="university_metadata_conflict")return "这所高校的地区或办学层次与已有资料不一致，请联系组织者核对";if(e.message==="university_catalog_selection_required")return "请从高校目录中选择一所已核验高校";if(e.message==="university_not_selectable")return "所选高校尚未核验或已停用，请重新搜索选择";if(e.message==="leader_transfer_required")return "你目前仍是有其他队员的队长，请先完成队长转让后再删除账号";if(e.message==="account_delete_conflict")return "账号状态刚刚发生变化，请重新登录后检查";if(e.message==="deletion_ledger_binding_missing")return "服务器未绑定账号删除台账 R2：请检查 Worker 的 DELETE_LEDGER Binding 并重新部署。";if(e.message==="account_delete_failed")return "服务器执行账号永久删除时发生内部错误。删除操作未能确认完成，请联系组织者并提供发生时间。";if(e.message==="account_archive_storage_unavailable")return "加密归档暂时不可用，账号尚未删除。请联系组织者检查备份 R2 和归档密钥。";if(e.message==="account_archive_key_invalid")return "加密归档主密钥格式无效。请检查 Worker Secret BACKUP_MASTER_KEY_V1：必须是 64 位十六进制或可解码为 32 字节的 Base64，并与 GitHub Actions 备份密钥完全一致。";if(e.message==="account_archive_schema_unavailable")return "账号删除保护结构尚未就绪。请联系组织者确认生产 D1 已应用 Migration 0020。";if(e.message==="account_archive_too_large")return "该账号关联的历史资料过多，暂时无法完成安全归档。请联系组织者处理。";if(e.message==="account_archive_conflict")return "上一次删除未完成后，账号资料又发生了变化。为防止遗漏备份，系统已停止删除，请联系组织者处理。";if(e.message==="sms_provider_error")return "短信平台未能核验验证码，请检查验证码是否正确，或稍后重新获取。";if(e.message==="deletion_ledger_unavailable")return "账号删除安全台账 R2 写入或读取失败。服务器日志已记录故障阶段，请联系组织者核查 Worker。";if(e.message==="rate_limited"){const scope=e.details?.limitScope;if(scope==="phone_daily")return "本手机号今日短信额度已用完，请在倒计时结束后重试";if(scope==="ip_hourly")return "当前网络短信请求过于频繁，请稍后重试";if(scope==="cooldown")return "发送间隔不足，请稍后重试";return "操作过于频繁，请稍后再试"}return ({invalid_credentials:"手机号或密码错误",invalid_phone:"手机号格式不正确",invalid_code:"验证码错误或已过期",rate_limited:"操作过于频繁，请稍后再试",turnstile_failed:"人机验证未通过",phone_already_registered:"该手机号已有账号，请直接登录；如忘记密码，请使用“忘记密码”"})[e.message]||"暂时无法完成操作，请稍后重试"}
 function formatWait(seconds){const n=Math.max(0,Math.ceil(Number(seconds)||0));if(n<60)return n+"秒后重试";if(n<3600)return Math.ceil(n/60)+"分钟后重试";const days=Math.floor(n/86400),hours=Math.floor((n%86400)/3600),minutes=Math.ceil((n%3600)/60);if(days)return days+"天"+(hours?hours+"小时":"")+"后重试";return hours+"小时"+(minutes?minutes+"分钟":"")+"后重试"}function cooldown(b,seconds=60){const end=Date.now()+Math.max(1,Number(seconds)||60)*1000;b.dataset.buttonKeepDisabled="true";b.disabled=true;const tick=()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));b.textContent=n?formatWait(n):"获取验证码";if(n)setTimeout(tick,n>=3600?60000:n>=60?1000:500);else{b.disabled=false;delete b.dataset.buttonKeepDisabled}};tick()}
+const codeSendConfig={
+  register:{phoneField:"regPhone",button:"regSend",msg:"regMsg",path:"/auth/register/request-code",consentField:"accountConsent",accountPhone:false},
+  reset:{phoneField:"resetPhone",button:"resetSend",msg:"resetMsg",path:"/auth/password/request-code",accountPhone:false},
+  deleteAccount:{button:"deleteSend",msg:"deleteMsg",path:"/account/delete/request-code",accountPhone:true},
+  removeUniversity:{button:"removeUniversitySend",msg:"removeUniversityMsg",path:"/profile/reset/request-code",accountPhone:true}
+};
 async function sendCode(v){
-  const isDelete=v==="deleteAccount";
-  const p=isDelete?"":$(v==="register"?"regPhone":"resetPhone").value.trim();
-  const b=$(isDelete?"deleteSend":v==="register"?"regSend":"resetSend");
-  const m=isDelete?"deleteMsg":v==="register"?"regMsg":"resetMsg";
+  const cfg=codeSendConfig[v];
+  if(!cfg)return;
+  const b=$(cfg.button),m=$(cfg.msg);
   if(b.disabled)return;
-  if(v==="register"&&!$("accountConsent").checked)return msg(m,"请先阅读隐私说明并勾选同意",true);
-  if(!isDelete&&!phoneOK(p))return msg(m,"请输入正确的 11 位手机号",true);
+  const p=cfg.accountPhone?"":$(cfg.phoneField).value.trim();
+  if(v==="register"&&!$(cfg.consentField).checked)return msg(m,"请先阅读隐私说明并勾选同意",true);
+  if(!cfg.accountPhone&&!phoneOK(p))return msg(m,"请输入正确的 11 位手机号",true);
   if(!tokens[v]){
     if(consumedTokens[v]){resetCaptcha(v);return msg(m,"上一次人机验证已使用，请重新完成验证。",true)}
     return msg(m,"请先完成 Cloudflare 人机验证",true);
   }
   b.disabled=true;b.textContent="正在发送…";let cooling=false;
   try{
-    const path=isDelete?"/account/delete/request-code":v==="register"?"/auth/register/request-code":"/auth/password/request-code";
-    const payload=isDelete?{turnstileToken:tokens[v]}:{phone:p,turnstileToken:tokens[v],accountConsent:v==="register"?$("accountConsent").checked:undefined};
-    await call(path,payload);
-    msg(m,isDelete?"验证码已发送至当前账号绑定手机号。":"请求已受理。若手机号符合当前操作条件，验证码会发送；如果未收到，请检查号码或稍后重试。");
+    const payload=cfg.accountPhone?{turnstileToken:tokens[v]}:{phone:p,turnstileToken:tokens[v],accountConsent:v==="register"?$(cfg.consentField).checked:undefined};
+    await call(cfg.path,payload);
+    msg(m,cfg.accountPhone?"验证码已发送至当前账号绑定手机号。":"请求已受理。若手机号符合当前操作条件，验证码会发送；如果未收到，请检查号码或稍后重试。");
     tokens[v]="";consumedTokens[v]=true;cooldown(b,60);cooling=true;
   }catch(e){
     msg(m,errorText(e),true);const details=e.details||{};
@@ -699,12 +704,19 @@ function selectUniversity(item,selectedCampusId=""){
     populateMajorDisciplines(profileReferenceData,item.tags||[]);
   }
 }
-async function clearSelectedUniversity(){
-  if(!confirm("移除当前高校会立即清空这位同学的个人登记资料（姓名、性别、年级、专业、联系方式、寄语和隐私同意），但保留账号、登录密码及历史组长转让记录。是否继续？"))return;
-  const button=$("clearSelectedUniversity");
+function clearSelectedUniversity(){
+  $("removeUniversityCode").value="";
+  msg("removeUniversityMsg","");
+  auth("removeUniversity");
+}
+async function confirmClearUniversity(){
+  const button=$("confirmRemoveUniversity");
+  if(button.disabled)return;
   button.disabled=true;
+  msg("removeUniversityMsg","正在移除…");
   try{
-    await call("/profile/reset",{});
+    await call("/profile/reset",{code:$("removeUniversityCode").value.trim()});
+    closeAuthModal();
     categoryLocked=false;selectedUniversity=null;universityResults=[];universitySearchSequence++;clearTimeout(universitySearchTimer);
     $("profileUniversityId").value="";$("universityCatalogId").value="";$("universityName").value="";
     $("universityCategoryValue").value="";$("universityCategoryField").value="";
@@ -734,9 +746,10 @@ async function clearSelectedUniversity(){
     const message={
       team_leader_transfer_required:"你仍是原大学团队的组长，而且团队还有其他成员。请先完成组长转让，再移除高校。",
       leader_transfer_pending:"原团队仍有待处理的组长转让，请先处理该申请后再移除高校。",
-      profile_reset_conflict:"资料状态刚刚发生变化，请刷新页面后重试。"
+      profile_reset_conflict:"资料状态刚刚发生变化，请刷新页面后重试。",
+      invalid_code:"验证码错误或已过期，请重新获取。"
     };
-    msg("universitySelectionMsg",message[error.message]||"移除失败，原资料没有清空。请稍后重试。",true);
+    msg("removeUniversityMsg",message[error.message]||"移除失败，原资料没有清空。请稍后重试。",true);
   }finally{
     button.disabled=false;
   }
@@ -1358,11 +1371,12 @@ document.querySelectorAll("[data-journey-step]").forEach(button=>button.onclick=
 });
 $("continueToDetails").onclick=()=>showRegistrationStep("profile",{replay:true});
 $("backToUniversityStep").onclick=()=>showRegistrationStep("university",{replay:true});
-$("clearSelectedUniversity").onclick=clearSelectedUniversity;$("changePassword").onclick=()=>auth("changePassword");document.querySelectorAll("[data-auth]").forEach(x=>x.onclick=()=>auth(x.dataset.auth));$("forgot").onclick=()=>auth("reset");$("backLogin").onclick=()=>auth("login");$("cancelPasswordChange").onclick=()=>closeAuthModal();$("deleteAccountOpen").onclick=()=>auth("deleteAccount");$("cancelDeleteAccount").onclick=()=>closeAuthModal();$("deleteSend").onclick=()=>sendCode("deleteAccount");$("regSend").onclick=()=>sendCode("register");$("resetSend").onclick=()=>sendCode("reset");
+$("clearSelectedUniversity").onclick=clearSelectedUniversity;$("changePassword").onclick=()=>auth("changePassword");document.querySelectorAll("[data-auth]").forEach(x=>x.onclick=()=>auth(x.dataset.auth));$("forgot").onclick=()=>auth("reset");$("backLogin").onclick=()=>auth("login");$("cancelPasswordChange").onclick=()=>closeAuthModal();$("deleteAccountOpen").onclick=()=>auth("deleteAccount");$("cancelDeleteAccount").onclick=()=>closeAuthModal();$("deleteSend").onclick=()=>sendCode("deleteAccount");$("regSend").onclick=()=>sendCode("register");$("resetSend").onclick=()=>sendCode("reset");$("removeUniversitySend").onclick=()=>sendCode("removeUniversity");$("cancelRemoveUniversity").onclick=()=>closeAuthModal();
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{await call("/auth/login",{phone:$("loginPhone").value.trim(),password:$("loginPassword").value});closeAuthModal();await load()}catch(x){msg("loginMsg",errorText(x),true)}};
 $("registerForm").onsubmit=async e=>{e.preventDefault();const phone=$("regPhone").value.trim();if($("regPass").value!==$("regPass2").value)return msg("regMsg","两次密码不一致",true);$("regExistingAccount").hidden=true;try{await call("/auth/register",{phone,code:$("regCode").value.trim(),password:$("regPass").value,accountConsent:$("accountConsent").checked});closeAuthModal();await load()}catch(x){if(x.message==="phone_already_registered")$("regExistingAccount").hidden=false;msg("regMsg",errorText(x),true)}};
 $("resetForm").onsubmit=async e=>{e.preventDefault();if($("resetPass").value!==$("resetPass2").value)return msg("resetMsg","两次密码不一致",true);try{await call("/auth/password/reset",{phone:$("resetPhone").value.trim(),code:$("resetCode").value.trim(),newPassword:$("resetPass").value});msg("resetMsg","密码已重置，请返回登录");setTimeout(()=>auth("login"),900)}catch(x){msg("resetMsg",errorText(x),true)}};
 $("deleteAccountForm").onsubmit=async e=>{e.preventDefault();try{await call("/account/delete",{password:$("deletePassword").value,code:$("deleteCode").value.trim()});msg("deleteMsg","账号已永久删除，个人资料与历史记录已加密归档，正在退出…");$("deleteAccountForm").reset();location.replace("index.html")}catch(x){msg("deleteMsg",errorText(x),true);if(x.message==="unauthorized")setTimeout(()=>auth("login"),900)}};
+$("removeUniversityForm").onsubmit=async e=>{e.preventDefault();await confirmClearUniversity()};
 $("changePasswordForm").onsubmit=async e=>{e.preventDefault();const currentPassword=$("currentPassword").value,newPassword=$("newPassword").value;if(newPassword!==$("confirmNewPassword").value)return msg("changePassMsg","两次新密码不一致",true);if(newPassword.length<10)return msg("changePassMsg","新密码至少需要 10 位",true);try{await call("/auth/password/change",{currentPassword,newPassword});msg("changePassMsg","密码修改成功，其他设备已退出登录");$("changePasswordForm").reset();document.querySelectorAll("#changePasswordForm .password-toggle").forEach(b=>{const input=$(b.dataset.togglePassword);input.type="password";b.textContent="显示"});setTimeout(()=>closeAuthModal(),1200)}catch(x){msg("changePassMsg",errorText(x),true);if(x.message==="unauthorized")setTimeout(()=>auth("login"),900)}};
 $("logout").onclick=async()=>{try{await fetch(API+"/auth/logout",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:"{}"})}finally{location.reload()}};
 $("profile").onsubmit=async event=>{
