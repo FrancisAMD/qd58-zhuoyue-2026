@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6f2">
+<link rel="icon" type="image/png" href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon-32x32.png?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon-32x32.png?v=20261128-theme-favicon-v1">
+<link rel="shortcut icon" href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-light-href="/assets/favicon/light/favicon.ico?v=20261128-theme-favicon-v1" data-dark-href="/assets/favicon/dark/favicon.ico?v=20261128-theme-favicon-v1">
+<script src="theme.js?v=20261128-donation-qr-fix-v2"></script>
+<title>返校宣讲数据报 · 青岛五十八中2026-2027校友组队平台</title>
+<link rel="stylesheet" href="style.css?v=20261215-gentler-motion-v1">
+<link rel="stylesheet" href="report.css?v=20261228-report-v1">
+<link rel="stylesheet" href="typography.css?v=20261216-font-subset-v1">
+<script src="report.js?v=20261228-report-v1" defer></script>
+</head>
+<body class="report-page">
+<main class="report-shell" id="reportRoot" aria-busy="true">
+  <article class="report-sheet" aria-labelledby="reportPageTitle">
+    <h1 class="sr-only" id="reportPageTitle">返校宣讲 · 青岛五十八中 2026—2027 报名数据报</h1>
+
+    <header class="report-top">
+      <a class="report-brand" href="index.html" aria-label="返回返校宣讲 · 青岛五十八中 2026-2027 校友组队平台首页">
+        <span class="report-seal" aria-hidden="true">58</span>
+        <span class="report-brand-copy">
+          <span class="report-brand-name">青岛五十八中 · 返校宣讲</span>
+          <span class="report-brand-sub">2026—2027 · 校友组队平台</span>
+        </span>
+      </a>
+      <div class="report-live" id="reportLive" data-state="loading">
+        <span class="report-live-text" role="status" aria-live="polite">
+          <i class="report-live-dot" aria-hidden="true"></i>
+          <span class="report-live-label" id="reportLiveLabel">正在同步</span>
+          <span class="report-live-time" id="reportUpdatedAt"></span>
+        </span>
+        <button type="button" class="report-refresh" id="reportRefresh" aria-label="立即刷新数据" title="立即刷新">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66"></path>
+            <path d="M20 4v7h-7"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="report-error" id="reportError" role="alert" hidden>
+      <span id="reportErrorText"></span>
+      <button type="button" class="report-retry" id="reportRetry">重新加载</button>
+    </div>
+
+    <section class="report-hero" aria-label="报名概况">
+      <div class="report-hero-main">
+        <div class="report-kicker"><span class="report-kicker-line" aria-hidden="true"></span>已完成高校登记</div>
+        <div class="report-big">
+          <span class="report-number is-loading" id="reportRegistered">—</span>
+          <span class="report-unit">位校友</span>
+        </div>
+        <p class="report-lead" id="reportLead">正在从平台后台读取最新的报名与高校分布数据…</p>
+      </div>
+
+      <aside class="report-side" aria-label="报名数据概览">
+        <div class="report-tiles">
+          <div class="report-tile" data-tile="accounts">
+            <div class="report-tile-value"><span id="reportAccounts">—</span><span class="report-tile-unit">个</span></div>
+            <div class="report-tile-label">报名账号总数</div>
+          </div>
+          <div class="report-tile" data-tile="consented">
+            <div class="report-tile-value"><span id="reportConsented">—</span><span class="report-tile-unit">条</span></div>
+            <div class="report-tile-label">资料同意记录</div>
+          </div>
+          <div class="report-tile" data-tile="universities">
+            <div class="report-tile-value"><span id="reportUniversities">—</span><span class="report-tile-unit">所</span></div>
+            <div class="report-tile-label">覆盖高校</div>
+          </div>
+          <div class="report-tile" data-tile="regions">
+            <div class="report-tile-value"><span id="reportRegions">—</span><span class="report-tile-unit">个</span></div>
+            <div class="report-tile-label">覆盖地区（含海外）</div>
+          </div>
+        </div>
+        <div class="report-grade">
+          <div class="report-grade-head"><span>年级构成</span><b id="reportGradeTotal">正在统计…</b></div>
+          <div class="report-grade-bar" id="reportGradeBar" role="img" aria-label="年级构成"></div>
+          <div class="report-grade-legend" id="reportGradeLegend"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="report-ranking" aria-labelledby="reportRankingTitle">
+      <div class="report-section-head">
+        <h2 id="reportRankingTitle">高校人数榜<span>UNIVERSITY RANKING</span></h2>
+        <div class="report-section-note" id="reportRankingNote">按人数倒序排列 · 同人数按拼音排序</div>
+      </div>
+      <div class="report-rank-loading" id="reportRankLoading" role="status">正在统计高校人数…</div>
+      <ol class="report-rank-list" id="reportRankList" aria-label="高校人数排行榜，按人数倒序排列"></ol>
+    </section>
+
+    <footer class="report-foot">
+      <div class="report-source"><b>数据来源</b>　返校宣讲 · 青岛五十八中 2026—2027 校友组队平台报名系统<br>高校、地区及年级统计以完成登记且同意资料展示的记录为准 · 页面打开时每 60 秒同步</div>
+      <div class="report-slogan">去远方求证，回原点作答</div>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-brand">
+    <strong class="site-footer-title">返校宣讲 · 青岛五十八中2026-2027校友组队平台</strong>
+    <span class="site-footer-tagline">去远方求证，回原点作答。</span>
+  </div>
+  <div class="site-footer-actions">
+    <a class="site-footer-button site-footer-admin" href="index.html">返回首页 <span aria-hidden="true">↗</span></a>
+  </div>
+</footer>
+</body>
+</html>

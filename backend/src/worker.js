@@ -468,6 +468,63 @@ function exportCellValue(item, key) {
   if (key === "createdAt" || key === "updatedAt" || key === "groupChatConfirmedAt") return localTimeText(item[key]);
   return item[key];
 }
+// Public data report. Aggregate-only snapshot of active accounts that have
+// completed university registration and explicitly consented to profile display.
+// Never return names, phones, universities of individual accounts or any row-level data.
+const REPORT_PUBLIC_FILTER =
+  "deleted_at='' AND consent_given=1 AND university_id IS NOT NULL AND TRIM(university_id)<>''";
+async function publicReportSnapshot(env) {
+  const [summaryResult,gradeResult,universityResult,regionResult]=await env.DB.batch([
+    env.DB.prepare(
+      "SELECT COUNT(*) AS totalAccounts,"+
+      " COALESCE(SUM(CASE WHEN university_id IS NOT NULL AND TRIM(university_id)<>'' THEN 1 ELSE 0 END),0) AS completedProfiles,"+
+      " COALESCE(SUM(CASE WHEN consent_given=1 THEN 1 ELSE 0 END),0) AS consentedProfiles,"+
+      " COALESCE(SUM(CASE WHEN "+REPORT_PUBLIC_FILTER+" THEN 1 ELSE 0 END),0) AS completedRegistrations"+
+      " FROM users WHERE deleted_at=''"
+    ),
+    env.DB.prepare(
+      // Older profile records can contain free text; only publish known grade labels.
+      "SELECT CASE WHEN TRIM(COALESCE(grade,''))='' THEN '未填写'"+
+      " WHEN TRIM(grade) IN ('大一','大二','大三','大四','研究生','博士生','已毕业') THEN TRIM(grade)"+
+      " ELSE '其他' END AS grade,COUNT(*) AS count"+
+      " FROM users WHERE "+REPORT_PUBLIC_FILTER+
+      " GROUP BY 1 ORDER BY count DESC,grade ASC"
+    ),
+    env.DB.prepare(
+      "SELECT uni.canonical_name AS name,uni.name_en AS nameEn,uni.category AS category,COUNT(*) AS count"+
+      " FROM users u JOIN universities uni ON uni.id=u.university_id"+
+      " WHERE u.deleted_at='' AND u.consent_given=1 AND u.university_id IS NOT NULL AND TRIM(u.university_id)<>''"+
+      " AND TRIM(COALESCE(uni.canonical_name,''))<>''"+
+      " GROUP BY uni.id,uni.canonical_name,uni.name_en,uni.category"+
+      " ORDER BY count DESC,uni.canonical_name COLLATE NOCASE ASC"
+    ),
+    env.DB.prepare(
+      "SELECT COUNT(DISTINCT NULLIF(TRIM(province),'')) AS regionCount"+
+      " FROM users WHERE "+REPORT_PUBLIC_FILTER
+    )
+  ]);
+  const asCount=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:0;};
+  const summary=(summaryResult?.results||[])[0]||{};
+  const gradeBreakdown=(gradeResult?.results||[]).map(row=>({
+    grade:String(row.grade||""),count:asCount(row.count)
+  })).filter(row=>row.grade&&row.count>0);
+  const universityRanking=(universityResult?.results||[]).map(row=>({
+    name:String(row.name||""),nameEn:row.nameEn?String(row.nameEn):null,
+    category:String(row.category||""),count:asCount(row.count)
+  })).filter(row=>row.name&&row.count>0);
+  const regionCount=asCount((regionResult?.results||[])[0]?.regionCount);
+  return {
+    generatedAt:new Date().toISOString(),
+    totalAccounts:asCount(summary.totalAccounts),
+    completedProfiles:asCount(summary.completedProfiles),
+    consentedProfiles:asCount(summary.consentedProfiles),
+    completedRegistrations:asCount(summary.completedRegistrations),
+    universityCount:universityRanking.length,
+    regionCount,
+    gradeBreakdown,
+    universityRanking
+  };
+}
 function adminPage(value, fallback, max) {
   const n = Number.parseInt(value || "", 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, max) : fallback;
@@ -693,16 +750,16 @@ async function route(request, env) {
     if(!isTrustedAppOrigin(origin,env)) return response({error:"origin_forbidden"},403,origin,env);
     return new Response(null,{status:204,headers:corsHeaders(origin,env)});
   }
-  // Only the public health and university-catalog reads may omit Origin.
+  // Only the public health, report and university-catalog reads may omit Origin.
   // Other routes must prove the exact app origin, including GET handlers that
   // also expire transfers or append security audit records.
   const originlessPublicRead = origin === null &&
     (method === "GET" || method === "HEAD") &&
-    (path === "/api/health" || path === "/api/universities" || path === "/api/universities/headcount");
+    (path === "/api/health" || path === "/api/report" || path === "/api/universities" || path === "/api/universities/headcount");
   if(!isTrustedAppOrigin(origin,env) && !originlessPublicRead)
     return response({error:"origin_forbidden"},403,origin,env);
   if(path==="/api/health" && method==="GET") return response({
-    ok:true,service:"zhuoyue-2026-api",build:"university-change-requires-reset-20261217",
+    ok:true,service:"zhuoyue-2026-api",build:"public-report-20261228",
     passwordKdf:"pbkdf2-sha256-100000",
     readiness:{
       rateLimitConfigured:typeof env.RATE_LIMIT_HMAC_SECRET==="string"&&env.RATE_LIMIT_HMAC_SECRET.length>=32,
@@ -724,6 +781,14 @@ async function route(request, env) {
     } catch(error) {
       console.error("Public donation list failed",error?.message||"unknown");
       return response({error:"donation_list_unavailable"},503,origin,env);
+    }
+  }
+  if(path==="/api/report" && method==="GET") {
+    try {
+      return response(await publicReportSnapshot(env),200,origin,env);
+    } catch(error) {
+      console.error("Public report failed",error?.message||"unknown");
+      return response({error:"report_unavailable"},503,origin,env);
     }
   }
   if(path==="/api/universities" && method==="GET") {

@@ -807,7 +807,7 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   #homeUniversityLogoWallSlot{padding:0 16px}
 }
 
-/* Site footer: two-line identity at left, two actions at right. */
+/* Site footer: identity at left, actions at right. */
 .site-footer{
   box-sizing:border-box;
   width:100%;
@@ -855,6 +855,23 @@ header>div:last-child{display:flex;align-items:center;gap:8px}
   transition:background .16s ease,border-color .16s ease,transform .16s ease;
 }
 .site-footer-button:hover{transform:translateY(-1px)}
+#pageFooter .site-footer-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#pageFooter .site-footer-button{min-width:0}
+.hero-report-link{margin-top:11px;min-width:132px}
+.hero-report-link+.note{margin-top:20px}
+.site-footer-report{
+  background:var(--mint);
+  color:var(--green);
+}
+:root[data-theme="dark"] body .site-footer-report{
+  background:#2d4136;
+  border-color:#465e50;
+  color:#d6e7da;
+}
+.site-footer-report:hover{border-color:currentColor}
 .site-footer-github,
 .site-footer-contact{
   background:var(--paper);
